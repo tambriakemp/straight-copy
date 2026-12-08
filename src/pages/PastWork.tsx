@@ -7,8 +7,22 @@ import Footer from "@/components/Footer";
 type Pointer = { url: string };
 const mods = import.meta.glob<Pointer>("@/assets/past-work/*.asset.json", { eager: true, import: "default" });
 // Newest first (file names start with the upload year-month).
+// Sites with several screenshots go first (grouped together), then Dropship Plug.
+const FRONT = [
+  "2023-01-chad-e-thompson", "2021-12-chadethompson", "2021-03-chadethompson", "2020-01-chadethompson2",
+  "2022-10-atlanta-luxury-homes1", "2021-12-alh", "2021-03-atlantaluxuryhomes",
+  "2026-02-nomore925", "2022-10-nomore925-community1",
+  "2026-02-michigan-health", "2021-03-michighan-health-specialist",
+  "2023-01-shopmoderncore", "2022-10-modern-core2",
+  "2021-03-4th-trimester-brith-event-1", "2021-03-4th-trimester-brith-event",
+  "2021-03-dropshipplug",
+];
+const rank = (path: string) => {
+  const i = FRONT.findIndex((n) => path.endsWith(`/${n}.png.asset.json`));
+  return i === -1 ? FRONT.length : i;
+};
 const SHOTS = Object.entries(mods)
-  .sort(([a], [b]) => b.localeCompare(a))
+  .sort(([a], [b]) => rank(a) - rank(b) || b.localeCompare(a))
   .map(([, p]) => p.url);
 
 const useIsDesktop = () => {
