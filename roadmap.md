@@ -1,3 +1,9 @@
+# Past Work screenshot updates
+
+- [x] Capture and add the seven supplied websites
+- [x] Remove the two page-15 screenshots and reorder the opening spreads
+- [x] Verify the opening pages and image zoom in the preview
+
 # Admin IA reorganization
 
 - [x] Replace `/admin` agent dashboard with client-first status strip and roster
