@@ -15,6 +15,7 @@ const FRONT = [
   "2026-12-beautymark-full", "2026-12-menovia-full",
   "2026-12-blackberry-full", "2026-12-sims-full",
   "2026-12-flowkeep-full", "2026-12-moderncore-full", "2026-12-hausofluna-full",
+  "2026-12-metroatlanta-full",
   "2023-01-chad-e-thompson", "2021-03-chadethompson", "2020-01-chadethompson2",
   "2026-02-nomore925", "2022-10-nomore925-community1",
   "2026-02-michigan-health", "2021-03-michighan-health-specialist",

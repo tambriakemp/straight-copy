@@ -4,6 +4,7 @@
 - [x] Capture and add the seven supplied websites
 - [x] Remove the two page-15 screenshots and reorder the opening spreads
 - [x] Verify the opening pages and image zoom in the preview
+- [x] Capture and add the Metro Atlanta Urban Farm website right after the other new captures
 
 # Admin IA reorganization
 
