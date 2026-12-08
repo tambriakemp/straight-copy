@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
-import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, X, ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
@@ -49,8 +49,9 @@ const PastWork = () => {
 
   useEffect(() => setSpread((s) => Math.min(s, spreads.length - 1)), [spreads.length]);
 
-  const go = (dir: "next" | "prev") => {
-    const target = dir === "next" ? spread + 1 : spread - 1;
+  const go = (dir: "next" | "prev", jump = false) => {
+    const target = jump ? (dir === "next" ? spreads.length - 1 : 0) : dir === "next" ? spread + 1 : spread - 1;
+    if (target === spread) return;
     if (target < 0 || target >= spreads.length || turn) return;
     setTurn(dir);
     setTimeout(() => { setSpread(target); setTurn(null); }, 450);
@@ -115,15 +116,25 @@ const PastWork = () => {
           </div>
 
           <div className="mt-8 flex items-center justify-between text-taupe">
+            <div className="flex gap-2">
+            <button onClick={() => go("prev", true)} disabled={spread === 0} aria-label="Jump to beginning" className="flex items-center gap-2 text-[13px] tracking-[0.35em] uppercase border border-taupe/40 px-3 md:px-5 py-3 disabled:opacity-30 hover:text-warm-white transition-colors">
+              <ChevronsLeft size={16} /> <span className="hidden md:inline">First</span>
+            </button>
             <button onClick={() => go("prev")} disabled={spread === 0} className="flex items-center gap-2 text-[13px] tracking-[0.35em] uppercase border border-taupe/40 px-5 py-3 disabled:opacity-30 hover:text-warm-white transition-colors">
               <ChevronLeft size={16} /> Prev
             </button>
+            </div>
             <span className="text-[13px] tracking-[0.2em]">
               {spread + 1} / {spreads.length}
             </span>
+            <div className="flex gap-2">
             <button onClick={() => go("next")} disabled={spread >= spreads.length - 1} className="flex items-center gap-2 text-[13px] tracking-[0.35em] uppercase border border-taupe/40 px-5 py-3 disabled:opacity-30 hover:text-warm-white transition-colors">
               Next <ChevronRight size={16} />
             </button>
+            <button onClick={() => go("next", true)} disabled={spread >= spreads.length - 1} aria-label="Jump to end" className="flex items-center gap-2 text-[13px] tracking-[0.35em] uppercase border border-taupe/40 px-3 md:px-5 py-3 disabled:opacity-30 hover:text-warm-white transition-colors">
+              <span className="hidden md:inline">Last</span> <ChevronsRight size={16} />
+            </button>
+            </div>
           </div>
         </div>
       </section>
