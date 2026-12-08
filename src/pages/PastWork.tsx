@@ -12,15 +12,17 @@ const FRONT = [
   "2020-01-digitalwatchbandz", "2021-03-dropshipplug",
   "2023-01-thespreadatl", "2023-01-thematchmakingduo",
   "2021-03-blukolladreams", "2022-10-atlanta-luxury-homes1",
-  "2026-12-beautymark", "2026-12-menovia",
-  "2026-12-blackberry", "2026-12-sims",
-  "2026-12-flowkeep", "2026-12-moderncore", "2026-12-hausofluna",
+  "2026-12-beautymark-full", "2026-12-menovia-full",
+  "2026-12-blackberry-full", "2026-12-sims-full",
+  "2026-12-flowkeep-full", "2026-12-moderncore-full", "2026-12-hausofluna-full",
   "2023-01-chad-e-thompson", "2021-03-chadethompson", "2020-01-chadethompson2",
   "2026-02-nomore925", "2022-10-nomore925-community1",
   "2026-02-michigan-health", "2021-03-michighan-health-specialist",
   "2023-01-shopmoderncore", "2022-10-modern-core2",
 ];
 const HIDDEN = [
+  "2026-12-beautymark", "2026-12-menovia", "2026-12-blackberry", "2026-12-sims",
+  "2026-12-flowkeep", "2026-12-moderncore", "2026-12-hausofluna",
   "2021-03-screencapture-wineandwins-devcre8visions-2021-01-20-00-13-47-edit",
   "2021-03-screencapture-cre8visions-2021-01-20-03-20-54",
 ];
@@ -32,9 +34,6 @@ const SHOTS = Object.entries(mods)
   .filter(([path]) => !HIDDEN.some((name) => path.endsWith(`/${name}.png.asset.json`)))
   .sort(([a], [b]) => rank(a) - rank(b) || b.localeCompare(a))
   .map(([, p]) => p.url);
-const FRESH_SHOTS = new Set(Object.entries(mods)
-  .filter(([path]) => path.includes("/2026-12-"))
-  .map(([, p]) => p.url));
 
 const useIsDesktop = () => {
   const [d, setD] = useState(() => typeof window !== "undefined" && window.innerWidth >= 900);
@@ -116,7 +115,7 @@ const PastWork = () => {
                 className={`group relative flex-1 aspect-[3/4] overflow-hidden bg-warm-white ${desktop && i === 0 ? "border-r border-taupe/30" : ""}`}
                 aria-label={`Zoom into website ${start + i + 1}`}
               >
-                <img src={src} alt={`Past website ${start + i + 1}`} loading="lazy" className={`h-full w-full ${FRESH_SHOTS.has(src) ? "object-contain" : "object-cover object-top"} transition-transform duration-700 group-hover:scale-[1.02]`} />
+                <img src={src} alt={`Past website ${start + i + 1}`} loading="lazy" className="h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.02]" />
                 <span className="absolute inset-0 bg-gradient-to-r from-ink/10 via-transparent to-transparent pointer-events-none" />
                 <span className="absolute bottom-4 right-4 flex items-center gap-2 bg-ink/80 text-warm-white text-[11px] tracking-[0.25em] uppercase px-3 py-2 opacity-0 group-hover:opacity-100 transition-opacity">
                   <ZoomIn size={14} /> View

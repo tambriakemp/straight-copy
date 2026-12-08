@@ -1,5 +1,6 @@
 # Past Work screenshot updates
 
+- [x] Replace the seven recent captures with full-page images and verify zoom access to their lower sections
 - [x] Capture and add the seven supplied websites
 - [x] Remove the two page-15 screenshots and reorder the opening spreads
 - [x] Verify the opening pages and image zoom in the preview
