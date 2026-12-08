@@ -16,6 +16,7 @@ const Contact = lazy(() => import("./pages/Contact.tsx"));
 const SocialSignup = lazy(() => import("./pages/SocialSignup.tsx"));
 const HowItWorks = lazy(() => import("./pages/HowItWorks.tsx"));
 const Privacy = lazy(() => import("./pages/Privacy.tsx"));
+const PastWork = lazy(() => import("./pages/PastWork.tsx"));
 const Unsubscribe = lazy(() => import("./pages/Unsubscribe.tsx"));
 const Onboarding = lazy(() => import("./pages/Onboarding.tsx"));
 // CRE-776: the client portal, mockups 13-16. These replace the old Portal
@@ -111,6 +112,7 @@ const App = () => (
             <Route path="/social" element={<SocialSignup />} />
             <Route path="/how-it-works" element={<HowItWorks />} />
             <Route path="/privacy" element={<Privacy />} />
+            <Route path="/past-work" element={<PastWork />} />
             <Route path="/unsubscribe" element={<Unsubscribe />} />
             <Route path="/onboarding" element={<Onboarding />} />
             {/* CRE-536: a bare portal link no longer shows data on its own.
