@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import Navbar from "@/components/Navbar";
+import { COMMUNITY_URL } from "@/lib/community";
 import Footer from "@/components/Footer";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
 import { useCustomCursor } from "@/hooks/useCustomCursor";
@@ -274,6 +275,29 @@ const FractionalCaio = () => {
             >
               Hire your CAIO
             </Link>
+          </div>
+        </section>
+
+        {/* COMMUNITY */}
+        <section className="bg-ink px-7 md:px-[52px] py-[100px] md:py-[120px] grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-20 items-center">
+          <div className="reveal">
+            <p className="text-[12px] tracking-[0.35em] uppercase text-accent mb-4">Not Ready to Hire?</p>
+            <h2 className="font-serif font-light text-warm-white leading-[0.95]" style={{ fontSize: "clamp(42px, 5vw, 74px)" }}>
+              Learn to be<br /><em className="italic text-stone">your own CAIO.</em>
+            </h2>
+          </div>
+          <div className="reveal reveal-delay-1">
+            <p className="text-[17px] font-light text-stone leading-[1.9] mb-9">
+              Run Your Business With AI is our community on Skool for owners who want to do this work themselves. You'll set up AI that knows your business, then add one AI employee at a time to take work off your plate. Membership is $47 a month, and if you decide to hand it off later, you can still hire us.
+            </p>
+            <a
+              href={COMMUNITY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-sans text-[13px] tracking-[0.2em] uppercase text-warm-white border border-warm-white/30 px-10 py-4 no-underline inline-block hover:border-warm-white hover:-translate-y-0.5 transition-all duration-300"
+            >
+              Join the community
+            </a>
           </div>
         </section>
 

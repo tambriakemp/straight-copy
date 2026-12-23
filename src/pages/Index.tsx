@@ -6,6 +6,7 @@ import ServicesSection from "@/components/ServicesSection";
 import MonthlyValueSection from "@/components/MonthlyValueSection";
 import PhilosophySection from "@/components/PhilosophySection";
 import ProcessSection from "@/components/ProcessSection";
+import CommunityStrip from "@/components/CommunityStrip";
 import ContactSection from "@/components/ContactSection";
 import Footer from "@/components/Footer";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
@@ -23,6 +24,7 @@ const Index = () => {
       <MonthlyValueSection />
       <PhilosophySection />
       <ProcessSection />
+      <CommunityStrip />
       <ContactSection />
       <Footer />
     </>
