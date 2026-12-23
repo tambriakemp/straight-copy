@@ -115,15 +115,23 @@ const ServicesSection = () => {
               We also build web apps and mobile apps. Tell us your idea and we'll quote it as its own project.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2.5">
-            {appTags.map((tag) => (
-              <span
-                key={tag}
-                className="text-[14px] font-medium tracking-[0.14em] uppercase text-charcoal bg-warm-white border border-sand px-5 py-3"
-              >
-                {tag}
-              </span>
-            ))}
+          <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-8">
+            <div className="flex flex-wrap gap-2.5">
+              {appTags.map((tag) => (
+                <span
+                  key={tag}
+                  className="text-[14px] font-medium tracking-[0.14em] uppercase text-charcoal bg-warm-white border border-sand px-5 py-3"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+            <Link
+              to="/contact"
+              className="font-sans text-[14px] font-medium tracking-[0.22em] uppercase text-warm-white bg-ink px-10 py-5 no-underline inline-block self-start xl:self-auto whitespace-nowrap hover:bg-accent hover:-translate-y-0.5 transition-all duration-300"
+            >
+              Request a quote
+            </Link>
           </div>
         </div>
       </div>

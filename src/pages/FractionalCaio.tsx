@@ -95,16 +95,16 @@ const FractionalCaio = () => {
             <p className="text-[17px] font-light leading-[1.9] text-taupe mb-10">
               A fractional Chief AI Officer, or CAIO, is a senior AI leader who works with your company part time for a monthly fee. They decide where AI belongs in your business, get it built, and stay responsible for how well it works. Cre8 Visions fills that role for you.
             </p>
-            <div className="flex flex-col sm:flex-row gap-7 items-start sm:items-center">
+            <div className="flex flex-wrap gap-4 items-center">
               <Link
                 to="/contact"
-                className="font-sans text-[13px] tracking-[0.2em] uppercase text-warm-white bg-accent px-10 py-4 no-underline inline-block hover:bg-accent/90 hover:-translate-y-0.5 transition-all duration-300"
+                className="font-sans text-[13px] tracking-[0.2em] uppercase text-warm-white bg-accent border border-accent px-10 py-4 no-underline inline-block hover:bg-accent/90 hover:-translate-y-0.5 transition-all duration-300"
               >
                 Hire your CAIO
               </Link>
               <Link
                 to="/how-it-works"
-                className="font-sans text-[13px] tracking-[0.2em] uppercase text-stone no-underline flex items-center gap-2.5 hover:gap-4 hover:text-warm-white transition-all duration-300 after:content-['→']"
+                className="font-sans text-[13px] tracking-[0.2em] uppercase text-warm-white border border-warm-white/30 px-10 py-4 no-underline inline-block hover:border-warm-white hover:-translate-y-0.5 transition-all duration-300"
               >
                 See how it works
               </Link>
