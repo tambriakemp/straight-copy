@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { COMMUNITY_URL } from "@/lib/community";
 
 const Footer = () => {
   return (
@@ -9,7 +10,17 @@ const Footer = () => {
       <div className="text-[14px] tracking-[0.1em] text-taupe">
         © 2026 Cre8 Visions. All rights reserved.
       </div>
-      <ul className="flex gap-9 list-none">
+      <ul className="flex flex-wrap justify-center gap-x-9 gap-y-4 list-none">
+        <li>
+          <a
+            href={COMMUNITY_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[13px] tracking-[0.2em] uppercase text-taupe no-underline hover:text-stone transition-colors duration-300"
+          >
+            Community
+          </a>
+        </li>
         <li>
           <a
             href="#"
