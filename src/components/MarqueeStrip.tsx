@@ -1,9 +1,9 @@
 const items = [
-  "AI Business Architecture",
-  "Lead Automation",
-  "Content Publishing",
-  "Brand AI Assistants",
-  "Business Systems",
+  "Chief AI Officer",
+  "Websites",
+  "Marketing Platforms",
+  "AI Automation",
+  "Business Processes",
   "Monthly Strategy",
 ];
 

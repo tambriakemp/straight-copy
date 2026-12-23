@@ -33,10 +33,10 @@ const ContactSection = () => {
             Start the Architecture
           </Link>
           <Link
-            to="/services"
+            to="/fractional-caio"
             className="font-sans text-[14px] font-medium tracking-[0.22em] uppercase text-stone no-underline inline-flex items-center gap-3 hover:gap-[18px] hover:text-accent transition-all duration-300 after:content-['→'] after:text-[16px]"
           >
-            See What We Build
+            What is a fractional CAIO?
           </Link>
         </div>
       </div>

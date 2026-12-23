@@ -9,7 +9,7 @@ const steps = [
   {
     num: "02",
     title: "Architecture & Build",
-    desc: "We build your brand voice document, AI assistant, and both core automations — installed on your accounts within 5–7 days.",
+    desc: "We build your website, marketing platforms, and AI automations on your own accounts, on the timeline we agreed to in discovery.",
   },
   {
     num: "03",
@@ -19,7 +19,7 @@ const steps = [
   {
     num: "04",
     title: "Monthly Evolution",
-    desc: "Three monthly deliverables keep your AI getting smarter, your content staying fresh, and your business staying ahead.",
+    desc: "Your CAIO maintains what we built, keeps it current, and plans what comes next.",
   },
 ];
 
