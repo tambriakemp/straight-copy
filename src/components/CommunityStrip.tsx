@@ -9,7 +9,7 @@ const CommunityStrip = () => {
             Not ready to <em className="italic text-accent">hire a CAIO?</em>
           </h2>
           <p className="text-[18px] font-light text-charcoal leading-[1.75] max-w-[640px]">
-            Learn to do the work yourself in Run Your Business With AI, our community on Skool. It's free to join.
+            Learn to do the work yourself in Run Your Business With AI, our community on Skool. Membership is $47 a month.
           </p>
         </div>
         <a

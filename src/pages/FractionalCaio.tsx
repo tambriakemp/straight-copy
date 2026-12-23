@@ -288,7 +288,7 @@ const FractionalCaio = () => {
           </div>
           <div className="reveal reveal-delay-1">
             <p className="text-[17px] font-light text-stone leading-[1.9] mb-9">
-              Run Your Business With AI is our community on Skool for owners who want to do this work themselves. You'll set up AI that knows your business, then add one AI employee at a time to take work off your plate. It's free to join, and if you decide to hand it off later, you can still hire us.
+              Run Your Business With AI is our community on Skool for owners who want to do this work themselves. You'll set up AI that knows your business, then add one AI employee at a time to take work off your plate. Membership is $47 a month, and if you decide to hand it off later, you can still hire us.
             </p>
             <a
               href={COMMUNITY_URL}
