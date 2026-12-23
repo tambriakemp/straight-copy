@@ -1,7 +1,7 @@
 const stats = [
-  { num: "2", label: "Core automations every client gets" },
-  { num: "3", label: "Monthly deliverables that build over time" },
-  { num: "∞", label: "The system compounds — no ceiling" },
+  { num: "1", label: "CAIO for your whole company" },
+  { num: "3", label: "Foundations built in setup: website, marketing, automation" },
+  { num: "∞", label: "The system compounds, no ceiling" },
   { num: "0", label: "Tech knowledge required from you" },
 ];
 
@@ -24,7 +24,7 @@ const PhilosophySection = () => {
               We don't set up tools. We design intelligent systems — the kind that learn your business, run in the background, and compound in value the longer they run.
             </p>
             <p className="text-[19px] font-light leading-[1.85] text-charcoal mb-6 max-w-[520px]">
-              An architect doesn't maintain buildings. They design systems that stand on their own. That's what we build for your business — a structure that works whether you're there or not.
+              An architect designs the structure. As your CAIO, we also stay to keep it running. That's what we build for your business — a structure that works whether you're there or not.
             </p>
             <p className="text-[19px] font-light leading-[1.85] text-charcoal mb-6 max-w-[520px]">
               Every month your AI gets better at being you. Every month your system gets harder to replace. That's the architecture.

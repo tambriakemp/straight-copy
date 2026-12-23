@@ -10,7 +10,7 @@ import MetaAutoTracker from "@/components/MetaAutoTracker";
 const queryClient = new QueryClient();
 
 const Index = lazy(() => import("./pages/Index.tsx"));
-const Services = lazy(() => import("./pages/Services.tsx"));
+const FractionalCaio = lazy(() => import("./pages/FractionalCaio.tsx"));
 const Philosophy = lazy(() => import("./pages/Philosophy.tsx"));
 const Contact = lazy(() => import("./pages/Contact.tsx"));
 const SocialSignup = lazy(() => import("./pages/SocialSignup.tsx"));
@@ -106,7 +106,9 @@ const App = () => (
 
           <Routes>
             <Route path="/" element={<Index />} />
-            <Route path="/services" element={<Services />} />
+            <Route path="/fractional-caio" element={<FractionalCaio />} />
+            {/* Old address, kept so existing links and bookmarks still land. */}
+            <Route path="/services" element={<Navigate to="/fractional-caio" replace />} />
             <Route path="/philosophy" element={<Philosophy />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/social" element={<SocialSignup />} />

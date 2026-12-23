@@ -1,34 +1,20 @@
 const cards = [
   {
     num: "01",
-    title: "AI Assistant *Update*",
-    desc: "Your custom AI assistant updated every month — new offers, FAQs, seasonal angles, anything that changed. It sounds more like you every single month.",
-    time: "Done for you · monthly",
+    title: "Maintain",
+    desc: "If a form stops sending or a platform changes its rules, fixing it is our job. You keep running your business.",
   },
   {
     num: "02",
-    title: "Content Prompt *Refresh*",
-    desc: "Fresh content angles dropped into your publishing automation every month. Your content stays sharp, current, and never sounds like a template.",
-    time: "Automatic · monthly",
+    title: "Improve",
+    desc: "Tell us what changed this month, like a new offer or a new service. We update your site, your AI assistant, and your content prompts to match.",
   },
   {
     num: "03",
-    title: "Monthly Strategy *Briefing*",
-    desc: "One AI development relevant to your industry. One thing you should be doing differently. Delivered monthly so you stay ahead without following AI yourself.",
-    time: "Specific to you · monthly",
+    title: "Advise",
+    desc: "You get a monthly briefing with one AI development that matters in your industry and one thing we recommend you do about it.",
   },
 ];
-
-const renderTitle = (title: string) => {
-  const parts = title.split(/(\*[^*]+\*)/g);
-  return parts.map((part, i) =>
-    part.startsWith("*") && part.endsWith("*") ? (
-      <em key={i} className="italic text-stone">{part.slice(1, -1)}</em>
-    ) : (
-      <span key={i}>{part}</span>
-    )
-  );
-};
 
 const MonthlyValueSection = () => {
   return (
@@ -45,16 +31,16 @@ const MonthlyValueSection = () => {
         {/* Centered section header */}
         <div className="max-w-[960px] mx-auto text-center mb-20 md:mb-24 reveal">
           <p className="inline-flex items-center justify-center gap-3.5 text-[13px] font-medium tracking-[0.35em] uppercase text-accent mb-8 before:content-[''] before:w-9 before:h-px before:bg-accent after:content-[''] after:w-9 after:h-px after:bg-accent">
-            The Ongoing Value
+            Every Month
           </p>
           <h2
             className="font-serif font-light leading-[1.05] text-warm-white mb-8"
             style={{ fontSize: "clamp(50px, 5.2vw, 82px)", letterSpacing: "-0.01em" }}
           >
-            What keeps your <em className="italic text-stone">system growing.</em>
+            What your CAIO does <em className="italic text-stone">after setup.</em>
           </h2>
           <p className="text-[21px] font-light leading-[1.75] text-stone max-w-[680px] mx-auto">
-            The automations get you in. What keeps your AI OS improving every month is the intelligence layered on top — making your system smarter, your content fresher, and your business more competitive over time.
+            Your business will change after we build this, and AI will too. Your monthly fee keeps the whole system current with both.
           </p>
         </div>
 
@@ -70,12 +56,9 @@ const MonthlyValueSection = () => {
                 {c.num}
               </div>
               <h3 className="font-serif text-[30px] md:text-[34px] font-light text-warm-white mb-6 leading-[1.1]">
-                {renderTitle(c.title)}
+                {c.title}
               </h3>
-              <p className="text-[18px] font-light leading-[1.75] text-stone mb-9">{c.desc}</p>
-              <div className="text-[13px] font-medium tracking-[0.22em] uppercase text-accent pt-6 border-t border-warm-white/[0.08]">
-                {c.time}
-              </div>
+              <p className="text-[18px] font-light leading-[1.75] text-stone">{c.desc}</p>
             </div>
           ))}
         </div>
