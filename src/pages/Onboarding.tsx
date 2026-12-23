@@ -902,7 +902,7 @@ const Onboarding = () => {
                     fontSize: 15, color: "#A89F94", lineHeight: 1.8, marginBottom: 24,
                   }}
                 >
-                  Your AI OS build begins within 5–7 business days. You'll receive your brand voice
+                  Your AI OS build begins on the timeline we agreed to in discovery. You'll receive your brand voice
                   document, your first 2 automations, and your custom AI assistant — all ready to use.
                   We'll reach out if we have any follow-up questions.
                 </p>
