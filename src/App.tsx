@@ -43,6 +43,7 @@ const AdminLogin = lazy(() => import("./pages/admin/AdminLogin.tsx"));
 const McpAuthorize = lazy(() => import("./pages/admin/McpAuthorize.tsx"));
 const ResetPassword = lazy(() => import("./pages/admin/ResetPassword.tsx"));
 const Settings = lazy(() => import("./pages/admin/Settings.tsx"));
+const Projects = lazy(() => import("./pages/admin/Projects.tsx"));
 const ClientsList = lazy(() => import("./pages/admin/ClientsList.tsx"));
 const Today = lazy(() => import("./pages/admin/Today.tsx"));
 const Portfolio = lazy(() => import("./pages/admin/Portfolio.tsx"));
@@ -171,6 +172,7 @@ const App = () => (
                 while the page was still called Approvals. */}
             <Route path="/admin" element={<Navigate to="/admin/today" replace />} />
             <Route path="/admin/briefs" element={<Navigate to="/admin/today" replace />} />
+            <Route path="/admin/projects" element={<RequireAdmin><Projects /></RequireAdmin>} />
             <Route path="/admin/clients" element={<RequireAdmin><ClientsList /></RequireAdmin>} />
             <Route path="/admin/proposals" element={<RequireAdmin><Proposals /></RequireAdmin>} />
             {/* /new before /:id -- otherwise "new" is read as a proposal id. */}

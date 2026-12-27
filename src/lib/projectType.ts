@@ -19,17 +19,30 @@ export interface ProjectTypeStyle {
   fg: string;
   /** The solid dot colour, for places that show no text. */
   dot: string;
+  /**
+   * The same colour as a THEME TOKEN rather than a fixed hex, for any
+   * surface that has to work in dark as well as light.
+   *
+   * `bg` and `fg` above are light-theme values baked in when this file was
+   * written, which is fine on the pages that still use them — they are all
+   * light-only — and wrong the moment a pill lands on a dark card, where
+   * #F3E8FF reads as a near-white blob. New surfaces should use this and
+   * render `.cv-chip--{tone}`, which resolves through --cv-tone-*.
+   */
+  tone: "violet" | "blue" | "amber" | "green" | "gray";
 }
 
 const TYPES: Record<string, ProjectTypeStyle> = {
-  app_development: { label: "App development", bg: "#F3E8FF", fg: "#6B2FB8", dot: "#8B5CF6" },
-  web_development: { label: "Web development", bg: "#E7EEFF", fg: "#2447C0", dot: "#2F5BEA" },
-  marketing: { label: "Marketing", bg: "#FFF1E3", fg: "#A8440A", dot: "#F2A65A" },
-  automation_build: { label: "Automation", bg: "#E5F6EC", fg: "#17703D", dot: "#1E8E4E" },
-  site_preview: { label: "Preview", bg: "#EEF0F5", fg: "#3D4556", dot: "#8B93A5" },
+  app_development: { label: "App development", bg: "#F3E8FF", fg: "#6B2FB8", dot: "#8B5CF6", tone: "violet" },
+  web_development: { label: "Web development", bg: "#E7EEFF", fg: "#2447C0", dot: "#2F5BEA", tone: "blue" },
+  marketing: { label: "Marketing", bg: "#FFF1E3", fg: "#A8440A", dot: "#F2A65A", tone: "amber" },
+  automation_build: { label: "Automation", bg: "#E5F6EC", fg: "#17703D", dot: "#1E8E4E", tone: "green" },
+  site_preview: { label: "Preview", bg: "#EEF0F5", fg: "#3D4556", dot: "#8B93A5", tone: "gray" },
 };
 
-const UNKNOWN: Omit<ProjectTypeStyle, "label"> = { bg: "#EEF0F5", fg: "#3D4556", dot: "#8B93A5" };
+const UNKNOWN: Omit<ProjectTypeStyle, "label"> = {
+  bg: "#EEF0F5", fg: "#3D4556", dot: "#8B93A5", tone: "gray",
+};
 
 /**
  * A type key's style. An unknown key keeps its own text rather than being
