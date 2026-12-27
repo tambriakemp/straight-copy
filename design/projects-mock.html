@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<!--
+  Projects mock — not shipped code. Page 3 of the site mock.
+
+  Project-first, decided from the real data rather than from taste:
+  4 clients, 15 active projects. Three of the four clients have exactly
+  one project, and the one with nine is Bree's own company. A
+  Clients-first tree would make every route to work start with a click
+  that eliminates almost nothing.
+
+  So: Projects is the directory and the path to work. The project page is
+  the workspace, and the client lives as a TAB inside it — with the note
+  explaining that those details belong to the client, which is the only
+  place the one-to-many needs explaining.
+
+  Clients keeps a nav entry for what is genuinely client-level (contacts,
+  billing, portal access, intake) but is not the route to work.
+
+  Tabs per Bree, 26 Dec: no Feedback, no Audits, Credentials instead.
+  Project names and client names are real; every number is invented.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cre8 Visions — projects mock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root[data-theme="light"]{
+  --cv-bg:#F1F3F8;--cv-card:#FFFFFF;--cv-sunken:#F7F8FB;--cv-border:#EEF0F5;--cv-border-strong:#DDE1EA;
+  --cv-ink:#0E1116;--cv-body:#3D4556;--cv-muted:#5B6478;--cv-faint:#8B93A5;
+  --cv-accent:#3B5BFF;--cv-accent-hover:#2447C0;--cv-accent-tint:#E7EEFF;
+  --cv-amber-bg:#FFF1E3;--cv-amber-fg:#A8440A;--cv-green-bg:#E3F3E8;--cv-green-fg:#1F6B3A;
+  --cv-red-bg:#FBE9E7;--cv-red-fg:#A32A1C;--cv-blue-bg:#E7EEFF;--cv-blue-fg:#2447C0;
+  --cv-violet-bg:#F3E8FF;--cv-violet-fg:#6B2FB8;--cv-gray-bg:#EEF0F5;--cv-gray-fg:#3D4556;
+  --hero-bg:#0E1116;--hero-ink:#FFF;--hero-muted:#9AA3B5;
+  --shadow:0 1px 2px rgba(14,17,22,.04),0 8px 24px rgba(14,17,22,.05);
+  --rule:rgba(14,17,22,.10);
+  --glow:radial-gradient(1150px 1000px at 46% -340px, rgba(59,91,255,.18), transparent 68%),radial-gradient(820px 760px at 84% -250px, rgba(140,100,255,.12), transparent 72%),linear-gradient(180deg, rgba(59,91,255,.035), transparent 300px);--live:#E5484D;
+}
+:root[data-theme="dark"]{
+  --cv-bg:#0A0D13;--cv-card:#141922;--cv-sunken:#0F141C;--cv-border:#202733;--cv-border-strong:#2C3542;
+  --cv-ink:#F3F5F9;--cv-body:#B8C0CE;--cv-muted:#8B93A5;--cv-faint:#646D80;
+  --cv-accent:#4E6BFF;--cv-accent-hover:#6B83FF;--cv-accent-tint:#1A2340;
+  --cv-amber-bg:#3A2410;--cv-amber-fg:#F2A866;--cv-green-bg:#11301D;--cv-green-fg:#6FD494;
+  --cv-red-bg:#3A1714;--cv-red-fg:#F08C7C;--cv-blue-bg:#1A2340;--cv-blue-fg:#8CA4FF;
+  --cv-violet-bg:#271A3C;--cv-violet-fg:#C099F0;--cv-gray-bg:#202733;--cv-gray-fg:#B8C0CE;
+  --hero-bg:linear-gradient(148deg,#27336E 0%,#1A2142 58%,#141A30 100%);--hero-ink:#FFF;--hero-muted:#9AA3B5;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+  --rule:rgba(255,255,255,.10);
+  --glow:radial-gradient(1150px 1000px at 46% -330px, rgba(96,128,255,.46), transparent 66%),radial-gradient(820px 760px at 84% -230px, rgba(156,116,255,.28), transparent 70%),radial-gradient(700px 660px at 4% -200px, rgba(58,176,255,.20), transparent 72%),linear-gradient(180deg, rgba(120,150,255,.07), transparent 320px);--live:#FF5A5F;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+/* The ambient top light. A dark page with no light in it reads as flat
+   grey; this is what gives it a top and a bottom. Sits behind everything
+   in the document rather than fixed to the viewport, so it belongs to the
+   top of the page and scrolls away like the reference. The nav and the
+   right panel have their own solid backgrounds, so it only shows through
+   the content area between them. */
+body{position:relative}
+body::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:900px;
+  background:var(--glow);pointer-events:none;z-index:0;
+}
+.shell{position:relative;z-index:1}
+/* The app bar. Only two things live here, and they are the two that are
+   the same on every page: search, and you. Anything page-specific (a date
+   range, a connect button) belongs in the page's own header below it, or
+   it stops being a constant and starts being clutter. */
+.appbar{grid-column:2 / 4;display:flex;align-items:center;gap:8px;
+  padding:0 26px;height:58px;border-bottom:1px solid var(--rule)}
+.appbar__r{margin-left:auto;display:flex;align-items:center;gap:4px}
+/* No box. A bordered button next to a round avatar reads as two kinds of
+   control; the icon on its own is quieter and the hover still answers. */
+.iconbtn{width:34px;height:34px;border-radius:9px;border:0;background:transparent;
+  display:grid;place-items:center;cursor:pointer;color:var(--cv-muted);padding:0;flex:none}
+.iconbtn:hover{background:var(--cv-sunken);color:var(--cv-ink)}
+.iconbtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8}
+
+
+body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--cv-bg);color:var(--cv-body);-webkit-font-smoothing:antialiased;transition:background .2s,color .2s;padding-bottom:58px}
+.shell{display:grid;grid-template-columns:244px 1fr 372px;grid-template-rows:auto 1fr;min-height:100vh}
+.nav{grid-row:1 / 3}
+.main{grid-column:2}
+.rail{grid-column:3}
+.shell--wide{grid-template-columns:232px 1fr 318px}
+
+/* nav */
+.nav{background:var(--cv-card);border-right:1px solid var(--cv-border);padding:20px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 22px}
+.brand__mark{width:30px;height:30px;border-radius:9px;background:var(--cv-accent);display:grid;place-items:center;color:#fff;font-weight:700;font-size:15.5px;flex:none}
+.brand__name{font-weight:600;font-size:16px;color:var(--cv-ink);line-height:1.15}
+.brand__sub{font-size:13px;color:var(--cv-faint)}
+.nav__title{font-size:12.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--cv-faint);padding:16px 8px 6px;font-weight:600}
+.nav__item{display:flex;align-items:center;gap:10px;padding:8.5px 10px;border-radius:9px;font-size:15px;color:var(--cv-body);text-decoration:none;font-weight:500}
+.nav__item:hover{background:var(--cv-sunken);color:var(--cv-ink)}
+.nav__item--on{background:var(--cv-accent-tint);color:var(--cv-accent-hover);font-weight:600}
+.nav__ico{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7}
+.nav__badge{margin-left:auto;font-size:12.5px;font-weight:700;background:var(--cv-red-bg);color:var(--cv-red-fg);padding:1px 7px;border-radius:99px}
+.nav__kb{margin-top:auto;border:1px dashed var(--cv-border-strong);border-radius:11px;padding:13px;display:flex;flex-direction:column;gap:7px}
+.nav__kb b{font-size:15px;color:var(--cv-ink);font-weight:600}
+.nav__kb span{font-size:13.5px;color:var(--cv-muted);line-height:1.45}
+
+/* main */
+.main{padding:26px 26px 44px;min-width:0}
+.head{display:flex;align-items:flex-start;gap:16px;margin-bottom:16px}
+.head h1{font-size:24px;color:var(--cv-ink);font-weight:600;letter-spacing:-.02em}
+.head p{font-size:14.5px;color:var(--cv-muted);margin-top:3px}
+.head__right{margin-left:auto;display:flex;align-items:center;gap:9px}
+.ctl{display:flex;align-items:center;gap:7px;height:35px;padding:0 13px;border:1px solid var(--cv-border-strong);background:var(--cv-card);border-radius:9px;font:inherit;font-size:15px;font-weight:500;color:var(--cv-body);cursor:pointer}
+.ctl:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+.ctl svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8}
+.ctl--p{background:var(--cv-accent);border-color:var(--cv-accent);color:#fff}
+.ctl--p:hover{background:var(--cv-accent-hover);border-color:var(--cv-accent-hover);color:#fff}
+.ctl--stop{background:var(--live);border-color:var(--live);color:#fff}
+.avatar{width:35px;height:35px;border-radius:50%;background:linear-gradient(135deg,#3B5BFF,#9B5BFF);color:#fff;display:grid;place-items:center;font-size:15px;font-weight:600;cursor:pointer}
+
+
+
+.sec{margin-bottom:18px}
+.sec__h{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.sec__t{font-size:14.5px;font-weight:600;color:var(--cv-ink)}
+.more{margin-left:auto;font-size:14px;color:var(--cv-accent);text-decoration:none;font-weight:500}
+.card{background:var(--cv-card);border:1px solid var(--cv-border);border-radius:14px;box-shadow:var(--shadow)}
+.chip{font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap;display:inline-block}
+.chip--amber{background:var(--cv-amber-bg);color:var(--cv-amber-fg)}
+.chip--green{background:var(--cv-green-bg);color:var(--cv-green-fg)}
+.chip--blue{background:var(--cv-blue-bg);color:var(--cv-blue-fg)}
+.chip--red{background:var(--cv-red-bg);color:var(--cv-red-fg)}
+.chip--violet{background:var(--cv-violet-bg);color:var(--cv-violet-fg)}
+.chip--gray{background:var(--cv-gray-bg);color:var(--cv-gray-fg)}
+
+.lnk{font-size:13px;color:var(--cv-accent);font-weight:500;text-decoration:none;white-space:nowrap}
+
+/* ---------- projects directory ---------- */
+.toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:16px}
+.seg2{display:flex;background:var(--cv-sunken);border:1px solid var(--cv-border-strong);border-radius:9px;padding:2px;gap:2px}
+.seg2 button{height:30px;padding:0 12px;border:0;background:transparent;border-radius:7px;font:inherit;
+  font-size:13px;font-weight:600;color:var(--cv-muted);cursor:pointer}
+.seg2 button.on{background:var(--cv-card);color:var(--cv-ink);box-shadow:var(--shadow)}
+.sel{height:34px;padding:0 11px;border:1px solid var(--cv-border-strong);background:var(--cv-card);
+  border-radius:9px;font:inherit;font-size:13px;color:var(--cv-body);cursor:pointer}
+.srch{flex:1;min-width:180px;max-width:300px;height:34px;display:flex;align-items:center;gap:8px;
+  padding:0 11px;border:1px solid var(--cv-border-strong);background:var(--cv-card);border-radius:9px}
+.srch svg{width:15px;height:15px;stroke:var(--cv-faint);fill:none;stroke-width:1.8;flex:none}
+.srch span{font-size:13px;color:var(--cv-faint)}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{text-align:left;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--cv-faint);
+  font-weight:600;padding:0 10px 10px;white-space:nowrap}
+td{padding:12px 10px;border-top:1px solid var(--cv-border);font-size:14px;color:var(--cv-body);vertical-align:middle}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--cv-sunken)}
+.pn{font-weight:600;color:var(--cv-ink);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc{font-size:12.5px;color:var(--cv-faint);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:5px;background:var(--cv-border);border-radius:99px;overflow:hidden;min-width:56px}
+.bar i{display:block;height:100%;background:var(--cv-accent);border-radius:99px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.grp{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--cv-faint);font-weight:700;
+  padding:16px 10px 6px}
+.muted-row td{opacity:.5}
+
+/* ---------- project workspace ---------- */
+.crumb{font-size:12.5px;color:var(--cv-faint);margin-bottom:6px;display:flex;align-items:center;gap:7px}
+.crumb a{color:var(--cv-accent);text-decoration:none;cursor:pointer}
+.phead{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.pmark{width:38px;height:38px;border-radius:11px;background:var(--cv-accent-tint);color:var(--cv-accent-hover);
+  display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.ptitle{font-size:23px;font-weight:600;color:var(--cv-ink);letter-spacing:-.02em}
+.ptabs{display:flex;gap:3px;border-bottom:1px solid var(--cv-border);margin-bottom:18px;overflow-x:auto;
+  scrollbar-width:none;-ms-overflow-style:none}
+.ptabs::-webkit-scrollbar{width:0;height:0;display:none}
+.ptabs button{border:0;background:transparent;font:inherit;font-size:14px;font-weight:600;color:var(--cv-muted);
+  padding:10px 13px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.ptabs button.on{color:var(--cv-accent);border-bottom-color:var(--cv-accent)}
+.ptabs .cnt{font-size:11.5px;background:var(--cv-gray-bg);color:var(--cv-gray-fg);padding:1px 7px;
+  border-radius:99px;margin-left:6px;font-weight:700}
+.wsplit{display:grid;grid-template-columns:1fr 330px;gap:20px;align-items:start}
+
+/* kanban */
+.kb{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}
+.kbc{background:var(--cv-sunken);border:1px solid var(--cv-border);border-radius:12px;padding:10px;min-width:0}
+.kbc__h{display:flex;align-items:center;gap:7px;margin-bottom:9px;padding:0 2px}
+.kbc__t{font-size:12.5px;font-weight:700;color:var(--cv-body);letter-spacing:.03em;text-transform:uppercase}
+.kbc__n{font-size:11.5px;font-weight:700;color:var(--cv-faint);margin-left:auto}
+.tk{background:var(--cv-card);border:1px solid var(--cv-border-strong);border-radius:10px;padding:10px 11px;margin-bottom:8px;cursor:pointer}
+.tk:hover{border-color:var(--cv-accent)}
+.tk__t{font-size:13px;color:var(--cv-ink);line-height:1.4;font-weight:500}
+.tk__m{display:flex;align-items:center;gap:7px;margin-top:7px;flex-wrap:wrap}
+.tk__who{width:21px;height:21px;border-radius:50%;display:grid;place-items:center;font-size:9.5px;font-weight:700;color:#fff}
+.tk__d{font-size:11.5px;color:var(--cv-faint);margin-left:auto}
+.addtk{width:100%;border:1px dashed var(--cv-border-strong);background:transparent;border-radius:10px;
+  padding:8px;font:inherit;font-size:12.5px;color:var(--cv-faint);cursor:pointer}
+.addtk:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+
+/* credentials */
+.cred{display:flex;align-items:center;gap:13px;padding:13px 15px;border-top:1px solid var(--cv-border)}
+.cred:first-child{border-top:0}
+.cred__i{width:34px;height:34px;border-radius:9px;background:var(--cv-sunken);border:1px solid var(--cv-border-strong);
+  display:grid;place-items:center;flex:none;font-size:13px;font-weight:700;color:var(--cv-muted)}
+.cred__b{flex:1;min-width:0}
+.cred__t{font-size:14px;font-weight:600;color:var(--cv-ink)}
+.cred__m{font-size:12.5px;color:var(--cv-faint);margin-top:2px;font-family:ui-monospace,monospace}
+.cred__a{display:flex;gap:6px;flex:none}
+.icb{width:30px;height:30px;border-radius:8px;border:1px solid var(--cv-border-strong);background:transparent;
+  display:grid;place-items:center;cursor:pointer;color:var(--cv-muted)}
+.icb:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+.icb svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8}
+
+/* rail cards */
+.rc{background:var(--cv-sunken);border:1px solid var(--cv-border-strong);border-radius:12px;padding:13px}
+.rc__l{display:flex;align-items:center;gap:7px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--cv-faint);font-weight:700;margin-bottom:10px}
+.rc__l svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.9;flex:none}
+.rc__r{display:flex;align-items:center;gap:9px;font-size:13.5px;padding:5px 0}
+.rc__k{color:var(--cv-muted)}
+.rc__v{margin-left:auto;color:var(--cv-ink);font-weight:500;text-align:right}
+.rc__v a{color:var(--cv-accent);text-decoration:none}
+.sib{display:flex;align-items:center;gap:9px;padding:7px 0;font-size:13.5px;cursor:pointer}
+.sib:hover .sib__n{color:var(--cv-accent)}
+.sib__n{color:var(--cv-ink);font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sib--this .sib__n{color:var(--cv-accent-hover)}
+.rc__add{width:100%;border:1px dashed var(--cv-border-strong);background:transparent;border-radius:9px;
+  padding:8px;font:inherit;font-size:12.5px;color:var(--cv-faint);cursor:pointer;margin-top:8px}
+.rc__add:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+.rc--note{background:transparent;border-style:dashed}
+.rc--note p{font-size:12.5px;color:var(--cv-muted);line-height:1.6}
+.rc--note b{color:var(--cv-body)}
+.mono{font-family:ui-monospace,SFMono-Regular,monospace;font-size:12.5px}
+
+.sw{position:fixed;bottom:0;left:0;right:0;background:var(--cv-card);border-top:1px solid var(--cv-border-strong);
+  padding:9px 18px;display:flex;align-items:center;gap:9px;z-index:50;flex-wrap:wrap}
+.sw b{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--cv-faint)}
+.sw button{border:1px solid var(--cv-border-strong);background:transparent;border-radius:8px;font:inherit;
+  font-size:13px;font-weight:500;color:var(--cv-body);padding:6px 11px;cursor:pointer}
+.sw button.on{background:var(--cv-accent);border-color:var(--cv-accent);color:#fff;font-weight:600}
+.sw .right{margin-left:auto}
+.hide{display:none!important}
+.note{max-width:1600px;margin:0 auto;padding:26px;font-size:13.5px;color:var(--cv-muted);line-height:1.65}
+.note b{color:var(--cv-ink)}
+.note code{background:var(--cv-sunken);border:1px solid var(--cv-border);padding:1px 5px;border-radius:5px;font-size:12.5px}
+@media(max-width:1400px){.wsplit{grid-template-columns:1fr}.kb{grid-template-columns:repeat(2,1fr)}}
+
+</style>
+</head>
+<body>
+<div class="shell" id="shell">
+  <nav class="nav">
+    <div class="brand"><div class="brand__mark">C8</div><div><div class="brand__name">Cre8 Visions</div><div class="brand__sub">Agency</div></div></div>
+    <div class="nav__title">Daily</div>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>Today</a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>Meetings<span class="nav__badge" id="navBadge">1</span></a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>Pipeline</a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>Prospects</a>
+    <div class="nav__title">Work</div>
+    <a class="nav__item nav__item--on" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Projects<span class="nav__badge" style="background:var(--cv-gray-bg);color:var(--cv-gray-fg)">15</span></a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 11a3 3 0 1 0 0-6"/><path d="M18 20a5.6 5.6 0 0 0-2-4.3"/></svg>Clients</a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="13" rx="1.5"/><rect x="14" y="3" width="7" height="8" rx="1.5"/></svg>Tasks<span class="nav__badge">7</span></a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><path d="M14 2H6.5A1.5 1.5 0 0 0 5 3.5v17A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 2v5h5"/></svg>Proposals</a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Money</a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 8a5 5 0 0 1 0 8"/></svg>Marketing</a>
+    <div class="nav__title">Workspace</div>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>More</a>
+    <div class="nav__kb"><b>Knowledge base</b><span>412 documents indexed from OneDrive · synced 14 min ago</span></div>
+  </nav>
+
+  <header class="appbar">
+    <div class="appbar__r">
+      <button class="iconbtn" title="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <div class="avatar" title="Bree Kemp">BK</div>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- ============ PROJECTS DIRECTORY ============ -->
+    <div id="viewList">
+      <header class="head">
+        <div><h1>Projects</h1><p>13 active across 4 clients · 2 archived</p></div>
+        <div class="head__right">
+          <button class="ctl ctl--p"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New project</button>
+        </div>
+      </header>
+
+      <div class="toolbar">
+        <div class="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Search projects…</span></div>
+        <select class="sel"><option>All clients</option><option>Menovia</option><option>Cre8 Visions, LLC</option><option>Sims Resource Group</option><option>Magna Tax Relief</option></select>
+        <select class="sel"><option>All types</option><option>Web development</option><option>App development</option><option>Marketing</option><option>Automation</option></select>
+        <select class="sel"><option>Active</option><option>Archived</option><option>Everything</option></select>
+        <div class="seg2" style="margin-left:auto">
+          <button class="on">By client</button><button>Flat</button>
+        </div>
+      </div>
+
+      <div class="card" style="padding:14px 16px 18px">
+        <table>
+          <thead><tr>
+            <th style="width:30%">Project</th><th style="width:16%">Type</th><th style="width:11%">Tasks</th>
+            <th style="width:11%">Done</th><th style="width:8%">Open</th><th style="width:10%">Owed</th><th style="width:14%">Status</th>
+          </tr></thead>
+          <tbody>
+              <tr onclick="go('project')">
+                <td><div class="pn">Menovia.ai</div><div class="pc">Menovia</div></td>
+                <td>App development</td>
+                <td class="num">18 / 26</td>
+                <td><div class="bar"><i style="width:69%"></i></div></td>
+                <td class="num">8</td>
+                <td class="num">$2,400</td>
+                <td><span class="chip chip--red">2 blocked</span></td>
+              </tr>
+              <tr onclick="go('project')">
+                <td><div class="pn">Menovia.health</div><div class="pc">Menovia</div></td>
+                <td>Web development</td>
+                <td class="num">4 / 19</td>
+                <td><div class="bar"><i style="width:21%"></i></div></td>
+                <td class="num">15</td>
+                <td class="num">—</td>
+                <td><span class="chip chip--gray">Backlog</span></td>
+              </tr>
+              <tr onclick="go('project')">
+                <td><div class="pn">Michigan Health Specialist</div><div class="pc">Menovia</div></td>
+                <td>Web development</td>
+                <td class="num">0 / 12</td>
+                <td><div class="bar"><i style="width:0%"></i></div></td>
+                <td class="num">12</td>
+                <td class="num">—</td>
+                <td><span class="chip chip--gray">Planned</span></td>
+              </tr>
+              <tr onclick="go('project')">
+                <td><div class="pn">Menovia Marketing</div><div class="pc">Menovia</div></td>
+                <td>Marketing</td>
+                <td class="num">0 / 8</td>
+                <td><div class="bar"><i style="width:0%"></i></div></td>
+                <td class="num">8</td>
+                <td class="num">—</td>
+                <td><span class="chip chip--gray">Planned</span></td>
+              </tr>
+              <tr onclick="go('project')">
+                <td><div class="pn">Sims Resource Group</div><div class="pc">Sims Resource Group</div></td>
+                <td>Web development</td>
+                <td class="num">11 / 19</td>
+                <td><div class="bar"><i style="width:58%"></i></div></td>
+                <td class="num">8</td>
+                <td class="num">—</td>
+                <td><span class="chip chip--blue">On track</span></td>
+              </tr>
+              <tr onclick="go('project')">
+                <td><div class="pn">Magna Tax Relief</div><div class="pc">Magna Tax Relief</div></td>
+                <td>Web development</td>
+                <td class="num">22 / 24</td>
+                <td><div class="bar"><i style="width:92%"></i></div></td>
+                <td class="num">2</td>
+                <td class="num">$6,200</td>
+                <td><span class="chip chip--amber">Invoice overdue</span></td>
+              </tr>
+              <tr onclick="go('project')">
+                <td><div class="pn">Cre8 Visions Agency</div><div class="pc">Cre8 Visions, LLC</div></td>
+                <td>Web development</td>
+                <td class="num">18 / 29</td>
+                <td><div class="bar"><i style="width:62%"></i></div></td>
+                <td class="num">11</td>
+                <td class="num">—</td>
+                <td><span class="chip chip--blue">On track</span></td>
+              </tr>
+              <tr onclick="go('project')">
+                <td><div class="pn">BreeOS</div><div class="pc">Cre8 Visions, LLC</div></td>
+                <td>App development</td>
+                <td class="num">9 / 21</td>
+                <td><div class="bar"><i style="width:43%"></i></div></td>
+                <td class="num">12</td>
+                <td class="num">—</td>
+                <td><span class="chip chip--blue">On track</span></td>
+              </tr>
+              <tr onclick="go('project')">
+                <td><div class="pn">RiceBoard</div><div class="pc">Cre8 Visions, LLC</div></td>
+                <td>App development</td>
+                <td class="num">3 / 14</td>
+                <td><div class="bar"><i style="width:21%"></i></div></td>
+                <td class="num">11</td>
+                <td class="num">—</td>
+                <td><span class="chip chip--gray">Backlog</span></td>
+              </tr>
+              <tr onclick="go('project')">
+                <td><div class="pn">Cre8 Visions</div><div class="pc">Cre8 Visions, LLC</div></td>
+                <td>App development</td>
+                <td class="num">7 / 12</td>
+                <td><div class="bar"><i style="width:58%"></i></div></td>
+                <td class="num">5</td>
+                <td class="num">—</td>
+                <td><span class="chip chip--gray">Backlog</span></td>
+              </tr>
+              <tr onclick="go('project')">
+                <td><div class="pn">Take the Keys</div><div class="pc">Cre8 Visions, LLC</div></td>
+                <td>Marketing</td>
+                <td class="num">5 / 9</td>
+                <td><div class="bar"><i style="width:56%"></i></div></td>
+                <td class="num">4</td>
+                <td class="num">—</td>
+                <td><span class="chip chip--violet">Awaiting input</span></td>
+              </tr>
+              <tr onclick="go('project')">
+                <td><div class="pn">Market</div><div class="pc">Cre8 Visions, LLC</div></td>
+                <td>Marketing</td>
+                <td class="num">0 / 3</td>
+                <td><div class="bar"><i style="width:0%"></i></div></td>
+                <td class="num">3</td>
+                <td class="num">—</td>
+                <td><span class="chip chip--gray">Backlog</span></td>
+              </tr>
+              <tr onclick="go('project')">
+                <td><div class="pn">Cre8 Visions, LLC — Growth build</div><div class="pc">Cre8 Visions, LLC</div></td>
+                <td>Automation</td>
+                <td class="num">6 / 10</td>
+                <td><div class="bar"><i style="width:60%"></i></div></td>
+                <td class="num">4</td>
+                <td class="num">—</td>
+                <td><span class="chip chip--blue">On track</span></td>
+              </tr>
+          </tbody>
+        </table>
+        <p style="font-size:12.5px;color:var(--cv-faint);margin-top:14px">
+          Two archived projects hidden — <span class="lnk" style="cursor:pointer">show them</span>.
+          Archiving is how this list stays usable: it is the page you open most, so junk in it costs the most.
+        </p>
+      </div>
+    </div>
+
+    <!-- ============ PROJECT WORKSPACE ============ -->
+    <div id="viewProject" class="hide">
+      <div class="crumb"><a onclick="go('list')">Projects</a> › <span>Menovia.ai</span></div>
+      <div class="phead">
+        <div class="pmark">MA</div>
+        <div>
+          <div class="ptitle">Menovia.ai</div>
+          <div style="font-size:13px;color:var(--cv-faint);margin-top:2px">Menovia · App development</div>
+        </div>
+        <span class="chip chip--blue" style="margin-left:4px">In progress</span>
+        <div style="margin-left:auto;display:flex;gap:9px">
+          <button class="ctl"><svg viewBox="0 0 24 24"><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="3.4"/></svg>Ask about this project</button>
+          <button class="ctl"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/><circle cx="5" cy="12" r="1.6"/></svg></button>
+        </div>
+      </div>
+
+      <div class="ptabs">
+        <button class="on" id="ptTasks"  onclick="pt('tasks')">Tasks<span class="cnt">26</span></button>
+        <button          id="ptFiles"  onclick="pt('files')">Files<span class="cnt">31</span></button>
+        <button          id="ptMoney"  onclick="pt('money')">Money</button>
+        <button          id="ptProps"  onclick="pt('props')">Proposals<span class="cnt">2</span></button>
+        <button          id="ptClient" onclick="pt('client')">Client</button>
+        <button          id="ptCreds"  onclick="pt('creds')">Credentials<span class="cnt">6</span></button>
+        <button          id="ptPortal" onclick="pt('portal')">Client portal</button>
+      </div>
+
+      <div class="wsplit">
+        <div style="min-width:0">
+
+          <!-- TASKS -->
+          <div id="pnTasks">
+            <div class="toolbar" style="margin-bottom:12px">
+              <div class="seg2"><button class="on">Board</button><button>List</button><button>Calendar</button></div>
+              <select class="sel"><option>All assignees</option></select>
+              <select class="sel"><option>All epics</option></select>
+              <button class="ctl ctl--p" style="margin-left:auto"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New task</button>
+            </div>
+            <div class="kb">
+              <div class="kbc">
+                <div class="kbc__h"><span class="kbc__t">Backlog</span><span class="kbc__n">9</span></div>
+                <div class="tk"><div class="tk__t">Second practitioner — scope &amp; quote</div>
+                  <div class="tk__m"><span class="chip chip--violet">New scope</span><span class="tk__d">—</span></div></div>
+                <div class="tk"><div class="tk__t">Intake form for Dr. Osman</div>
+                  <div class="tk__m"><i class="tk__who" style="background:#3B5BFF">BK</i><span class="tk__d">—</span></div></div>
+                <div class="tk"><div class="tk__t">Practitioner hours editor</div>
+                  <div class="tk__m"><span class="tk__d">—</span></div></div>
+                <button class="addtk">+ Add</button>
+              </div>
+              <div class="kbc">
+                <div class="kbc__h"><span class="kbc__t">In progress</span><span class="kbc__n">4</span></div>
+                <div class="tk"><div class="tk__t">Booking flow — wire the confirmation email</div>
+                  <div class="tk__m"><i class="tk__who" style="background:#3B5BFF">BK</i><span class="tk__d">6 Jan</span></div></div>
+                <div class="tk"><div class="tk__t">Homepage preview revisions</div>
+                  <div class="tk__m"><i class="tk__who" style="background:#9B5BFF">CL</i><span class="chip chip--violet">2 comments</span></div></div>
+                <button class="addtk">+ Add</button>
+              </div>
+              <div class="kbc">
+                <div class="kbc__h"><span class="kbc__t">Blocked</span><span class="kbc__n">2</span></div>
+                <div class="tk" style="border-color:var(--cv-red-fg)"><div class="tk__t">Connect the booking system</div>
+                  <div class="tk__m"><span class="chip chip--red">9 days</span><span class="tk__d">API key</span></div></div>
+                <div class="tk" style="border-color:var(--cv-red-fg)"><div class="tk__t">Sync practitioner availability</div>
+                  <div class="tk__m"><span class="chip chip--red">9 days</span><span class="tk__d">Blocked by ↑</span></div></div>
+                <button class="addtk">+ Add</button>
+              </div>
+              <div class="kbc">
+                <div class="kbc__h"><span class="kbc__t">Needs review</span><span class="kbc__n">3</span></div>
+                <div class="tk"><div class="tk__t">Patient-facing copy pass</div>
+                  <div class="tk__m"><i class="tk__who" style="background:#1F6B3A">NC</i><span class="tk__d">Yesterday</span></div></div>
+                <div class="tk"><div class="tk__t">Mobile nav behaviour</div>
+                  <div class="tk__m"><i class="tk__who" style="background:#1F6B3A">NC</i><span class="tk__d">2 days</span></div></div>
+                <button class="addtk">+ Add</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- CLIENT -->
+          <div id="pnClient" class="hide">
+            <div class="card" style="padding:16px 18px;margin-bottom:14px;display:flex;align-items:center;gap:13px">
+              <div class="pmark" style="background:var(--cv-gray-bg);color:var(--cv-gray-fg)">ME</div>
+              <div>
+                <div style="font-size:16px;font-weight:600;color:var(--cv-ink);display:flex;align-items:center;gap:9px">
+                  Menovia <span class="chip chip--green">Active</span></div>
+                <div style="font-size:13px;color:var(--cv-faint);margin-top:2px">kkahin@mihealths.com · Launch tier</div>
+              </div>
+              <button class="ctl" style="margin-left:auto"><svg viewBox="0 0 24 24"><path d="M3 21l3.8-.8L20 7a2 2 0 0 0-3-3L3.8 17.2 3 21z"/></svg>Edit client</button>
+            </div>
+            <div class="card" style="padding:14px 16px 18px">
+              <div style="display:flex;align-items:center;margin-bottom:12px">
+                <span style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--cv-faint);font-weight:700">Contacts · 2</span>
+                <button class="ctl ctl--p" style="margin-left:auto;height:31px"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add contact</button>
+              </div>
+              <table>
+                <thead><tr><th style="width:30%">Name</th><th style="width:18%">Role</th><th style="width:30%">Email</th><th style="width:14%">Phone</th><th style="width:8%"></th></tr></thead>
+                <tbody>
+                  <tr><td><span class="pn">Dr. Khadra Kahin</span> <span class="chip chip--violet" style="margin-left:6px">Primary</span></td>
+                      <td>Owner</td><td>kkahin@mihealths.com</td><td>—</td>
+                      <td><div class="cred__a"><button class="icb"><svg viewBox="0 0 24 24"><path d="M3 21l3.8-.8L20 7a2 2 0 0 0-3-3L3.8 17.2 3 21z"/></svg></button></div></td></tr>
+                  <tr><td><span class="pn">Menovia support</span></td><td>Shared inbox</td><td>support@menovia.com</td><td>—</td>
+                      <td><div class="cred__a"><button class="icb"><svg viewBox="0 0 24 24"><path d="M3 21l3.8-.8L20 7a2 2 0 0 0-3-3L3.8 17.2 3 21z"/></svg></button></div></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- CREDENTIALS -->
+          <div id="pnCreds" class="hide">
+            <div class="card" style="padding:14px 16px 16px">
+              <div style="display:flex;align-items:center;margin-bottom:12px">
+                <span style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--cv-faint);font-weight:700">Credentials · 6</span>
+                <button class="ctl ctl--p" style="margin-left:auto;height:31px"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add credential</button>
+              </div>
+              <div class="cred"><div class="cred__i">WP</div><div class="cred__b"><div class="cred__t">WordPress admin</div><div class="cred__m">menovia.ai/wp-admin · bree@cre8visions.com</div></div>
+                <div class="cred__a"><button class="icb" title="Reveal"><svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="icb" title="Copy"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button><button class="icb"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></button></div></div>
+              <div class="cred"><div class="cred__i">CF</div><div class="cred__b"><div class="cred__t">Cloudflare</div><div class="cred__m">dash.cloudflare.com · shared with Nicole</div></div>
+                <div class="cred__a"><button class="icb"><svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="icb"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button><button class="icb"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></button></div></div>
+              <div class="cred"><div class="cred__i" style="background:var(--cv-red-bg);border-color:var(--cv-red-fg);color:var(--cv-red-fg)">BK</div>
+                <div class="cred__b"><div class="cred__t">Booking system API key <span class="chip chip--red" style="margin-left:6px">Missing</span></div>
+                  <div class="cred__m">Requested 15 Dec · blocking 2 tasks</div></div>
+                <div class="cred__a"><button class="icb"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
+              <div class="cred"><div class="cred__i">GA</div><div class="cred__b"><div class="cred__t">Google Analytics</div><div class="cred__m">Property 412-889-203</div></div>
+                <div class="cred__a"><button class="icb"><svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="icb"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button><button class="icb"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></button></div></div>
+              <div class="cred"><div class="cred__i">SM</div><div class="cred__b"><div class="cred__t">SMTP / Resend</div><div class="cred__m">Transactional email for the booking flow</div></div>
+                <div class="cred__a"><button class="icb"><svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="icb"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button><button class="icb"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></button></div></div>
+              <div class="cred"><div class="cred__i">DN</div><div class="cred__b"><div class="cred__t">Domain registrar</div><div class="cred__m">Namecheap · renews 14 Mar</div></div>
+                <div class="cred__a"><button class="icb"><svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="icb"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button><button class="icb"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></button></div></div>
+            </div>
+            <p style="font-size:12.5px;color:var(--cv-faint);margin-top:12px">
+              Values are encrypted and revealed one at a time. A missing credential can be filed as a blocker, which is how the booking key above shows on the board.
+            </p>
+          </div>
+
+          <!-- the other tabs, as stubs -->
+          <div id="pnOther" class="hide">
+            <div class="card" style="padding:52px 24px;text-align:center">
+              <p style="font-size:14px;color:var(--cv-faint);line-height:1.6">
+                <b id="otherName" style="color:var(--cv-body)">Files</b> is not mocked yet.<br>
+                It keeps the same shell: one tab, the panel on the right unchanged.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT PANEL -->
+        <aside style="display:flex;flex-direction:column;gap:14px;position:sticky;top:26px">
+          <div class="rc">
+            <div class="rc__l"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M17 11a3 3 0 1 0 0-6"/></svg>Client</div>
+            <div class="rc__r"><span class="rc__k">Client</span><span class="rc__v"><a>Menovia</a></span></div>
+            <div class="rc__r"><span class="rc__k">Primary contact</span><span class="rc__v">Dr. Khadra Kahin</span></div>
+            <div class="rc__r"><span class="rc__k">Status</span><span class="rc__v"><span class="chip chip--green">Active</span></span></div>
+          </div>
+
+          <div class="rc">
+            <div class="rc__l"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Their projects · 4</div>
+            <div class="sib sib--this"><span class="sib__n">Menovia.ai</span><span class="chip chip--blue" style="margin-left:auto">This one</span></div>
+            <div class="sib"><span class="sib__n">Menovia.health</span><span class="chip chip--gray" style="margin-left:auto">Backlog</span></div>
+            <div class="sib"><span class="sib__n">Michigan Health Specialist</span><span class="chip chip--gray" style="margin-left:auto">Planned</span></div>
+            <div class="sib"><span class="sib__n">Menovia Marketing</span><span class="chip chip--gray" style="margin-left:auto">Planned</span></div>
+            <button class="rc__add">+ New project for Menovia</button>
+          </div>
+
+          <div class="rc">
+            <div class="rc__l"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Billing</div>
+            <div class="rc__r"><span class="rc__k">Stripe customer</span><span class="rc__v mono">cus_VEj2…UhSE</span></div>
+            <div class="rc__r"><span class="rc__k">Outstanding</span><span class="rc__v" style="color:var(--cv-amber-fg)">$2,400</span></div>
+            <div class="rc__r"><span class="rc__k">Last payment</span><span class="rc__v" style="color:var(--cv-green-fg)">$350 · 18 Dec</span></div>
+          </div>
+
+          <div class="rc rc--note">
+            <div class="rc__l"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>Where this is stored</div>
+            <p>These details belong to <b>the client</b>, not to this project. Editing them here changes them everywhere Menovia appears, including its other three projects.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="sw">
+  <b>Mock states</b>
+  <button class="on" id="s1" onclick="go('list')">1 · Projects</button>
+  <button id="s2" onclick="go('project')">2 · A project</button>
+  <div class="right"><button onclick="toggleTheme()">Light / dark</button></div>
+</div>
+
+<div class="note">
+  <p><b>Project-first, and the data decided it.</b> 4 clients, 15 active projects — but three of the four clients have exactly one project, and the one with nine is Bree's own company. Client-first would mean every route to work starts with a click that eliminates almost nothing. So: <b>Projects is the directory and the path to work</b>; <b>the client is a tab inside the project</b>; and <b>Clients keeps a nav entry</b> for the genuinely client-level things (contacts, billing, portal access, intake) without being the way in.</p>
+  <p style="margin-top:10px"><b>Clicks that result.</b> What's on my plate → Tasks, one click. Menovia.ai's board → Projects → Menovia.ai, two, landing on the board. Khadra's email → Clients → Menovia, two. Client-first would make the middle one four.</p>
+  <p style="margin-top:10px"><b>The one-to-many is handled by disclosure, not structure.</b> Menovia's details are reachable from four projects and editable in all of them, so the panel says so in the only place it matters. <b>Their projects · 4</b> sits right above it, so the other three are one click away and you can see at a glance that this client is not a one-project client.</p>
+  <p style="margin-top:10px"><b>Archiving is load-bearing here.</b> Projects becomes the most-opened page in the app, and your real list already carries <code>Test</code>, <code>Test App</code> and <code>Market</code>. Two are hidden in this mock behind a "show them" link — without that the list degrades into noise within a year.</p>
+  <p style="margin-top:10px"><b>Tabs</b> are Tasks · Files · Money · Proposals · Client · Credentials · Client portal — no Feedback, no Audits, per Bree. Credentials is mocked properly because it has a real job here: a <em>missing</em> credential is a blocker, and the booking API key on this project is exactly that, which is why it shows in red and matches the two blocked tasks on the board.</p>
+</div>
+
+<script>
+const root=document.documentElement; root.setAttribute('data-theme','dark');
+function toggleTheme(){root.setAttribute('data-theme',root.getAttribute('data-theme')==='dark'?'light':'dark');}
+const $=id=>document.getElementById(id);
+function go(v){
+  $('viewList').classList.toggle('hide',v!=='list');
+  $('viewProject').classList.toggle('hide',v!=='project');
+  $('s1').classList.toggle('on',v==='list');
+  $('s2').classList.toggle('on',v==='project');
+  if(v==='project') pt('tasks');
+  window.scrollTo(0,0);
+}
+const TABS={tasks:'Tasks',files:'Files',money:'Money',props:'Proposals',client:'Client',creds:'Credentials',portal:'Client portal'};
+const REAL=['tasks','client','creds'];
+function pt(t){
+  Object.keys(TABS).forEach(k=>{
+    const b=$('pt'+({tasks:'Tasks',files:'Files',money:'Money',props:'Props',client:'Client',creds:'Creds',portal:'Portal'})[k]); if(b) b.classList.toggle('on',k===t);
+  });
+  $('pnTasks').classList.toggle('hide',t!=='tasks');
+  $('pnClient').classList.toggle('hide',t!=='client');
+  $('pnCreds').classList.toggle('hide',t!=='creds');
+  const other=!REAL.includes(t);
+  $('pnOther').classList.toggle('hide',!other);
+  if(other) $('otherName').textContent=TABS[t];
+}
+</script>
+</body>
+</html>
