@@ -203,7 +203,7 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--cv-
 .mtsplit--wide{grid-template-columns:1fr}
 .mtmain{min-width:0}
 .ctxrail{background:var(--cv-card);border:1px solid var(--cv-border);border-radius:16px;
-  box-shadow:var(--shadow);padding:16px 14px;display:flex;flex-direction:column;gap:13px;
+  box-shadow:var(--shadow);padding:16px 14px;display:flex;flex-direction:column;gap:16px;
   position:sticky;top:26px;min-width:0}
 .ctxrail ::-webkit-scrollbar{width:0;height:0;display:none}
 .ctxrail *{scrollbar-width:none;-ms-overflow-style:none}
@@ -409,11 +409,29 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--cv-
 .btn--rec:hover{filter:brightness(1.08)}
 
 /* in-meeting rail */
+/* Three sections, three treatments. State is a plain card; a promise
+   carries an amber edge because an unmet one is what bites you; the ask
+   block is accent-tinted because it is the only thing here you can act on. */
 .ctx{background:var(--cv-sunken);border:1px solid var(--cv-border-strong);border-radius:12px;padding:13px}
-.ctx__l{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--cv-faint);font-weight:700;margin-bottom:8px}
-.ctx__i{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--cv-body);line-height:1.5;padding:4px 0}
-.ctx__i i{width:5px;height:5px;border-radius:50%;background:var(--cv-faint);margin-top:6px;flex:none}
+.ctx__l{display:flex;align-items:center;gap:7px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--cv-faint);font-weight:700;margin-bottom:9px}
+.ctx__ico{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9}
+.ctx__i{display:flex;gap:9px;align-items:flex-start;font-size:14px;color:var(--cv-body);line-height:1.5;padding:4px 0}
+.ctx__i i{width:5px;height:5px;border-radius:50%;background:var(--cv-faint);margin-top:8px;flex:none}
 .ctx__i b{color:var(--cv-ink);font-weight:600}
+
+.ctx--promise{border-left:3px solid var(--cv-amber-fg);
+  background:color-mix(in srgb, var(--cv-amber-bg) 50%, var(--cv-sunken))}
+.ctx--promise .ctx__l{color:var(--cv-amber-fg)}
+.ctx--promise .ctx__i i{background:var(--cv-amber-fg)}
+
+.ctx--ask{background:var(--cv-accent-tint);
+  border-color:color-mix(in srgb, var(--cv-accent) 26%, transparent);
+  display:flex;flex-direction:column;gap:8px}
+.ctx--ask .ctx__l{color:var(--cv-accent-hover);margin-bottom:1px}
+.ctx--ask .ask{background:var(--cv-card);border-color:color-mix(in srgb, var(--cv-accent) 18%, transparent)}
+.ctx--ask .askbox{background:var(--cv-card);border-color:color-mix(in srgb, var(--cv-accent) 18%, transparent);margin-top:2px}
+
 .askbox{border:1px solid var(--cv-border-strong);border-radius:10px;padding:9px 11px;background:var(--cv-sunken);display:flex;align-items:center;gap:8px;margin-top:auto}
 .askbox span{font-size:15px;color:var(--cv-faint);flex:1}
 .send{width:27px;height:27px;border-radius:7px;background:var(--cv-accent);display:grid;place-items:center;flex:none}
@@ -804,25 +822,40 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--cv-
     <!-- Everything in this panel comes from the CRM, and none of it from
          the transcript. That is the whole division: the summary is a record
          of the call, and this is what you need in your head while you are
-         in it. A fact that was never said out loud belongs here. -->
+         in it. A fact that was never said out loud belongs here.
+
+         Three sections, three treatments, because they are three different
+         kinds of thing: state you should know, promises that can bite you,
+         and something you can do. They used to share one card style and
+         read as one long list. -->
     <div class="ctx">
-    <div class="ctx__l">Menovia · at a glance</div>
-    <div class="ctx__i"><i></i><span><b>2 tasks blocked 9 days</b> — longest hold this quarter</span></div>
-    <div class="ctx__i"><i></i><span><b>$2,400 outstanding</b> — sent 3 Dec, not overdue</span></div>
-    <div class="ctx__i"><i></i><span><b>18 / 26 tasks done</b> · 69%</span></div>
-    <div class="ctx__i"><i></i><span><b>2 unanswered comments</b> on the homepage preview, 3h ago</span></div>
-    <div class="ctx__i"><i></i><span><b>2nd request to stall</b> at her office manager this quarter</span></div>
+      <div class="ctx__l">
+        <svg class="ctx__ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5l3 2"/></svg>
+        Menovia · at a glance</div>
+      <div class="ctx__i"><i></i><span><b>2 tasks blocked 9 days</b> — longest hold this quarter</span></div>
+      <div class="ctx__i"><i></i><span><b>$2,400 outstanding</b> — sent 3 Dec, not overdue</span></div>
+      <div class="ctx__i"><i></i><span><b>18 / 26 tasks done</b> · 69%</span></div>
+      <div class="ctx__i"><i></i><span><b>2 unanswered comments</b> on the homepage preview, 3h ago</span></div>
+      <div class="ctx__i"><i></i><span><b>2nd request to stall</b> at her office manager this quarter</span></div>
     </div>
-    <div class="ctx">
-    <div class="ctx__l">You promised, 28 Nov</div>
-    <div class="ctx__i"><i></i><span>Booking flow live "before the holidays"</span></div>
-    <div class="ctx__i"><i></i><span>A price for a second practitioner</span></div>
+
+    <div class="ctx ctx--promise">
+      <div class="ctx__l">
+        <svg class="ctx__ico" viewBox="0 0 24 24"><path d="M4 21V4h9l1 2h6v9h-6l-1-2H4"/></svg>
+        You promised · 28 Nov</div>
+      <div class="ctx__i"><i></i><span>Booking flow live <b>"before the holidays"</b></span></div>
+      <div class="ctx__i"><i></i><span>A price for a <b>second practitioner</b></span></div>
     </div>
-    <div style="font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--cv-faint);font-weight:700;margin-top:4px">Ask mid-call</div>
-    <button class="ask">What exactly did we agree last time?</button>
-    <button class="ask">What would a second practitioner cost?</button>
-    <button class="ask">Is anything else of hers overdue?</button>
-    <div class="askbox"><span>Ask about this meeting…</span><div class="send"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div></div>
+
+    <div class="ctx ctx--ask">
+      <div class="ctx__l">
+        <svg class="ctx__ico" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3"/></svg>
+        Ask mid-call</div>
+      <button class="ask">What exactly did we agree last time?</button>
+      <button class="ask">What would a second practitioner cost?</button>
+      <button class="ask">Is anything else of hers overdue?</button>
+      <div class="askbox"><span>Ask about this meeting…</span><div class="send"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div></div>
+    </div>
       </aside>
       </div>
     </div>
