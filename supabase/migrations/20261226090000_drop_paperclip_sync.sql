@@ -12,14 +12,14 @@
 -- same project could legitimately show two different percentages on two
 -- different pages. One table cannot disagree with itself.
 --
--- EXPORT FIRST. This is irreversible and the rows are not recoverable:
+-- No export, by Bree's decision on 26 December: she is starting the board
+-- fresh and carrying over what she wants by hand. Nothing here is a loss
+-- she has not already accepted — both tables are derived data, every row
+-- synced from the external board and none of it authored in this CRM.
 --
---   select * from public.paperclip_pending_items;
---   select * from public.paperclip_project_task_counts;
---
--- Both are derived data — every row was synced from the board, never
--- authored here — so losing them costs nothing the board does not still
--- have. Export anyway; it is one query.
+-- This does NOT touch project_tasks. The board's own tasks, epics,
+-- comments, attachments and activity are untouched by this migration;
+-- what goes is the mirror that used to sit beside them.
 --
 -- NOT dropped here: `paperclip_board_api_key` in app_secrets. The CRE-413
 -- rebuild pipeline (create-rebuild-issue, sync-rebuild-status) still files
