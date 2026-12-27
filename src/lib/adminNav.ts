@@ -4,7 +4,6 @@
 
 import {
   Sun,
-  Workflow,
   Target,
   Users,
   FileText,
@@ -29,7 +28,6 @@ export interface CvNavSection {
 }
 
 const cvToday: CvNavItem = { to: "/admin/today", label: "Today", icon: Sun };
-const cvPipeline: CvNavItem = { to: "/admin/pipeline", label: "Pipeline", icon: Workflow };
 const cvProspects: CvNavItem = { to: "/admin/prospects", label: "Prospects", icon: Target };
 // The directory, and the path to work. Project-first: a project is where
 // the tasks, the files, the money and the client all hang off, so this is
@@ -75,17 +73,39 @@ export function isCvNavActive(pathname: string, to: string, search = ""): boolea
   return pathname === to || pathname.startsWith(to + "/");
 }
 
-/** Desktop side nav: Bree's three sections (Oct 7, 2026 decision). */
+/**
+ * Desktop side nav: Bree's three sections (Oct 7, 2026), cut down on
+ * 27 Dec to the pages that are actually a destination.
+ *
+ * Three left, and each for its own reason:
+ *
+ *   Pipeline — deleted outright. Never used; deal stages live in
+ *     SureContact. The page, pipelineBoard.ts and pipelineStrip.ts are
+ *     gone with it. pipelineTone.ts stays: PipelineBriefCard, SectionCard
+ *     and clientRows all import it, and the Today brief still renders a
+ *     Pipeline SECTION when Ara posts one, which is brief data and not
+ *     this page.
+ *
+ *   Tasks — the board is a project tab now, so a cross-client board above
+ *     every project was a second answer to "where is my work". Still
+ *     routed, still on More, which is where it lived before.
+ *
+ *   Money — the figures read on Today's hero card and on each project's
+ *     Money tab. Still routed, and newly ON MORE: until this commit
+ *     /admin/money was the only cross-client door to project_invoices,
+ *     and dropping it from the nav without adding it there would have
+ *     made every invoice unreachable from the admin.
+ */
 export const CV_ADMIN_NAV: CvNavSection[] = [
-  { title: "Daily", items: [cvToday, cvPipeline, cvProspects] },
-  { title: "Work", items: [cvProjects, cvClients, cvTasks, cvProposals, cvMoney, cvMarketing] },
+  { title: "Daily", items: [cvToday, cvProspects] },
+  { title: "Work", items: [cvProjects, cvClients, cvProposals, cvMarketing] },
   { title: "Workspace", items: [cvMore] },
 ];
 
-/** Mobile bottom bar. Projects takes Pipeline's slot: five is the most
- *  that fits, and Pipeline is on its way out while Projects is the page
- *  the whole admin is being reorganised around. */
+/** Mobile bottom bar: the five that fit. */
 export const CV_MOBILE_BOTTOM_NAV: CvNavItem[] = [cvToday, cvProjects, cvProspects, cvClients, cvMore];
 
-/** The rest, for the mobile ☰ drawer. */
-export const CV_MOBILE_DRAWER_NAV: CvNavItem[] = [cvPipeline, cvTasks, cvProposals, cvMoney, cvMarketing, cvSettings];
+/** The rest, for the mobile ☰ drawer. Tasks and Money are here rather
+ *  than in the bar for the same reason they left the desktop side nav —
+ *  see the note on CV_ADMIN_NAV above. */
+export const CV_MOBILE_DRAWER_NAV: CvNavItem[] = [cvTasks, cvProposals, cvMoney, cvMarketing, cvSettings];

@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import {
   Sparkles,
   CheckSquare,
+  CreditCard,
   Rocket,
   LayoutGrid,
   Mail,
@@ -15,9 +16,15 @@ import AdminLayout from "@/components/admin/AdminLayout";
 import PageHeader from "@/components/admin/cv/PageHeader";
 import Card from "@/components/admin/cv/Card";
 
+// Tasks and Money both left the side nav on 27 Dec because each has a
+// better home now — the project's Tasks tab and the project's Money tab.
+// Neither is deleted, and both are HERE, because each is still the only
+// cross-client view of its table: /admin/money was the sole door to
+// project_invoices across clients until this entry existed.
 const HUB_ITEMS: Array<{ to: string; label: string; description: string; icon: LucideIcon }> = [
   { to: "/admin/agents", label: "Agents", description: "What every agent is doing", icon: Sparkles },
   { to: "/admin/tasks", label: "Tasks", description: "Every task across clients", icon: CheckSquare },
+  { to: "/admin/money", label: "Money", description: "Invoices and revenue across clients", icon: CreditCard },
   { to: "/admin/ventures", label: "Ventures", description: "Venture pipeline and launches", icon: Rocket },
   { to: "/admin/portfolio", label: "Portfolio", description: "Past and live client work", icon: LayoutGrid },
   { to: "/admin/invites", label: "Invites", description: "Admin and client invites", icon: Mail },
