@@ -882,7 +882,17 @@ function ListView({ tasks, epics, subtasksByParent, onOpen, onChanged, projectsB
     }
   };
 
-  const [collapsed, setCollapsed] = useState<Set<TaskStatus>>(new Set());
+  // Complete starts closed, whatever its count — Bree's rule, and a good
+  // one: finished work is the single thing you never need to see to decide
+  // what to do next, and on a project with 300 done tasks it is the only
+  // group big enough to push everything else off the screen.
+  //
+  // An EMPTY group needs no rule here: `grouped` below drops any status
+  // with no tasks in it, so a lane with nothing in it is already absent
+  // rather than collapsed. There is no Monitoring or Cancelled either —
+  // project_task_status has six values and neither of those is one of
+  // them; they belonged to the board this one replaced.
+  const [collapsed, setCollapsed] = useState<Set<TaskStatus>>(() => new Set<TaskStatus>(["complete"]));
   const toggleGroup = (s: TaskStatus) => {
     setCollapsed((prev) => {
       const next = new Set(prev);

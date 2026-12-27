@@ -1630,6 +1630,15 @@ button.cv-kpi:hover .cv-kpi__value { color: var(--cv-accent); }
    filters each demand the whole bar. */
 .cv-select--inline { width: auto; flex: 0 0 auto; border: 1px solid var(--cv-border-strong); background: var(--cv-card); }
 
+/* A read-only label/value list — the project page's Client tab. A <dl>
+   rather than a table because it is one record, not rows of them. */
+.cv-kv { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.cv-kv > div { display: flex; align-items: baseline; gap: 14px; padding: 9px 0; border-top: 1px solid var(--cv-border); }
+.cv-kv > div:first-child { border-top: 0; }
+.cv-kv dt { flex: 0 0 132px; font-size: 13px; color: var(--cv-muted); margin: 0; }
+.cv-kv dd { margin: 0; min-width: 0; font-size: 14px; color: var(--cv-ink); overflow-wrap: anywhere; }
+.cv-kv dd a { color: var(--cv-accent); }
+
 /* ---------- Projects directory ----------
    A client heading inside the table rather than above it, so the columns
    stay aligned down the whole page. A separate table per client would
