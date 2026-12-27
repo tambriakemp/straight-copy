@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Karla:wght@300;400;500;600;700&family=Poppins:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@400;500;600;700&family=Karla:wght@300;400;500;600;700&family=Poppins:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -205,6 +205,10 @@
    form.
    ============================================================ */
 .cv-admin {
+  /* Light is the default so that any surface which somehow renders
+     without a data-theme still gets a complete, readable set rather than
+     unresolved variables. Dark is applied by the shell and is what a
+     first visit actually sees — see .cv-admin[data-theme="dark"] below. */
   --cv-bg: #F1F3F8;
   --cv-card: #FFFFFF;
   --cv-sunken: #F7F8FB;
@@ -228,17 +232,39 @@
   --cv-tone-gray-bg: #EEF0F5;   --cv-tone-gray-fg: #3D4556;
   --cv-tone-bronze-bg: #E7EEFF; --cv-tone-bronze-fg: #2447C0;
 
-  /* One family, three weights. The serif token stays so the dozen rules
-     still naming it keep resolving; it now points at the same face. */
-  --cv-font-serif: 'Poppins', system-ui, -apple-system, sans-serif;
-  --cv-font-sans:  'Poppins', system-ui, -apple-system, sans-serif;
+  /* A hairline between the app bar and the page. Separate from
+     --cv-border because that one is a rule INSIDE a card and has to stay
+     near-invisible, where this one has to read against the glow. */
+  --cv-rule: rgba(14, 17, 22, 0.10);
+  --cv-live: #E5484D;
+
+  /* The ambient top light. Without it a flat ground reads as having no
+     top and no bottom; this is the whole reason the canvas feels lit. */
+  --cv-glow:
+    radial-gradient(1150px 1000px at 46% -340px, rgba(59, 91, 255, 0.18), transparent 68%),
+    radial-gradient(820px 760px at 84% -250px, rgba(140, 100, 255, 0.12), transparent 72%),
+    linear-gradient(180deg, rgba(59, 91, 255, 0.035), transparent 300px);
+
+  /* Inter, approved on the mocks. The serif token stays so the dozen
+     rules still naming it keep resolving; it points at the same face. */
+  --cv-font-serif: 'Inter', system-ui, -apple-system, sans-serif;
+  --cv-font-sans:  'Inter', system-ui, -apple-system, sans-serif;
   --cv-font-mono:  ui-monospace, SFMono-Regular, Menlo, monospace;
-  --cv-r: 22px;
-  --cv-r-md: 18px;
-  --cv-r-sm: 14px;
+
+  /* 14/12/9, down from 22/18/14. The large corners belonged to the
+     borderless treatment; with a border back on the card they read as
+     soft rather than deliberate. */
+  --cv-r: 14px;
+  --cv-r-md: 12px;
+  --cv-r-sm: 9px;
   --cv-r-chip: 6px;
-  --cv-shadow-sm: none;
-  --cv-shadow-md: none;
+
+  /* A card has a border AND a shadow again. The note above this block
+     used to say the opposite, and it was right for the borderless canvas
+     it described; the mocks Bree approved put both back, and separation
+     by ground colour alone stops working the moment the ground is dark. */
+  --cv-shadow-sm: 0 1px 2px rgba(14, 17, 22, 0.04), 0 8px 24px rgba(14, 17, 22, 0.05);
+  --cv-shadow-md: 0 1px 2px rgba(14, 17, 22, 0.05), 0 14px 38px rgba(14, 17, 22, 0.07);
 
   background: var(--cv-bg);
   color: var(--cv-body);
@@ -246,6 +272,51 @@
   font-size: 15px;
   line-height: 1.55;
   font-weight: 400;
+}
+
+/* ---------- Dark (the default a first visit gets) ----------
+   Values ported from design/*-mock.html, which is where they were judged
+   on screen. Every one of these is a token the light block also defines,
+   so nothing below this point needs to know which theme is on. */
+.cv-admin[data-theme="dark"] {
+  --cv-bg: #0A0D13;
+  --cv-card: #141922;
+  --cv-sunken: #0F141C;
+  --cv-border: #202733;
+  --cv-border-strong: #2C3542;
+  --cv-ink: #F3F5F9;
+  --cv-body: #B8C0CE;
+  --cv-muted: #8B93A5;
+  --cv-faint: #646D80;
+  --cv-accent: #4E6BFF;
+  --cv-accent-hover: #6B83FF;
+  --cv-accent-tint: #1A2340;
+
+  --cv-tone-amber-bg: #3A2410;  --cv-tone-amber-fg: #F2A866;
+  --cv-tone-green-bg: #11301D;  --cv-tone-green-fg: #6FD494;
+  --cv-tone-red-bg: #3A1714;    --cv-tone-red-fg: #F08C7C;
+  --cv-tone-blue-bg: #1A2340;   --cv-tone-blue-fg: #8CA4FF;
+  --cv-tone-violet-bg: #271A3C; --cv-tone-violet-fg: #C099F0;
+  --cv-tone-gray-bg: #202733;   --cv-tone-gray-fg: #B8C0CE;
+  --cv-tone-bronze-bg: #1A2340; --cv-tone-bronze-fg: #8CA4FF;
+
+  --cv-rule: rgba(255, 255, 255, 0.10);
+  --cv-live: #FF5A5F;
+
+  /* Carries far more weight than the light one. On #0A0D13 the gradient
+     is most of what stops the page reading as a flat grey rectangle. */
+  --cv-glow:
+    radial-gradient(1150px 1000px at 46% -330px, rgba(96, 128, 255, 0.46), transparent 66%),
+    radial-gradient(820px 760px at 84% -230px, rgba(156, 116, 255, 0.28), transparent 70%),
+    radial-gradient(700px 660px at 4% -200px, rgba(58, 176, 255, 0.20), transparent 72%),
+    linear-gradient(180deg, rgba(120, 150, 255, 0.07), transparent 320px);
+
+  /* Black, not ink-tinted: a shadow mixed from the text colour goes grey
+     and milky on a dark ground instead of reading as depth. */
+  --cv-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.30), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --cv-shadow-md: 0 1px 2px rgba(0, 0, 0, 0.35), 0 14px 38px rgba(0, 0, 0, 0.32);
+
+  color-scheme: dark;
 }
 
 .cv-admin *::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -285,6 +356,9 @@
   padding: 20px 14px;
   overflow-y: auto;
 }
+/* The rail is opaque, so the glow never reaches it. That is deliberate:
+   the gradient belongs to the page, and a nav that shared it would drift
+   with whatever the page behind it was doing. */
 .cv-sidenav__brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 20px; text-decoration: none; }
 .cv-sidenav__brand-mark {
   width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
@@ -326,13 +400,61 @@
 .cv-sidenav__footer-link:hover { color: var(--cv-accent); }
 
 /* ---------- Main column ---------- */
-.cv-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-
-.cv-topbar {
-  display: flex; align-items: center; gap: 12px;
-  padding: 16px 32px; border-bottom: 1px solid var(--cv-border);
-  background: var(--cv-bg); flex-shrink: 0;
+/* The glow belongs to the main column, not to the scrolling content:
+   anchored here it sits behind BOTH the app bar and the page, which is
+   how the mocks read. Putting it inside .cv-content instead would stop it
+   at the rule under the app bar and leave that bar visibly unlit. */
+.cv-main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+.cv-main::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 900px;
+  background: var(--cv-glow); pointer-events: none; z-index: 0;
 }
+.cv-main > * { position: relative; z-index: 1; }
+
+/* Transparent, so the glow shows through it, and a hairline instead of a
+   card border. The app bar carries exactly two things — search and you —
+   because those are the only two that are the same on every page. */
+.cv-topbar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 26px; height: 58px; border-bottom: 1px solid var(--cv-rule);
+  background: transparent; flex-shrink: 0;
+}
+.cv-topbar__spacer { margin-left: auto; }
+
+/* No box around the icon. A bordered button next to a round avatar reads
+   as two kinds of control; the icon alone is quieter and hover answers. */
+.cv-topbar__icon {
+  width: 34px; height: 34px; border-radius: var(--cv-r-sm); flex-shrink: 0;
+  display: grid; place-items: center; padding: 0;
+  background: transparent; border: 0; color: var(--cv-muted); cursor: pointer;
+}
+.cv-topbar__icon:hover { background: var(--cv-sunken); color: var(--cv-ink); }
+
+.cv-topbar__me { position: relative; display: flex; align-items: center; }
+.cv-topbar__avatar {
+  width: 35px; height: 35px; border-radius: 999px; flex-shrink: 0; border: 0;
+  background: linear-gradient(135deg, #3B5BFF, #9B5BFF); color: #fff;
+  display: grid; place-items: center; font-size: 15px; font-weight: 600;
+  cursor: pointer; font-family: inherit;
+}
+.cv-topbar__memenu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; }
+.cv-topbar__memenu-card {
+  background: var(--cv-card); border: 1px solid var(--cv-border-strong);
+  border-radius: var(--cv-r-md); box-shadow: var(--cv-shadow-md);
+  padding: 6px; min-width: 212px;
+}
+.cv-topbar__meitem {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 9px 11px; border-radius: var(--cv-r-sm); border: 0;
+  background: transparent; color: var(--cv-body); font-family: var(--cv-font-sans);
+  font-size: 14px; text-align: left; text-decoration: none; cursor: pointer;
+}
+.cv-topbar__meitem:hover { background: var(--cv-sunken); color: var(--cv-ink); }
+.cv-topbar__mehead {
+  padding: 9px 11px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--cv-border);
+}
+.cv-topbar__mename { font-size: 14px; color: var(--cv-ink); font-weight: 600; text-transform: capitalize; }
+.cv-topbar__memail { font-size: 12px; color: var(--cv-faint); word-break: break-all; }
 .cv-topbar__search {
   flex: 1; max-width: 420px; margin-right: auto;
   display: flex; align-items: center; gap: 8px;

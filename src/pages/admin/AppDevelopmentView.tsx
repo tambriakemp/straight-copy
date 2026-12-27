@@ -91,7 +91,7 @@ export default function AppDevelopmentView({
     () => boardLink({ project: project?.id ?? "all", status: "needs_review" }), [project?.id]);
 
   const Shell = ({ children }: { children: React.ReactNode }) =>
-    embedded ? <>{children}</> : <AdminLayout topBar={false}>{children}</AdminLayout>;
+    embedded ? <>{children}</> : <AdminLayout>{children}</AdminLayout>;
 
   if (loading) {
     return <Shell><div className="cv-admin cv-page"><p className="cv-page-sub">Loading project…</p></div></Shell>;

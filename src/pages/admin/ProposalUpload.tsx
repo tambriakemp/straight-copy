@@ -176,7 +176,7 @@ export default function ProposalUpload() {
     setTerms((ts) => ts.map((t, j) => (j === i ? { ...t, ...patch } : t)));
 
   return (
-    <AdminLayout topBar={false}>
+    <AdminLayout>
       <div className="cv-admin cv-page" style={{ flex: 1, minHeight: 0, overflow: "auto" }}>
         <section className="cv-card cv-card-pad" style={{ maxWidth: 780, margin: "0 auto", width: "100%", display: "flex", flexDirection: "column", gap: 20 }}>
           <div>

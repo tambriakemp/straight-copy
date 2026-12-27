@@ -400,7 +400,7 @@ export default function Today() {
   };
 
   return (
-    <AdminLayout topBar={false}>
+    <AdminLayout>
       <div className="cv-admin cv-today" style={{ flex: 1, minHeight: 0, overflow: "auto" }}>
 
         <header className="cv-today-head">

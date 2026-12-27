@@ -149,11 +149,11 @@ export default function ProposalDetail() {
   };
 
   if (loading) {
-    return <AdminLayout topBar={false}><div className="cv-admin cv-page"><p className="cv-page-sub">Loading…</p></div></AdminLayout>;
+    return <AdminLayout><div className="cv-admin cv-page"><p className="cv-page-sub">Loading…</p></div></AdminLayout>;
   }
   if (!p) {
     return (
-      <AdminLayout topBar={false}>
+      <AdminLayout>
         <div className="cv-admin cv-page">
           <EmptyState title="Proposal not found" subtitle="It may have been deleted." />
         </div>
@@ -168,7 +168,7 @@ export default function ProposalDetail() {
   const awaiting = group === "awaiting";
 
   return (
-    <AdminLayout topBar={false}>
+    <AdminLayout>
       <div className="cv-admin cv-page" style={{ flex: 1, minHeight: 0, overflow: "auto" }}>
 
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: 14 }}>

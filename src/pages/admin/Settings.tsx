@@ -12,13 +12,14 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import { UserCircle, Plug, KeyRound, Copy, Trash2 } from "lucide-react";
+import { UserCircle, Plug, KeyRound, Copy, Trash2, Moon, Sun } from "lucide-react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import PageHeader from "@/components/admin/cv/PageHeader";
 import SecretRow from "@/components/admin/cv/SecretRow";
 import EmptyState from "@/components/admin/cv/EmptyState";
 import { supabase } from "@/integrations/supabase/client";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
+import { setAdminTheme, useAdminTheme } from "@/lib/adminTheme";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
 type Tab = "profile" | "api" | "keys";
@@ -102,6 +103,7 @@ export default function Settings() {
 
 function ProfileTab() {
   const { user } = useAdminAuth();
+  const theme = useAdminTheme();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
@@ -141,6 +143,36 @@ function ProfileTab() {
       <section className="cv-card cv-card-pad">
         <div className="cv-card-head"><h2 className="cv-card-title">Signed in as</h2></div>
         <p style={{ margin: 0, fontSize: 16 }}>{user?.email ?? "—"}</p>
+      </section>
+
+      <section className="cv-card cv-card-pad">
+        <div className="cv-card-head"><h2 className="cv-card-title">Appearance</h2></div>
+        <p className="cv-card-sub" style={{ marginBottom: 14 }}>
+          Dark is the default. The choice is kept on this browser, not on the account.
+        </p>
+        <div role="radiogroup" aria-label="Theme" style={{ display: "flex", gap: 10 }}>
+          {(["dark", "light"] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="radio"
+              aria-checked={theme === t}
+              onClick={() => setAdminTheme(t)}
+              style={{
+                display: "flex", alignItems: "center", gap: 9,
+                padding: "10px 16px", cursor: "pointer",
+                fontFamily: "var(--cv-font-sans)", fontSize: 14, fontWeight: 500,
+                borderRadius: "var(--cv-r-sm)",
+                border: "1px solid " + (theme === t ? "var(--cv-accent)" : "var(--cv-border-strong)"),
+                background: theme === t ? "var(--cv-accent-tint)" : "var(--cv-card)",
+                color: theme === t ? "var(--cv-accent-hover)" : "var(--cv-body)",
+              }}
+            >
+              {t === "dark" ? <Moon size={15} /> : <Sun size={15} />}
+              {t === "dark" ? "Dark" : "Light"}
+            </button>
+          ))}
+        </div>
       </section>
 
       <section className="cv-card cv-card-pad">

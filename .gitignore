@@ -31,3 +31,7 @@ deno.lock
 
 # tsc -b incremental build artifacts
 *.tsbuildinfo
+
+# Static style harness: built CSS inlined into a throwaway page so the
+# admin shell can be looked at without logging in. Regenerated on demand.
+.harness/

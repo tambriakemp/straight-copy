@@ -396,7 +396,7 @@ export default function Approvals() {
   const posterSrc = current && compare === "new" ? current.preview_image_url : null;
 
   return (
-    <AdminLayout topBar={false}>
+    <AdminLayout>
       <div className="cv-admin cv-page" style={{ flex: 1, minHeight: 0, overflow: "auto" }}>
 
         <div>
