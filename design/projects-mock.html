@@ -232,6 +232,14 @@ tbody tr:hover td{background:var(--cv-sunken)}
 .rc__add{width:100%;border:1px dashed var(--cv-border-strong);background:transparent;border-radius:9px;
   padding:8px;font:inherit;font-size:12.5px;color:var(--cv-faint);cursor:pointer;margin-top:8px}
 .rc__add:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+.rc--portal{background:var(--cv-accent-tint);border-color:color-mix(in srgb,var(--cv-accent) 26%,transparent)}
+.rc--portal .rc__l{color:var(--cv-accent-hover)}
+.portal__go{display:flex;align-items:center;gap:8px;width:100%;background:var(--cv-card);
+  border:1px solid color-mix(in srgb,var(--cv-accent) 22%,transparent);border-radius:9px;
+  padding:9px 11px;font-size:13.5px;font-weight:600;color:var(--cv-ink);text-decoration:none;cursor:pointer}
+.portal__go:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+.portal__go svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;flex:none}
+.portal__ext{margin-left:auto;opacity:.55;width:12px!important;height:12px!important}
 .rc--note{background:transparent;border-style:dashed}
 .rc--note p{font-size:12.5px;color:var(--cv-muted);line-height:1.6}
 .rc--note b{color:var(--cv-body)}
@@ -457,7 +465,6 @@ tbody tr:hover td{background:var(--cv-sunken)}
         <button          id="ptProps"  onclick="pt('props')">Proposals<span class="cnt">2</span></button>
         <button          id="ptClient" onclick="pt('client')">Client</button>
         <button          id="ptCreds"  onclick="pt('creds')">Credentials<span class="cnt">6</span></button>
-        <button          id="ptPortal" onclick="pt('portal')">Client portal</button>
       </div>
 
       <div class="wsplit">
@@ -578,6 +585,24 @@ tbody tr:hover td{background:var(--cv-sunken)}
 
         <!-- RIGHT PANEL -->
         <aside id="wsRail" style="display:flex;flex-direction:column;gap:14px;position:sticky;top:26px">
+          <!-- Not a tab. The portal is not another view of this project's
+               data, it is the SAME work seen as the client sees it, so it
+               belongs as a door out rather than a section alongside Tasks
+               and Money. -->
+          <div class="rc rc--portal">
+            <div class="rc__l"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>Client portal</div>
+            <p style="font-size:13px;color:var(--cv-body);line-height:1.55;margin-bottom:11px">
+              What Menovia sees of this work — progress, files, proposals and payments.</p>
+            <a class="portal__go" href="#">
+              <svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+              View as Dr. Khadra Kahin
+              <svg class="portal__ext" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg>
+            </a>
+            <div class="rc__r" style="padding-top:10px;margin-top:9px;border-top:1px solid var(--cv-border-strong)">
+              <span class="rc__k">She last opened it</span><span class="rc__v">3 days ago</span></div>
+            <div class="rc__r"><span class="rc__k">Link</span><span class="rc__v"><a>Copy</a></span></div>
+          </div>
+
           <div class="rc">
             <div class="rc__l"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M17 11a3 3 0 1 0 0-6"/></svg>Client</div>
             <div class="rc__r"><span class="rc__k">Client</span><span class="rc__v"><a>Menovia</a></span></div>
@@ -623,7 +648,8 @@ tbody tr:hover td{background:var(--cv-sunken)}
   <p style="margin-top:10px"><b>Clicks that result.</b> What's on my plate → Tasks, one click. Menovia.ai's board → Projects → Menovia.ai, two, landing on the board. Khadra's email → Clients → Menovia, two. Client-first would make the middle one four.</p>
   <p style="margin-top:10px"><b>The one-to-many is handled by disclosure, not structure.</b> Menovia's details are reachable from four projects and editable in all of them, so the panel says so in the only place it matters. <b>Their projects · 4</b> sits right above it, so the other three are one click away and you can see at a glance that this client is not a one-project client.</p>
   <p style="margin-top:10px"><b>Archiving is load-bearing here.</b> Projects becomes the most-opened page in the app, and your real list already carries <code>Test</code>, <code>Test App</code> and <code>Market</code>. Two are hidden in this mock behind a "show them" link — without that the list degrades into noise within a year.</p>
-  <p style="margin-top:10px"><b>Tabs</b> are Tasks · Files · Money · Proposals · Client · Credentials · Client portal — no Feedback, no Audits, per Bree. Credentials is mocked properly because it has a real job here: a <em>missing</em> credential is a blocker, and the booking API key on this project is exactly that, which is why it shows in red and matches the two blocked tasks on the board.</p>
+  <p style="margin-top:10px"><b>Tabs</b> are Tasks · Files · Money · Proposals · Client · Credentials — no Feedback, no Audits, and no Client portal, per Bree. The portal is <em>not another view of this project's data</em>; it is the same work seen as the client sees it, so it belongs as a door out rather than a section sitting alongside Tasks and Money. It is the first card in the panel, with <b>View as Dr. Khadra Kahin</b> and the date she last opened it — which is itself worth knowing before you chase her.</p>
+  <p style="margin-top:10px"><b>One consequence to decide on:</b> the panel is hidden on the Tasks tab, so the portal link is not reachable from the board. Switching tabs is the current answer. If that is one step too many, the obvious home for it is the ⋯ menu in the project header, where it would be on every tab. Credentials is mocked properly because it has a real job here: a <em>missing</em> credential is a blocker, and the booking API key on this project is exactly that, which is why it shows in red and matches the two blocked tasks on the board.</p>
 </div>
 
 <script>
@@ -638,14 +664,14 @@ function go(v){
   if(v==='project') pt('tasks');
   window.scrollTo(0,0);
 }
-const TABS={tasks:'Tasks',files:'Files',money:'Money',props:'Proposals',client:'Client',creds:'Credentials',portal:'Client portal'};
+const TABS={tasks:'Tasks',files:'Files',money:'Money',props:'Proposals',client:'Client',creds:'Credentials'};
 const REAL=['tasks','client','creds'];
 function pt(t){
   const wide = t==='tasks';
   document.querySelector('.wsplit').classList.toggle('wsplit--wide', wide);
   $('wsRail').classList.toggle('hide', wide);
   Object.keys(TABS).forEach(k=>{
-    const b=$('pt'+({tasks:'Tasks',files:'Files',money:'Money',props:'Props',client:'Client',creds:'Creds',portal:'Portal'})[k]); if(b) b.classList.toggle('on',k===t);
+    const b=$('pt'+({tasks:'Tasks',files:'Files',money:'Money',props:'Props',client:'Client',creds:'Creds'})[k]); if(b) b.classList.toggle('on',k===t);
   });
   $('pnTasks').classList.toggle('hide',t!=='tasks');
   $('pnClient').classList.toggle('hide',t!=='client');
