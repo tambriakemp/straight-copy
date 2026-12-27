@@ -31,9 +31,15 @@
 
 create table if not exists public.oauth_connections (
   id uuid primary key default gen_random_uuid(),
-  -- 'zoho_calendar' | 'microsoft_calendar'. Text rather than an enum: adding Google later
-  -- should not need a migration to alter a type.
-  provider text not null,
+  -- 'zoho_calendar' | 'microsoft_calendar'. Text rather than an enum:
+  -- adding Google later should not need a migration to alter a type.
+  --
+  -- `unique` inline, not a separate unique index. oauth_tokens has a
+  -- foreign key onto this column, and Postgres documents a reference as
+  -- needing a unique CONSTRAINT; a bare unique index is a gamble that
+  -- would show up as a failure halfway through the migration, leaving
+  -- oauth_connections created and oauth_tokens not.
+  provider text not null unique,
   -- Which account the tokens belong to, as the provider reports it.
   -- Null until the callback comes back and tells us.
   account_email text,
@@ -52,11 +58,10 @@ create table if not exists public.oauth_connections (
   updated_at timestamptz not null default now()
 );
 
--- One row per provider. Connecting a second Outlook account is a feature
--- nobody has asked for, and the unique index is what makes "connect"
--- an upsert rather than a source of duplicate half-finished rows.
-create unique index if not exists oauth_connections_provider_key
-  on public.oauth_connections (provider);
+-- One row per provider, from the inline `unique` above. Connecting a
+-- second Outlook account is a feature nobody has asked for, and that
+-- constraint is what makes "connect" an upsert rather than a source of
+-- duplicate half-finished rows.
 
 create table if not exists public.oauth_tokens (
   provider text primary key references public.oauth_connections (provider)
