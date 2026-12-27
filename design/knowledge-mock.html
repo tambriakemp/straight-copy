@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<!--
+  Knowledge mock — not shipped code. Page 5 of the site mock.
+
+  The premise, which is the whole reason to build this again after a wiki
+  was deleted from this repo in December for going stale: OneDrive is the
+  source of truth. Bree writes where she already works. The app indexes
+  and serves it, and never owns it. Every row here links back out to the
+  real file, because the app is a reader, not a home.
+
+  The folder tree and every size on the Library state were READ FROM THE
+  DRIVE on 2026-12-27, not invented:
+    Cre8 Visions                 95,196,978,135 bytes
+    ├── AGENTS.md                         1,467
+    ├── CLAUDE.md                            11   (empty, in effect)
+    ├── 01 Company                   15,379,196
+    ├── 02 Finance                      633,243
+    ├── 03 Brand                      1,756,981
+    ├── 04 Marketing                225,219,711
+    ├── 05 Clients               92,639,897,179   (Active 25.6G, Past 67G)
+    ├── 06 Products               2,314,008,131
+    └── 07 Service Delivery              82,216
+  The sub-folders below the top level, the file names and every document
+  count are still invented. 03 Brand/Brand Guide and Voice/ and
+  06 Products/Skool Community/ come from her script-to-video skill.
+
+  Two jobs here, and only one of them needs a filesystem.
+
+  READING OneDrive — the tree, the files, the text, and the link back out
+  — goes through Microsoft Graph from an edge function. No local machine.
+  Confirmed working against the live drive today: the tree below was read
+  from it, and the connector hands back a web link per folder.
+
+  BUILDING THE GRAPH is Graphify (Graphify-Labs/graphify, Apache-2.0,
+  Python, also a Claude Code skill). Checked rather than assumed: it reads
+  a LOCAL FOLDER, emits graph.json + GRAPH_REPORT.md + a 2D vis.js
+  graph.html, and has no OneDrive or SharePoint support of any kind. It
+  needs files on a disk — but that disk can be a scheduled cloud job
+  rather than her Mac, and the size numbers below are why that is easy.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cre8 Visions — knowledge mock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root[data-theme="light"]{
+  --cv-bg:#F1F3F8;--cv-card:#FFFFFF;--cv-sunken:#F7F8FB;--cv-border:#EEF0F5;--cv-border-strong:#DDE1EA;
+  --cv-ink:#0E1116;--cv-body:#3D4556;--cv-muted:#5B6478;--cv-faint:#8B93A5;
+  --cv-accent:#3B5BFF;--cv-accent-hover:#2447C0;--cv-accent-tint:#E7EEFF;
+  --cv-amber-bg:#FFF1E3;--cv-amber-fg:#A8440A;--cv-green-bg:#E3F3E8;--cv-green-fg:#1F6B3A;
+  --cv-red-bg:#FBE9E7;--cv-red-fg:#A32A1C;--cv-blue-bg:#E7EEFF;--cv-blue-fg:#2447C0;
+  --cv-violet-bg:#F3E8FF;--cv-violet-fg:#6B2FB8;--cv-gray-bg:#EEF0F5;--cv-gray-fg:#3D4556;
+  --hero-bg:#0E1116;--hero-ink:#FFF;--hero-muted:#9AA3B5;
+  --shadow:0 1px 2px rgba(14,17,22,.04),0 8px 24px rgba(14,17,22,.05);
+  --rule:rgba(14,17,22,.10);
+  --glow:radial-gradient(1150px 1000px at 46% -340px, rgba(59,91,255,.18), transparent 68%),radial-gradient(820px 760px at 84% -250px, rgba(140,100,255,.12), transparent 72%),linear-gradient(180deg, rgba(59,91,255,.035), transparent 300px);--live:#E5484D;
+  --map-bg:radial-gradient(900px 700px at 50% 40%, #FFFFFF, #F2F4F9);
+  --edge:rgba(14,17,22,.14);
+}
+:root[data-theme="dark"]{
+  --cv-bg:#0A0D13;--cv-card:#141922;--cv-sunken:#0F141C;--cv-border:#202733;--cv-border-strong:#2C3542;
+  --cv-ink:#F3F5F9;--cv-body:#B8C0CE;--cv-muted:#8B93A5;--cv-faint:#646D80;
+  --cv-accent:#4E6BFF;--cv-accent-hover:#6B83FF;--cv-accent-tint:#1A2340;
+  --cv-amber-bg:#3A2410;--cv-amber-fg:#F2A866;--cv-green-bg:#11301D;--cv-green-fg:#6FD494;
+  --cv-red-bg:#3A1714;--cv-red-fg:#F08C7C;--cv-blue-bg:#1A2340;--cv-blue-fg:#8CA4FF;
+  --cv-violet-bg:#271A3C;--cv-violet-fg:#C099F0;--cv-gray-bg:#202733;--cv-gray-fg:#B8C0CE;
+  --hero-bg:linear-gradient(148deg,#27336E 0%,#1A2142 58%,#141A30 100%);--hero-ink:#FFF;--hero-muted:#9AA3B5;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+  --rule:rgba(255,255,255,.10);
+  --glow:radial-gradient(1150px 1000px at 46% -330px, rgba(96,128,255,.46), transparent 66%),radial-gradient(820px 760px at 84% -230px, rgba(156,116,255,.28), transparent 70%),radial-gradient(700px 660px at 4% -200px, rgba(58,176,255,.20), transparent 72%),linear-gradient(180deg, rgba(120,150,255,.07), transparent 320px);--live:#FF5A5F;
+  --map-bg:radial-gradient(900px 700px at 50% 40%, #121A2A, #090C12);
+  --edge:rgba(255,255,255,.16);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{position:relative}
+body::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:900px;
+  background:var(--glow);pointer-events:none;z-index:0;
+}
+.shell{position:relative;z-index:1}
+.appbar{grid-column:2;display:flex;align-items:center;gap:8px;
+  padding:0 26px;height:58px;border-bottom:1px solid var(--rule)}
+.appbar__r{margin-left:auto;display:flex;align-items:center;gap:4px}
+.iconbtn{width:34px;height:34px;border-radius:9px;border:0;background:transparent;
+  display:grid;place-items:center;cursor:pointer;color:var(--cv-muted);padding:0;flex:none}
+.iconbtn:hover{background:var(--cv-sunken);color:var(--cv-ink)}
+.iconbtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8}
+
+body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--cv-bg);color:var(--cv-body);-webkit-font-smoothing:antialiased;transition:background .2s,color .2s;padding-bottom:58px}
+.shell{display:grid;grid-template-columns:244px 1fr;grid-template-rows:auto 1fr;min-height:100vh}
+.nav{grid-row:1 / 3}
+.main{grid-column:2}
+
+/* nav */
+/* 72px of bottom padding, not 20: the mock's state switcher is fixed to
+   the bottom of the window and would otherwise sit on top of the sync
+   card's button. Mock chrome, but a clipped control reads as a bug. */
+.nav{background:var(--cv-card);border-right:1px solid var(--cv-border);padding:20px 14px 72px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 22px}
+.brand__mark{width:30px;height:30px;border-radius:9px;background:var(--cv-accent);display:grid;place-items:center;color:#fff;font-weight:700;font-size:15.5px;flex:none}
+.brand__name{font-weight:600;font-size:16px;color:var(--cv-ink);line-height:1.15}
+.brand__sub{font-size:13px;color:var(--cv-faint)}
+.nav__title{font-size:12.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--cv-faint);padding:16px 8px 6px;font-weight:600}
+.nav__item{display:flex;align-items:center;gap:10px;padding:8.5px 10px;border-radius:9px;font-size:15px;color:var(--cv-body);text-decoration:none;font-weight:500}
+.nav__item:hover{background:var(--cv-sunken);color:var(--cv-ink)}
+.nav__item--on{background:var(--cv-accent-tint);color:var(--cv-accent-hover);font-weight:600}
+.nav__ico{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7}
+.nav__badge{margin-left:auto;font-size:12.5px;font-weight:700;background:var(--cv-red-bg);color:var(--cv-red-fg);padding:1px 7px;border-radius:99px}
+/* The slot the reference gives to "Upgrade plan". It is the sync readout,
+   not a second door to this page -- Knowledge is a nav item now, and two
+   links to the same place in one rail is clutter. What belongs here is the
+   one fact you want without clicking: whether what you are reading is current. */
+.nav__kb{margin-top:auto;border:1px dashed var(--cv-border-strong);border-radius:11px;padding:13px;display:flex;flex-direction:column;gap:7px}
+.nav__kb b{font-size:15px;color:var(--cv-ink);font-weight:600;display:flex;align-items:center;gap:7px}
+.nav__kb span{font-size:13.5px;color:var(--cv-muted);line-height:1.45}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--cv-green-fg);flex:none}
+.dot--warn{background:var(--cv-amber-fg)}
+.nav__kb button{border:1px solid var(--cv-border-strong);background:transparent;border-radius:8px;font:inherit;
+  font-size:12.5px;font-weight:600;color:var(--cv-body);padding:5px 9px;cursor:pointer}
+.nav__kb button:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+
+/* main */
+.main{padding:26px 26px 44px;min-width:0}
+.head{display:flex;align-items:flex-start;gap:16px;margin-bottom:16px}
+.head h1{font-size:24px;color:var(--cv-ink);font-weight:600;letter-spacing:-.02em}
+.head p{font-size:14.5px;color:var(--cv-muted);margin-top:3px}
+.head__right{margin-left:auto;display:flex;align-items:center;gap:9px}
+.ctl{display:flex;align-items:center;gap:7px;height:35px;padding:0 13px;border:1px solid var(--cv-border-strong);background:var(--cv-card);border-radius:9px;font:inherit;font-size:15px;font-weight:500;color:var(--cv-body);cursor:pointer;text-decoration:none}
+.ctl:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+.ctl svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;flex:none}
+.ctl--p{background:var(--cv-accent);border-color:var(--cv-accent);color:#fff}
+.ctl--p:hover{background:var(--cv-accent-hover);border-color:var(--cv-accent-hover);color:#fff}
+.avatar{width:35px;height:35px;border-radius:50%;background:linear-gradient(135deg,#3B5BFF,#9B5BFF);color:#fff;display:grid;place-items:center;font-size:15px;font-weight:600;cursor:pointer}
+
+.card{background:var(--cv-card);border:1px solid var(--cv-border);border-radius:14px;box-shadow:var(--shadow)}
+.chip{font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap;display:inline-block}
+.chip--amber{background:var(--cv-amber-bg);color:var(--cv-amber-fg)}
+.chip--green{background:var(--cv-green-bg);color:var(--cv-green-fg)}
+.chip--blue{background:var(--cv-blue-bg);color:var(--cv-blue-fg)}
+.chip--red{background:var(--cv-red-bg);color:var(--cv-red-fg)}
+.chip--violet{background:var(--cv-violet-bg);color:var(--cv-violet-fg)}
+.chip--gray{background:var(--cv-gray-bg);color:var(--cv-gray-fg)}
+.chip--sm{font-size:11px;padding:1px 7px}
+
+/* page tabs */
+.ptabs{display:flex;gap:3px;border-bottom:1px solid var(--cv-border);margin-bottom:18px;overflow-x:auto;
+  scrollbar-width:none;-ms-overflow-style:none}
+.ptabs::-webkit-scrollbar{width:0;height:0;display:none}
+.ptabs button{border:0;background:transparent;font:inherit;font-size:14px;font-weight:600;color:var(--cv-muted);
+  padding:10px 13px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.ptabs button.on{color:var(--cv-accent);border-bottom-color:var(--cv-accent)}
+.ptabs .cnt{font-size:11.5px;background:var(--cv-gray-bg);color:var(--cv-gray-fg);padding:1px 7px;
+  border-radius:99px;margin-left:6px;font-weight:700}
+
+/* toolbar */
+.toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:16px}
+.seg2{display:flex;background:var(--cv-sunken);border:1px solid var(--cv-border-strong);border-radius:9px;padding:2px;gap:2px}
+.seg2 button{height:30px;padding:0 12px;border:0;background:transparent;border-radius:7px;font:inherit;
+  font-size:13px;font-weight:600;color:var(--cv-muted);cursor:pointer}
+.seg2 button.on{background:var(--cv-card);color:var(--cv-ink);box-shadow:var(--shadow)}
+.sel{height:34px;padding:0 11px;border:1px solid var(--cv-border-strong);background:var(--cv-card);
+  border-radius:9px;font:inherit;font-size:13px;color:var(--cv-body);cursor:pointer}
+.srch{flex:1;min-width:200px;max-width:420px;height:34px;display:flex;align-items:center;gap:8px;
+  padding:0 11px;border:1px solid var(--cv-border-strong);background:var(--cv-card);border-radius:9px}
+.srch svg{width:15px;height:15px;stroke:var(--cv-faint);fill:none;stroke-width:1.8;flex:none}
+.srch span{font-size:13px;color:var(--cv-faint)}
+.srch kbd{margin-left:auto;font:inherit;font-size:11px;color:var(--cv-faint);border:1px solid var(--cv-border-strong);
+  border-radius:5px;padding:1px 5px}
+
+/* library split */
+.lib{display:grid;grid-template-columns:262px 1fr;gap:22px;align-items:start}
+.tree{background:var(--cv-card);border:1px solid var(--cv-border);border-radius:14px;box-shadow:var(--shadow);padding:11px}
+.tree__h{display:flex;align-items:center;gap:7px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--cv-faint);font-weight:700;padding:5px 8px 10px}
+.tree__h svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.9;flex:none}
+.tn{display:flex;align-items:center;gap:8px;padding:6.5px 9px;border-radius:8px;font-size:13.5px;
+  color:var(--cv-body);cursor:pointer;min-width:0}
+.tn:hover{background:var(--cv-sunken);color:var(--cv-ink)}
+.tn--on{background:var(--cv-accent-tint);color:var(--cv-accent-hover);font-weight:600}
+.tn__i{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8}
+.tn__n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tn__c{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--cv-faint);font-variant-numeric:tabular-nums}
+.tn--sub{padding-left:28px;font-size:13px;color:var(--cv-muted)}
+.tn--root{font-weight:600;color:var(--cv-ink)}
+.tree__f{border-top:1px solid var(--cv-border);margin-top:9px;padding:10px 9px 4px;font-size:12.5px;color:var(--cv-faint);line-height:1.55}
+
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{text-align:left;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--cv-faint);
+  font-weight:600;padding:0 10px 10px;white-space:nowrap}
+td{padding:11px 10px;border-top:1px solid var(--cv-border);font-size:14px;color:var(--cv-body);vertical-align:middle}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--cv-sunken)}
+.dn{font-weight:600;color:var(--cv-ink);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  display:flex;align-items:center;gap:8px}
+.dn svg{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;color:var(--cv-faint)}
+.dp{font-size:12.5px;color:var(--cv-faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-family:ui-monospace,SFMono-Regular,monospace}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.ext{width:26px;height:26px;border-radius:7px;border:1px solid transparent;display:grid;place-items:center;
+  color:var(--cv-faint);cursor:pointer;margin-left:auto}
+tbody tr:hover .ext{border-color:var(--cv-border-strong);color:var(--cv-accent)}
+.ext svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.9}
+.muted-row td{opacity:.52}
+
+/* document */
+.crumb{font-size:12.5px;color:var(--cv-faint);margin-bottom:6px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.crumb a{color:var(--cv-accent);text-decoration:none;cursor:pointer}
+.crumb .sep{opacity:.5}
+.dsplit{display:grid;grid-template-columns:1fr 330px;gap:22px;align-items:start}
+.doc{background:var(--cv-card);border:1px solid var(--cv-border);border-radius:14px;box-shadow:var(--shadow);padding:26px 30px 30px}
+.doc h2{font-size:22px;font-weight:600;color:var(--cv-ink);letter-spacing:-.02em;margin-bottom:4px}
+.doc__sub{font-size:13px;color:var(--cv-faint);font-family:ui-monospace,SFMono-Regular,monospace;margin-bottom:18px}
+.doc__body{font-size:14.5px;line-height:1.75;color:var(--cv-body)}
+.doc__body h3{font-size:15px;font-weight:600;color:var(--cv-ink);margin:22px 0 8px}
+.doc__body p{margin-bottom:12px}
+.doc__body ul{margin:0 0 12px 20px}
+.doc__body li{margin-bottom:5px}
+.doc__body code{background:var(--cv-sunken);border:1px solid var(--cv-border);padding:1px 5px;border-radius:5px;font-size:13px}
+.doc__body table{margin:4px 0 14px}
+.doc__body th{padding-bottom:7px}
+.doc__body td{padding:7px 10px;font-size:13.5px}
+.doc__fade{position:relative;max-height:520px;overflow:hidden}
+.doc__fade::after{content:"";position:absolute;left:0;right:0;bottom:0;height:120px;
+  background:linear-gradient(transparent,var(--cv-card))}
+.doc__more{display:flex;align-items:center;gap:9px;margin-top:14px;padding-top:14px;border-top:1px solid var(--cv-border)}
+.doc__more span{font-size:12.5px;color:var(--cv-faint)}
+
+/* rail cards */
+.rc{background:var(--cv-sunken);border:1px solid var(--cv-border-strong);border-radius:12px;padding:13px}
+.rc__l{display:flex;align-items:center;gap:7px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--cv-faint);font-weight:700;margin-bottom:10px}
+.rc__l svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.9;flex:none}
+.rc__r{display:flex;align-items:center;gap:9px;font-size:13.5px;padding:5px 0}
+.rc__k{color:var(--cv-muted)}
+.rc__v{margin-left:auto;color:var(--cv-ink);font-weight:500;text-align:right}
+.rc__v a{color:var(--cv-accent);text-decoration:none}
+.rc--src{background:var(--cv-accent-tint);border-color:color-mix(in srgb,var(--cv-accent) 26%,transparent)}
+.rc--src .rc__l{color:var(--cv-accent-hover)}
+.src__go{display:flex;align-items:center;gap:8px;width:100%;background:var(--cv-card);
+  border:1px solid color-mix(in srgb,var(--cv-accent) 22%,transparent);border-radius:9px;
+  padding:9px 11px;font-size:13.5px;font-weight:600;color:var(--cv-ink);text-decoration:none;cursor:pointer}
+.src__go:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+.src__go svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;flex:none}
+.src__ext{margin-left:auto;opacity:.55;width:12px!important;height:12px!important}
+.rc--note{background:transparent;border-style:dashed}
+.rc--note p{font-size:12.5px;color:var(--cv-muted);line-height:1.6}
+.rc--note b{color:var(--cv-body)}
+.lnkrow{display:flex;align-items:center;gap:9px;padding:6px 0;font-size:13.5px;cursor:pointer;min-width:0}
+.lnkrow:hover .lnkrow__n{color:var(--cv-accent)}
+.lnkrow__n{color:var(--cv-ink);font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnkrow__m{margin-left:auto;font-size:11.5px;color:var(--cv-faint);flex:none}
+.ag{display:flex;align-items:center;gap:9px;padding:6px 0;font-size:13.5px}
+.ag__d{width:7px;height:7px;border-radius:50%;flex:none}
+.ag__n{color:var(--cv-ink);font-weight:500}
+.ag__s{margin-left:auto;font-size:11.5px;color:var(--cv-faint)}
+.mono{font-family:ui-monospace,SFMono-Regular,monospace;font-size:12.5px}
+
+/* map */
+.map{background:var(--map-bg);border:1px solid var(--cv-border);border-radius:14px;box-shadow:var(--shadow);
+  position:relative;overflow:hidden;height:620px}
+.map svg{display:block;width:100%;height:100%}
+.map__hud{position:absolute;top:14px;left:14px;display:flex;flex-direction:column;gap:8px}
+.map__legend{background:color-mix(in srgb,var(--cv-card) 86%,transparent);border:1px solid var(--cv-border-strong);
+  border-radius:11px;padding:11px 13px;backdrop-filter:blur(8px)}
+.map__legend b{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--cv-faint);font-weight:700;
+  display:block;margin-bottom:8px}
+.lg{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--cv-body);padding:2.5px 0;cursor:pointer}
+.lg i{width:9px;height:9px;border-radius:50%;flex:none}
+.lg span{margin-left:auto;font-size:11.5px;color:var(--cv-faint);font-variant-numeric:tabular-nums}
+.lg--off{opacity:.4}
+.map__tools{position:absolute;top:14px;right:14px;display:flex;gap:6px}
+.map__t{width:32px;height:32px;border-radius:9px;border:1px solid var(--cv-border-strong);
+  background:color-mix(in srgb,var(--cv-card) 86%,transparent);display:grid;place-items:center;
+  cursor:pointer;color:var(--cv-muted);backdrop-filter:blur(8px)}
+.map__t:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+.map__t svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9}
+.map__tip{position:absolute;background:var(--cv-card);border:1px solid var(--cv-border-strong);border-radius:10px;
+  padding:9px 12px;box-shadow:var(--shadow);pointer-events:none;opacity:0;transition:opacity .12s;max-width:290px}
+.map__tip b{font-size:13.5px;color:var(--cv-ink);font-weight:600;display:block}
+.map__tip span{font-size:11.5px;color:var(--cv-faint);font-family:ui-monospace,monospace;
+  display:block;margin-top:3px;word-break:break-all}
+.map__foot{position:absolute;bottom:14px;left:14px;right:14px;display:flex;align-items:center;gap:12px;
+  font-size:12.5px;color:var(--cv-faint)}
+.map__foot .pill{background:color-mix(in srgb,var(--cv-card) 86%,transparent);border:1px solid var(--cv-border-strong);
+  border-radius:99px;padding:4px 11px;backdrop-filter:blur(8px)}
+.nd{cursor:pointer}
+.nd:hover circle{stroke:var(--cv-ink);stroke-width:2}
+
+/* ask */
+.ask{display:grid;grid-template-columns:1fr 330px;gap:22px;align-items:start}
+.qa{background:var(--cv-card);border:1px solid var(--cv-border);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.qa__q{padding:20px 24px;border-bottom:1px solid var(--cv-border);display:flex;gap:12px;align-items:flex-start}
+.qa__av{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#3B5BFF,#9B5BFF);color:#fff;
+  display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.qa__qt{font-size:16px;color:var(--cv-ink);font-weight:500;line-height:1.5}
+.qa__a{padding:20px 24px 24px;display:flex;gap:12px;align-items:flex-start}
+.qa__ab{min-width:0;flex:1}
+.qa__at{font-size:14.5px;line-height:1.75;color:var(--cv-body)}
+.qa__at p{margin-bottom:12px}
+.qa__at b{color:var(--cv-ink);font-weight:600}
+.cite{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 4px;
+  border-radius:5px;background:var(--cv-accent-tint);color:var(--cv-accent-hover);font-size:11px;font-weight:700;
+  vertical-align:1px;margin:0 1px;cursor:pointer;text-decoration:none}
+.cite:hover{background:var(--cv-accent);color:#fff}
+.srcs{border-top:1px solid var(--cv-border);background:var(--cv-sunken);padding:16px 24px 20px}
+.srcs__h{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--cv-faint);font-weight:700;margin-bottom:11px}
+.src{display:flex;align-items:flex-start;gap:11px;padding:9px 0;border-top:1px solid var(--cv-border);cursor:pointer}
+.src:first-of-type{border-top:0}
+.src:hover .src__t{color:var(--cv-accent)}
+.src__n{width:19px;height:19px;border-radius:6px;background:var(--cv-accent-tint);color:var(--cv-accent-hover);
+  display:grid;place-items:center;font-size:11px;font-weight:700;flex:none;margin-top:1px}
+.src__b{min-width:0;flex:1}
+.src__t{font-size:13.5px;font-weight:600;color:var(--cv-ink)}
+.src__p{font-size:11.5px;color:var(--cv-faint);font-family:ui-monospace,monospace;margin-top:2px;word-break:break-all}
+.src__x{font-size:12.5px;color:var(--cv-muted);line-height:1.55;margin-top:5px;
+  border-left:2px solid var(--cv-border-strong);padding-left:9px}
+.src__sc{flex:none;font-size:11px;font-weight:700;color:var(--cv-faint);font-variant-numeric:tabular-nums;margin-top:2px}
+.qbox{border:1px solid var(--cv-border-strong);background:var(--cv-card);border-radius:11px;padding:12px 14px;margin-bottom:16px}
+.qbox span{font-size:14px;color:var(--cv-faint)}
+.qbox__r{display:flex;align-items:center;gap:9px;margin-top:12px}
+.qsend{margin-left:auto;width:31px;height:31px;border-radius:8px;background:var(--cv-accent);display:grid;place-items:center}
+.qsend svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2}
+.sugg{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px}
+.sugg button{border:1px solid var(--cv-border-strong);background:var(--cv-card);border-radius:99px;font:inherit;
+  font-size:13px;color:var(--cv-body);padding:6px 13px;cursor:pointer}
+.sugg button:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+
+/* sync */
+.sy{display:grid;grid-template-columns:1fr 330px;gap:22px;align-items:start}
+.syrow{display:flex;align-items:center;gap:13px;padding:13px 16px;border-top:1px solid var(--cv-border)}
+.syrow:first-child{border-top:0}
+.syrow__i{width:34px;height:34px;border-radius:9px;background:var(--cv-sunken);border:1px solid var(--cv-border-strong);
+  display:grid;place-items:center;flex:none;color:var(--cv-muted)}
+.syrow__i svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8}
+.syrow__b{flex:1;min-width:0}
+.syrow__t{font-size:14px;font-weight:600;color:var(--cv-ink);display:flex;align-items:center;gap:8px}
+.syrow__m{font-size:12.5px;color:var(--cv-faint);margin-top:2px}
+.syrow__a{flex:none;display:flex;align-items:center;gap:8px}
+.sw2{width:36px;height:21px;border-radius:99px;background:var(--cv-accent);position:relative;flex:none;cursor:pointer}
+.sw2::after{content:"";position:absolute;top:2.5px;right:2.5px;width:16px;height:16px;border-radius:50%;background:#fff}
+.sw2--off{background:var(--cv-border-strong)}
+.sw2--off::after{right:auto;left:2.5px}
+.runs{font-size:13px}
+.runs td{padding:9px 10px;font-variant-numeric:tabular-nums}
+.ok{color:var(--cv-green-fg);font-weight:600}
+.bad{color:var(--cv-red-fg);font-weight:600}
+
+.cardpad{padding:14px 16px 18px}
+.sec__t{font-size:14.5px;font-weight:600;color:var(--cv-ink);margin-bottom:10px}
+.ghost{border:1px dashed var(--cv-border-strong);background:transparent;border-radius:8px;padding:7px 12px;
+  font:inherit;font-size:13px;color:var(--cv-faint);cursor:pointer}
+.ghost:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+
+.sw{position:fixed;bottom:0;left:0;right:0;background:var(--cv-card);border-top:1px solid var(--cv-border-strong);
+  padding:9px 18px;display:flex;align-items:center;gap:9px;z-index:50;flex-wrap:wrap}
+.sw b{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--cv-faint)}
+.sw button{border:1px solid var(--cv-border-strong);background:transparent;border-radius:8px;font:inherit;
+  font-size:13px;font-weight:500;color:var(--cv-body);padding:6px 11px;cursor:pointer}
+.sw button.on{background:var(--cv-accent);border-color:var(--cv-accent);color:#fff;font-weight:600}
+.sw .right{margin-left:auto}
+.hide{display:none!important}
+.note{max-width:1600px;margin:0 auto;padding:26px;font-size:13.5px;color:var(--cv-muted);line-height:1.65}
+.note b{color:var(--cv-ink)}
+.note code{background:var(--cv-sunken);border:1px solid var(--cv-border);padding:1px 5px;border-radius:5px;font-size:12.5px}
+.note table{max-width:900px;margin:10px 0 14px}
+.note th{padding-bottom:8px}
+.note td{padding:8px 10px;font-size:13px}
+@media(max-width:1400px){.lib,.dsplit,.ask,.sy{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="nav">
+    <div class="brand"><div class="brand__mark">C8</div><div><div class="brand__name">Cre8 Visions</div><div class="brand__sub">Agency</div></div></div>
+    <div class="nav__title">Daily</div>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>Today</a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>Meetings<span class="nav__badge">1</span></a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>Prospects</a>
+
+    <div class="nav__title">Work</div>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Projects<span class="nav__badge" style="background:var(--cv-gray-bg);color:var(--cv-gray-fg)">15</span></a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 11a3 3 0 1 0 0-6"/><path d="M18 20a5.6 5.6 0 0 0-2-4.3"/></svg>Clients</a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><path d="M14 2H6.5A1.5 1.5 0 0 0 5 3.5v17A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 2v5h5"/></svg>Proposals</a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 8a5 5 0 0 1 0 8"/></svg>Marketing</a>
+
+    <div class="nav__title">Workspace</div>
+    <a class="nav__item nav__item--on" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H19v3H6.5A2.5 2.5 0 0 1 4 20.5z"/></svg>Knowledge<span class="nav__badge" style="background:var(--cv-gray-bg);color:var(--cv-gray-fg)">412</span></a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>More</a>
+
+    <div class="nav__kb">
+      <b><span class="dot"></span>OneDrive</b>
+      <span>412 documents · synced 14 min ago</span>
+      <button onclick="pt('sync')" style="align-self:flex-start">Sync &amp; sources</button>
+    </div>
+  </nav>
+
+  <header class="appbar">
+    <div class="appbar__r">
+      <button class="iconbtn" title="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <div class="avatar" title="Bree Kemp">BK</div>
+    </div>
+  </header>
+
+  <main class="main">
+    <header class="head">
+      <div>
+        <h1>Knowledge</h1>
+        <p id="headSub">412 documents indexed from one OneDrive folder · the files stay where you put them</p>
+      </div>
+      <div class="head__right">
+        <a class="ctl" href="#" title="Opens the folder in OneDrive"><svg viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>Open in OneDrive<svg viewBox="0 0 24 24" style="width:12px;height:12px;opacity:.55"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+        <button class="ctl ctl--p" onclick="pt('ask')"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3.2-6.9"/><path d="M9.2 9a3 3 0 1 1 3.6 3.6V15"/><path d="M12.8 18.2h.01"/></svg>Ask the knowledge base</button>
+      </div>
+    </header>
+
+    <div class="ptabs">
+      <button class="on" id="ptLib" onclick="pt('lib')">Library<span class="cnt">412</span></button>
+      <button id="ptMap" onclick="pt('map')">Map</button>
+      <button id="ptAsk" onclick="pt('ask')">Ask</button>
+      <button id="ptSync" onclick="pt('sync')">Sync &amp; sources</button>
+    </div>
+
+    <!-- ============ 1 · LIBRARY ============ -->
+    <div id="viewLib">
+      <div class="toolbar">
+        <div class="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Search names and contents…</span><kbd>⌘K</kbd></div>
+        <select class="sel"><option>All file types</option><option>Markdown</option><option>Word</option><option>PDF</option><option>Excel</option><option>PowerPoint</option></select>
+        <select class="sel"><option>Indexed</option><option>Name and path only</option><option>Skipped</option><option>Everything</option></select>
+        <select class="sel"><option>Any time</option><option>Changed this week</option><option>Changed this month</option></select>
+        <div class="seg2" style="margin-left:auto"><button class="on">Tree</button><button>Flat</button><button onclick="pt('map')">Map</button></div>
+      </div>
+
+      <div class="lib">
+        <!-- the folder tree, mirroring OneDrive exactly. Not a taxonomy the app
+             invented: if she moves a file, this moves. -->
+        <aside class="tree">
+          <div class="tree__h"><svg viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>Cre8 Visions<span class="tn__c" style="margin-left:auto">95 GB</span></div>
+          <div class="tn tn--root"><svg class="tn__i" viewBox="0 0 24 24"><path d="M14 2H6.5A1.5 1.5 0 0 0 5 3.5v17A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 2v5h5"/></svg><span class="tn__n">AGENTS.md</span><span class="chip chip--violet chip--sm">rules</span></div>
+          <div class="tn tn--root"><svg class="tn__i" viewBox="0 0 24 24"><path d="M14 2H6.5A1.5 1.5 0 0 0 5 3.5v17A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 2v5h5"/></svg><span class="tn__n">CLAUDE.md</span><span class="chip chip--amber chip--sm">11 bytes</span></div>
+          <div class="tn"><svg class="tn__i" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="tn__n">01 Company</span><span class="tn__c">15 MB</span></div>
+          <div class="tn"><svg class="tn__i" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="tn__n">02 Finance</span><span class="tn__c">633 KB</span></div>
+          <div class="tn tn--on"><svg class="tn__i" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="tn__n">03 Brand</span><span class="tn__c">1.8 MB</span></div>
+          <div class="tn tn--sub"><span class="tn__n">Brand Guide and Voice</span><span class="tn__c">6</span></div>
+          <div class="tn"><svg class="tn__i" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="tn__n">04 Marketing</span><span class="tn__c">225 MB</span></div>
+          <div class="tn"><svg class="tn__i" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="tn__n">05 Clients</span><span class="tn__c">92.6 GB</span></div>
+          <div class="tn tn--sub"><span class="tn__n">Active</span><span class="tn__c">25.6 GB</span></div>
+          <div class="tn tn--sub" style="opacity:.5"><span class="tn__n">Past</span><span class="chip chip--gray chip--sm">excluded</span></div>
+          <div class="tn tn--sub"><span class="tn__n">Client Index.md</span><span class="tn__c">1.7 KB</span></div>
+          <div class="tn"><svg class="tn__i" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="tn__n">06 Products</span><span class="tn__c">2.3 GB</span></div>
+          <div class="tn"><svg class="tn__i" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="tn__n">07 Service Delivery</span><span class="tn__c">82 KB</span></div>
+          <div class="tree__f">Real tree, real sizes, read from the drive today. <b style="color:var(--cv-body)">95 GB in total and almost none of it is words</b> — 92.6 of those gigabytes are in 05 Clients, and 67 are in <b style="color:var(--cv-body)">Past</b> alone. The documents weigh about 20 MB.</div>
+        </aside>
+
+        <div>
+          <div class="card cardpad">
+            <table>
+              <thead><tr>
+                <th style="width:36%">Document</th><th style="width:11%">Type</th><th style="width:9%">Size</th>
+                <th style="width:14%">Changed</th><th style="width:16%">Indexed</th><th style="width:14%">Last read by</th>
+              </tr></thead>
+              <tbody>
+                <tr onclick="pt('doc')">
+                  <td>
+                    <div class="dn"><svg viewBox="0 0 24 24"><path d="M14 2H6.5A1.5 1.5 0 0 0 5 3.5v17A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 2v5h5"/></svg>Cre8 Visions Brand Voice.md</div>
+                    <div class="dp">03 Brand / Brand Guide and Voice /</div>
+                  </td>
+                  <td>Markdown</td><td class="num">18 KB</td><td>19 Dec</td>
+                  <td><span class="chip chip--green">Text · 11 chunks</span></td>
+                  <td style="font-size:13px">Social agent<button class="ext" title="Open in OneDrive"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></button></td>
+                </tr>
+                <tr onclick="pt('doc')">
+                  <td>
+                    <div class="dn"><svg viewBox="0 0 24 24"><path d="M14 2H6.5A1.5 1.5 0 0 0 5 3.5v17A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 2v5h5"/></svg>AGENTS.md</div>
+                    <div class="dp">/ (folder root)</div>
+                  </td>
+                  <td>Markdown</td><td class="num">7 KB</td><td>22 Dec</td>
+                  <td><span class="chip chip--green">Text · 4 chunks</span></td>
+                  <td style="font-size:13px">All six<button class="ext"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></button></td>
+                </tr>
+                <tr>
+                  <td>
+                    <div class="dn"><svg viewBox="0 0 24 24"><path d="M14 2H6.5A1.5 1.5 0 0 0 5 3.5v17A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 2v5h5"/></svg>Claude Screens.md</div>
+                    <div class="dp">06 Products / Skool Community /</div>
+                  </td>
+                  <td>Markdown</td><td class="num">12 KB</td><td>14 Dec</td>
+                  <td><span class="chip chip--green">Text · 8 chunks</span></td>
+                  <td style="font-size:13px">—<button class="ext"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></button></td>
+                </tr>
+                <tr>
+                  <td>
+                    <div class="dn"><svg viewBox="0 0 24 24"><path d="M14 2H6.5A1.5 1.5 0 0 0 5 3.5v17A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 2v5h5"/></svg>Menovia — scope and phases.docx</div>
+                    <div class="dp">05 Clients / Active / Menovia /</div>
+                  </td>
+                  <td>Word</td><td class="num">96 KB</td><td>21 Dec</td>
+                  <td><span class="chip chip--green">Text · 23 chunks</span></td>
+                  <td style="font-size:13px">Triage agent<button class="ext"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></button></td>
+                </tr>
+                <tr>
+                  <td>
+                    <div class="dn"><svg viewBox="0 0 24 24"><path d="M14 2H6.5A1.5 1.5 0 0 0 5 3.5v17A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 2v5h5"/></svg>2026 Service Agreement — template.pdf</div>
+                    <div class="dp">01 Company / Contracts /</div>
+                  </td>
+                  <td>PDF</td><td class="num">412 KB</td><td>3 Nov</td>
+                  <td><span class="chip chip--green">Text · 31 chunks</span></td>
+                  <td style="font-size:13px">—<button class="ext"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></button></td>
+                </tr>
+                <tr>
+                  <td>
+                    <div class="dn"><svg viewBox="0 0 24 24"><path d="M14 2H6.5A1.5 1.5 0 0 0 5 3.5v17A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 2v5h5"/></svg>Retainer pricing 2026.xlsx</div>
+                    <div class="dp">02 Finance / Pricing /</div>
+                  </td>
+                  <td>Excel</td><td class="num">61 KB</td><td>8 Dec</td>
+                  <td><span class="chip chip--green">Sheets · 3 tabs</span></td>
+                  <td style="font-size:13px">Revenue agent<button class="ext"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></button></td>
+                </tr>
+                <tr>
+                  <td>
+                    <div class="dn"><svg viewBox="0 0 24 24"><path d="M14 2H6.5A1.5 1.5 0 0 0 5 3.5v17A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 2v5h5"/></svg>Lesson 1 — script as spoken.md</div>
+                    <div class="dp">06 Products / Skool Community / Classrooms / …</div>
+                  </td>
+                  <td>Markdown</td><td class="num">9 KB</td><td>24 Dec</td>
+                  <td><span class="chip chip--green">Text · 6 chunks</span></td>
+                  <td style="font-size:13px">Social agent<button class="ext"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></button></td>
+                </tr>
+                <tr class="muted-row">
+                  <td>
+                    <div class="dn"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-7 7"/></svg>Corner Glow — background 1920.png</div>
+                    <div class="dp">03 Brand / Logos and Marks /</div>
+                  </td>
+                  <td>Image</td><td class="num">2.4 MB</td><td>11 Dec</td>
+                  <td><span class="chip chip--gray">Name and path</span></td>
+                  <td style="font-size:13px">—<button class="ext"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></button></td>
+                </tr>
+                <tr class="muted-row">
+                  <td>
+                    <div class="dn"><svg viewBox="0 0 24 24"><path d="M14 2H6.5A1.5 1.5 0 0 0 5 3.5v17A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 2v5h5"/></svg>Client logins (old).docx</div>
+                    <div class="dp">05 Clients / Past /</div>
+                  </td>
+                  <td>Word</td><td class="num">24 KB</td><td>2 Oct</td>
+                  <td><span class="chip chip--red">Skipped · looks like credentials</span></td>
+                  <td style="font-size:13px">Blocked<button class="ext"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></button></td>
+                </tr>
+              </tbody>
+            </table>
+            <div style="display:flex;align-items:center;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--cv-border)">
+              <span style="font-size:13px;color:var(--cv-faint)">Showing 9 of 412 indexed. <b style="color:var(--cv-body)">1,196</b> more files are known by name and path only, and <b style="color:var(--cv-body)">38</b> were skipped.</span>
+              <button class="ghost" style="margin-left:auto" onclick="pt('sync')">Why were 38 skipped?</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 2 · ONE DOCUMENT ============ -->
+    <div id="viewDoc" class="hide">
+      <div class="crumb">
+        <a onclick="pt('lib')">Knowledge</a><span class="sep">›</span>
+        <a>03 Brand</a><span class="sep">›</span>
+        <a>Brand Guide and Voice</a><span class="sep">›</span>
+        <span style="color:var(--cv-body)">Cre8 Visions Brand Voice.md</span>
+      </div>
+
+      <div class="dsplit">
+        <article class="doc">
+          <h2>Cre8 Visions Brand Voice</h2>
+          <div class="doc__sub">Cre8 Visions / 03 Brand / Brand Guide and Voice / Cre8 Visions Brand Voice.md</div>
+          <div class="doc__fade">
+            <div class="doc__body">
+              <p>How Cre8 Visions sounds, in writing and on camera. This file is the one that wins when another document disagrees with it, and it is read before anything is written in Bree's name.</p>
+              <h3>Videos</h3>
+              <p>Open on the thing itself. No greeting, no "in this lesson", no "by the end of this video". The first sentence names the problem the viewer already has.</p>
+              <ul>
+                <li>Light fillers and one or two small stumbles a minute are wanted — never on a price, a name, a number or a step.</li>
+                <li>Made-up example names only. <b>Dana's Hair Studio</b> is the main example and <b>Jordan</b> is the career coach.</li>
+                <li>Never a real client or account name on screen.</li>
+              </ul>
+              <h3>Banned</h3>
+              <p>Phrases that end a paragraph on a drumbeat. Anything that sounds like it is summarising itself. "Dive in", "unlock", "game-changer", "in today's fast-paced world".</p>
+              <h3>Prices and offers</h3>
+              <p>Checked against this folder every time, never carried over from an old script or graphic. As of December 2026 the Skool community is <code>$47 a month</code> with no free tier — the "Free to join on Skool" name card is wrong and should not be used.</p>
+              <h3>Type and colour</h3>
+              <table>
+                <thead><tr><th style="width:38%">Use</th><th>Value</th></tr></thead>
+                <tbody>
+                  <tr><td>Titles</td><td>Source Serif 4, heavy</td></tr>
+                  <tr><td>Everything else</td><td>Outfit</td></tr>
+                  <tr><td>Light background</td><td><code>#F7F6F1</code></td></tr>
+                  <tr><td>Glow corner</td><td><code>#C2A98F</code></td></tr>
+                  <tr><td>Gold title</td><td><code>#CAA77F</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="doc__more">
+            <button class="ghost">Show the rest</button>
+            <span>Extracted text, 11 chunks · the file itself is unchanged in OneDrive</span>
+          </div>
+        </article>
+
+        <aside style="display:flex;flex-direction:column;gap:13px">
+          <div class="rc rc--src">
+            <div class="rc__l"><svg viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>The source</div>
+            <a class="src__go" href="#"><svg viewBox="0 0 24 24"><path d="M14 2H6.5A1.5 1.5 0 0 0 5 3.5v17A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 2v5h5"/></svg>Open the file<svg class="src__ext" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+            <a class="src__go" href="#" style="margin-top:7px"><svg viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>Open the folder<svg class="src__ext" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+            <p style="font-size:12px;color:var(--cv-accent-hover);margin-top:9px;line-height:1.5">Edits happen there. This page is read-only on purpose.</p>
+          </div>
+
+          <div class="rc">
+            <div class="rc__l"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>This copy</div>
+            <div class="rc__r"><span class="rc__k">Changed in OneDrive</span><span class="rc__v">19 Dec, 4:12 pm</span></div>
+            <div class="rc__r"><span class="rc__k">Indexed</span><span class="rc__v">19 Dec, 4:26 pm</span></div>
+            <div class="rc__r"><span class="rc__k">Chunks</span><span class="rc__v">11</span></div>
+            <div class="rc__r"><span class="rc__k">Embedding</span><span class="rc__v"><span class="chip chip--green chip--sm">current</span></span></div>
+            <div class="rc__r"><span class="rc__k">Version</span><span class="rc__v mono">etag 7c1f…a93</span></div>
+          </div>
+
+          <div class="rc">
+            <div class="rc__l"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 12l2 2 4-4"/></svg>Who can read it</div>
+            <div class="ag"><i class="ag__d" style="background:#C099F0"></i><span class="ag__n">Social media</span><span class="ag__s">read · 2h ago</span></div>
+            <div class="ag"><i class="ag__d" style="background:#8CA4FF"></i><span class="ag__n">Client engagement</span><span class="ag__s">read</span></div>
+            <div class="ag"><i class="ag__d" style="background:#6FD494"></i><span class="ag__n">Launch ops</span><span class="ag__s">read</span></div>
+            <div class="ag"><i class="ag__d" style="background:var(--cv-border-strong)"></i><span class="ag__n" style="color:var(--cv-faint)">Revenue analyst</span><span class="ag__s">no</span></div>
+            <div class="ag"><i class="ag__d" style="background:var(--cv-border-strong)"></i><span class="ag__n" style="color:var(--cv-faint)">Developer</span><span class="ag__s">no</span></div>
+            <div class="ag"><i class="ag__d" style="background:var(--cv-border-strong)"></i><span class="ag__n" style="color:var(--cv-faint)">Client triage</span><span class="ag__s">no</span></div>
+          </div>
+
+          <div class="rc">
+            <div class="rc__l"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>Mentioned by</div>
+            <div class="lnkrow"><span class="lnkrow__n">AGENTS.md</span><span class="lnkrow__m">rules</span></div>
+            <div class="lnkrow"><span class="lnkrow__n">Lesson 1 — script as spoken.md</span><span class="lnkrow__m">06 Products</span></div>
+            <div class="lnkrow"><span class="lnkrow__n">YouTube description template.md</span><span class="lnkrow__m">06 Products</span></div>
+            <div class="lnkrow"><span class="lnkrow__n">Menovia — tone notes.docx</span><span class="lnkrow__m">05 Clients</span></div>
+          </div>
+
+          <div class="rc rc--note">
+            <p><b>Why read-only.</b> A wiki was deleted from this repo in December because nothing wrote to it. The fix is not a better editor here — it is that there is nothing to keep in step. One file, one place, and this page is a window onto it.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- ============ 3 · THE MAP ============ -->
+    <div id="viewMap" class="hide">
+      <div class="toolbar">
+        <div class="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Find a document on the map…</span></div>
+        <select class="sel"><option>All edges</option><option>References between files</option><option>Shared concepts</option></select>
+        <select class="sel"><option>Colour by folder</option><option>Colour by Graphify community</option><option>Colour by age</option><option>Colour by who reads it</option></select>
+        <div class="seg2" style="margin-left:auto"><button onclick="pt('lib')">Tree</button><button>Flat</button><button class="on">Map</button></div>
+      </div>
+
+      <div class="map" id="map">
+        <!-- meet, not slice: slice crops whatever falls outside the box's
+             aspect, which quietly ate the top and bottom rows of nodes.
+             The container's own gradient fills the letterbox, so nothing
+             shows for it. -->
+        <svg id="mapSvg" viewBox="0 0 1200 620" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="map__hud">
+          <div class="map__legend">
+            <b>Folders</b>
+            <div class="lg"><i style="background:#8CA4FF"></i>05 Clients<span>148</span></div>
+            <div class="lg"><i style="background:#C099F0"></i>06 Products<span>103</span></div>
+            <div class="lg"><i style="background:#6FD494"></i>04 Marketing<span>57</span></div>
+            <div class="lg"><i style="background:#F2A866"></i>03 Brand<span>41</span></div>
+            <div class="lg"><i style="background:#F08C7C"></i>01 Company<span>34</span></div>
+            <div class="lg"><i style="background:#5BC8E0"></i>02 Finance<span>29</span></div>
+          </div>
+        </div>
+        <div class="map__tools">
+          <button class="map__t" title="Re-run the layout" onclick="drawMap()"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+          <button class="map__t" title="Fit"><svg viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/></svg></button>
+        </div>
+        <div class="map__tip" id="mapTip"><b></b><span></span></div>
+        <div class="map__foot">
+          <span class="pill">412 documents · 1,068 edges · 6 communities</span>
+          <span class="pill">Hover a node to read its path · click to open it</span>
+          <span class="pill" style="margin-left:auto">mock draws a 68-node sample · from <b style="color:var(--cv-body)">graph.json</b>, built 14 min ago</span>
+        </div>
+      </div>
+
+      <div class="card cardpad" style="margin-top:16px">
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:10px">
+          <div class="sec__t" style="margin:0">What the shape is telling you</div>
+          <span class="chip chip--violet chip--sm">GRAPH_REPORT.md</span>
+          <a class="ctl" href="#" style="margin-left:auto;height:30px;font-size:13px">Open the full report</a>
+        </div>
+        <p style="font-size:14px;line-height:1.7;color:var(--cv-body)">None of this is written by hand or computed here — Graphify emits it alongside the graph, and the page just renders it. The lobes are its community detection, and they fall out of the edges rather than being drawn from the folder names. The useful readings are the ones the tree cannot give you: <b>05 Clients splits into four lobes</b>, because each client's paperwork only ever refers to its own; and <b>the one bridge between 03 Brand and 06 Products is a single file</b> — the brand voice guide, which Graphify flags as the most-connected node in the whole folder. Cut it and half the product folder loses the reason it is written the way it is.</p>
+        <p style="font-size:14px;line-height:1.7;color:var(--cv-body);margin-top:10px">The drift on the far left matters most in practice: <b>31 documents with no edge to anything</b>. Nothing refers to them, they share no concepts with the rest, and no agent has ever read one. That is either dead filing or a gap in how everything else is written — and a folder list cannot show it to you at all.</p>
+        <p style="font-size:13px;line-height:1.65;color:var(--cv-muted);margin-top:10px">Graphify also writes <b>suggested questions</b> from the graph. Three of them, today: <em>"Which client documents never reference the service agreement?"</em> · <em>"What changed in Brand after Lesson 3 was written?"</em> · <em>"Which pricing figures appear in more than one place?"</em> — each one goes straight to Ask.</p>
+      </div>
+    </div>
+
+    <!-- ============ 4 · ASK ============ -->
+    <div id="viewAsk" class="hide">
+      <div class="qbox">
+        <span>Ask about anything in the folder…</span>
+        <div class="qbox__r">
+          <select class="sel"><option>All 412 documents</option><option>03 Brand only</option><option>05 Clients only</option><option>06 Products only</option></select>
+          <span style="font-size:12.5px;color:var(--cv-faint)">Answers cite the file and link to it</span>
+          <div class="qsend"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+        </div>
+      </div>
+      <div class="sugg">
+        <button>What did we agree the Menovia phases were?</button>
+        <button>What is the Skool price right now?</button>
+        <button>Which clients are on a retainer?</button>
+        <button>What fonts do the videos use?</button>
+      </div>
+
+      <div class="ask">
+        <div class="qa">
+          <div class="qa__q">
+            <div class="qa__av">BK</div>
+            <div class="qa__qt">What is the Skool price right now, and is anything still saying something different?</div>
+          </div>
+          <div class="qa__a">
+            <div class="qa__av" style="background:var(--cv-accent)">C8</div>
+            <div class="qa__ab">
+              <div class="qa__at">
+                <p><b>$47 a month, no free tier</b>, as of December 2026. <a class="cite">1</a><a class="cite">2</a></p>
+                <p>Two things in the folder still say otherwise, and both are the kind that get reused without being reread:</p>
+                <p>The <b>"Free to join on Skool" name card</b> is still sitting in the brand folder. <a class="cite">3</a> The brand voice guide names it specifically as wrong and tells you not to use it — so the warning exists, but the file is still there to be picked up. <a class="cite">1</a></p>
+                <p>And <b>Lesson 3's script still has the old price spoken aloud</b>. <a class="cite">4</a> That one matters more, because it is already rendered: changing the file does not change the video.</p>
+              </div>
+            </div>
+          </div>
+          <div class="srcs">
+            <div class="srcs__h">4 sources · from 412 documents</div>
+            <div class="src">
+              <div class="src__n">1</div>
+              <div class="src__b">
+                <div class="src__t">Cre8 Visions Brand Voice.md</div>
+                <div class="src__p">03 Brand / Brand Guide and Voice /</div>
+                <div class="src__x">"…the Skool community is $47 a month with no free tier as of December 2026. Older scripts, the 'Free to join on Skool' name card and other old graphics are wrong."</div>
+              </div>
+              <div class="src__sc">0.91</div>
+            </div>
+            <div class="src">
+              <div class="src__n">2</div>
+              <div class="src__b">
+                <div class="src__t">Retainer pricing 2026.xlsx</div>
+                <div class="src__p">02 Finance / Pricing / — tab "Community"</div>
+                <div class="src__x">"Skool · monthly · 47.00 · active from 2026-09-01"</div>
+              </div>
+              <div class="src__sc">0.84</div>
+            </div>
+            <div class="src">
+              <div class="src__n">3</div>
+              <div class="src__b">
+                <div class="src__t">Free to join on Skool — name card.png</div>
+                <div class="src__p">03 Brand / Logos and Marks /</div>
+                <div class="src__x">Matched on filename and folder only — this file has no extracted text.</div>
+              </div>
+              <div class="src__sc">0.62</div>
+            </div>
+            <div class="src">
+              <div class="src__n">4</div>
+              <div class="src__b">
+                <div class="src__t">Lesson 3 — script as spoken.md</div>
+                <div class="src__p">06 Products / Skool Community / Classrooms / …</div>
+                <div class="src__x">"…and it's free to get in, you just join the community and…"</div>
+              </div>
+              <div class="src__sc">0.79</div>
+            </div>
+          </div>
+        </div>
+
+        <aside style="display:flex;flex-direction:column;gap:13px">
+          <div class="rc">
+            <div class="rc__l"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>How it answered</div>
+            <div class="rc__r"><span class="rc__k">Searched</span><span class="rc__v">412 docs</span></div>
+            <div class="rc__r"><span class="rc__k">Chunks retrieved</span><span class="rc__v">18</span></div>
+            <div class="rc__r"><span class="rc__k">Chunks used</span><span class="rc__v">4</span></div>
+            <div class="rc__r"><span class="rc__k">Folders excluded</span><span class="rc__v">none</span></div>
+            <div class="rc__r"><span class="rc__k">Took</span><span class="rc__v">2.4s</span></div>
+          </div>
+
+          <div class="rc rc--note">
+            <p><b>The scores are shown on purpose.</b> A knowledge base that answers confidently from one weak match is worse than no knowledge base. Source 3 scored 0.62 and matched on a <em>filename</em> — you can see that, and weigh it, instead of taking "the name card is wrong" on trust.</p>
+          </div>
+
+          <div class="rc">
+            <div class="rc__l"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Do something with it</div>
+            <div class="lnkrow"><span class="lnkrow__n">Make a task: re-record Lesson 3</span><span class="lnkrow__m">→ board</span></div>
+            <div class="lnkrow"><span class="lnkrow__n">Make a task: retire the name card</span><span class="lnkrow__m">→ board</span></div>
+            <div class="lnkrow"><span class="lnkrow__n">Copy this answer</span><span class="lnkrow__m"></span></div>
+          </div>
+
+          <div class="rc rc--note">
+            <p><b>Not mocked, and it should be.</b> Everything an agent already knows — this project, this client, the board — is not in OneDrive. The answer above only searched files. The interesting version searches both and says which is which.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- ============ 5 · SYNC & SOURCES ============ -->
+    <div id="viewSync" class="hide">
+      <div class="sy">
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="card">
+            <div style="padding:15px 16px 11px;border-bottom:1px solid var(--cv-border)">
+              <div class="sec__t" style="margin:0">The connection</div>
+            </div>
+            <div class="syrow">
+              <div class="syrow__i"><svg viewBox="0 0 24 24"><path d="M6.5 18a4 4 0 0 1-.4-8A6 6 0 0 1 17.6 9.3 3.5 3.5 0 0 1 17.5 18z"/></svg></div>
+              <div class="syrow__b">
+                <div class="syrow__t">Microsoft 365 <span class="chip chip--green chip--sm">reachable</span></div>
+                <div class="syrow__m">tambriakemp@outlook.com · Files.Read.All · drive 491325512C84E532 · 398 items at the root</div>
+              </div>
+              <div class="syrow__a"><button class="ghost">Change account</button></div>
+            </div>
+            <div class="syrow">
+              <div class="syrow__i"><svg viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg></div>
+              <div class="syrow__b">
+                <div class="syrow__t">Cre8 Visions</div>
+                <div class="syrow__m">The one folder this reads · 1,646 files seen · 412 with text</div>
+              </div>
+              <div class="syrow__a"><button class="ghost">Change folder</button></div>
+            </div>
+            <div class="syrow">
+              <div class="syrow__i"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
+              <div class="syrow__b">
+                <div class="syrow__t">Graphify <span class="chip chip--blue chip--sm">scheduled job</span></div>
+                <div class="syrow__m mono" style="font-size:12px">pull 18 MB of documents → graphify . → graph.json · v8 · built 14 min ago</div>
+              </div>
+              <div class="syrow__a"><div class="sw2"></div></div>
+            </div>
+            <div class="syrow">
+              <div class="syrow__i"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></div>
+              <div class="syrow__b">
+                <div class="syrow__t">Keep in step</div>
+                <div class="syrow__m">Rebuilt when a file changes on disk · last heard 14 min ago · full re-read weekly as a backstop</div>
+              </div>
+              <div class="syrow__a"><div class="sw2"></div></div>
+            </div>
+            <div class="syrow">
+              <div class="syrow__i"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+              <div class="syrow__b">
+                <div class="syrow__t">Never index credentials</div>
+                <div class="syrow__m">Files whose name or contents look like passwords or keys are recorded by name and never read · 38 so far</div>
+              </div>
+              <div class="syrow__a"><div class="sw2"></div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="padding:15px 16px 11px;border-bottom:1px solid var(--cv-border)">
+              <div class="sec__t" style="margin:0">What gets read, and what doesn't</div>
+            </div>
+            <div style="padding:14px 16px 18px">
+              <table>
+                <thead><tr><th style="width:30%">Kind</th><th style="width:16%">Files</th><th>What we get out of it</th></tr></thead>
+                <tbody>
+                  <tr><td>Markdown, text</td><td class="num">186</td><td>All of it. Headings kept, so citations can point at a section.</td></tr>
+                  <tr><td>Word</td><td class="num">121</td><td>All of it, plus tables. Comments and tracked changes are dropped.</td></tr>
+                  <tr><td>PDF</td><td class="num">68</td><td>Text layer only. A scan with no text layer reads as empty — 6 of these did.</td></tr>
+                  <tr><td>Excel</td><td class="num">24</td><td>Cell values per tab. Formulas are not evaluated; the last saved value is what you get.</td></tr>
+                  <tr><td>PowerPoint</td><td class="num">13</td><td>Slide text and notes.</td></tr>
+                  <tr class="muted-row"><td>Images, video, design files</td><td class="num">1,196</td><td>Name, folder and date. Nothing inside them.</td></tr>
+                  <tr class="muted-row"><td>Skipped</td><td class="num">38</td><td>Over 40 MB, password-protected, or matched the credential rule.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="padding:15px 16px 11px;border-bottom:1px solid var(--cv-border)">
+              <div class="sec__t" style="margin:0">Recent syncs</div>
+            </div>
+            <div style="padding:12px 16px 18px">
+              <table class="runs">
+                <thead><tr><th>When</th><th>Trigger</th><th>Changed</th><th>Re-read</th><th>Took</th><th>Result</th></tr></thead>
+                <tbody>
+                  <tr><td>14 min ago</td><td>OneDrive said so</td><td>2</td><td>2</td><td>3.1s</td><td class="ok">done</td></tr>
+                  <tr><td>2h ago</td><td>OneDrive said so</td><td>9</td><td>9</td><td>11s</td><td class="ok">done</td></tr>
+                  <tr><td>Yesterday 06:00</td><td>Weekly backstop</td><td>1,646</td><td>31</td><td>4m 12s</td><td class="ok">done</td></tr>
+                  <tr><td>23 Dec 06:00</td><td>Weekly backstop</td><td>—</td><td>—</td><td>0.4s</td><td class="bad">token expired</td></tr>
+                  <tr><td>22 Dec 18:40</td><td>By hand</td><td>14</td><td>13</td><td>18s</td><td class="ok">done · 1 skipped</td></tr>
+                </tbody>
+              </table>
+              <p style="font-size:12.5px;color:var(--cv-faint);margin-top:12px;line-height:1.6">The 23 Dec row is the one this table exists for. A sync that never ran looks exactly like a sync that ran and found nothing, and the difference is a week of stale answers nobody noticed.</p>
+            </div>
+          </div>
+        </div>
+
+        <aside style="display:flex;flex-direction:column;gap:13px">
+          <div class="rc" style="background:var(--cv-amber-bg);border-color:var(--cv-amber-fg)">
+            <div class="rc__l" style="color:var(--cv-amber-fg)"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2.4 17.4A1.9 1.9 0 0 0 4 20.3h16a1.9 1.9 0 0 0 1.6-2.9L13.7 3.9a1.9 1.9 0 0 0-3.4 0z"/></svg>Measured today, and it decides the build</div>
+            <p style="font-size:13px;color:var(--cv-amber-fg);line-height:1.6"><b>95 GB in the folder; about 18 MB of it is words.</b> 92.6 GB sits in 05 Clients, and 67 GB of that is <b>Past</b> alone. So the thing that sounded like it needed a big machine needs a small one: exclude Past and the media, and the whole document set is a download a scheduled job finishes in under a minute.</p>
+          </div>
+
+          <div class="rc">
+            <div class="rc__l"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Where it lives</div>
+            <div class="rc__r"><span class="rc__k">Built by</span><span class="rc__v mono">graph.json</span></div>
+            <div class="rc__r"><span class="rc__k">Table</span><span class="rc__v mono">kb_documents</span></div>
+            <div class="rc__r"><span class="rc__k">Edges</span><span class="rc__v mono">kb_edges</span></div>
+            <div class="rc__r"><span class="rc__k">Chunks</span><span class="rc__v mono">kb_chunks</span></div>
+            <div class="rc__r"><span class="rc__k">Index</span><span class="rc__v mono">pgvector</span></div>
+            <div class="rc__r"><span class="rc__k">Agent access</span><span class="rc__v mono">table-access.ts</span></div>
+            <div class="rc__r"><span class="rc__k">Bytes stored</span><span class="rc__v">none</span></div>
+          </div>
+
+          <div class="rc rc--note">
+            <p><b>No file ever lands in Supabase.</b> Text, a path, an edge list and a link — that is all this holds. The 2.4 MB background plate stays in OneDrive and always will, which is the difference between an index and a second copy of her drive.</p>
+          </div>
+
+          <div class="rc rc--note">
+            <p><b>Graphify has never heard of OneDrive.</b> Checked, not assumed — no OneDrive or SharePoint support anywhere in it. It reads a folder on disk, which is exactly what the OneDrive sync client already puts there. That is the whole integration: <b>her Mac is the indexer</b>, and the trade is that the graph is only as fresh as the last time that machine was awake.</p>
+          </div>
+
+          <div class="rc rc--note">
+            <p><b>It also ships an MCP server.</b> Which means the six agents could query the graph directly instead of us rebuilding retrieval behind them — worth weighing against putting the whole graph in Postgres, where the rest of the CRM already lives.</p>
+          </div>
+
+          <div class="rc rc--note">
+            <p><b>One switch is doing real work.</b> "Never index credentials" is on because her project notes carried plaintext client passwords until December. An index that reads everything would have put every one of them into a search result an agent can reach.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="sw">
+  <b>Mock states</b>
+  <button class="on" id="s1" onclick="pt('lib')">1 · Library</button>
+  <button id="s2" onclick="pt('doc')">2 · A document</button>
+  <button id="s3" onclick="pt('map')">3 · The map</button>
+  <button id="s4" onclick="pt('ask')">4 · Ask</button>
+  <button id="s5" onclick="pt('sync')">5 · Sync</button>
+  <div class="right"><button onclick="toggleTheme()">Light / dark</button></div>
+</div>
+
+<div class="note">
+  <p><b>OneDrive is the source of truth and this page never writes to it.</b> That single rule is the whole design, and it is there because a wiki was deleted from this repo in December for going stale. That one failed for a structural reason, not a design one: it was a second place to put things, so keeping it current was a separate chore, and separate chores do not get done. Here there is nothing to keep in step. Bree writes in the folder she already writes in; the app reads. Every row, every citation and every document page carries a link straight back out to the file — <b>Open the file</b> and <b>Open the folder</b> on the document, an arrow on every table row, and <b>Open in OneDrive</b> in the page header.</p>
+
+  <p style="margin-top:10px"><b>There are two jobs here, and only one of them needs a filesystem.</b> Keeping them apart is what makes this straightforward, and running them together is what makes it sound hard.</p>
+
+  <p style="margin-top:10px"><b>Job one — read OneDrive.</b> The tree, the files, the text, and the link back out. This runs in the cloud through Microsoft Graph, from an edge function, with no machine of Bree's involved. It is confirmed working: the folder tree and every size on the Library state were read from the live drive today, and Graph hands back a web link per folder, which is exactly what every <b>Open in OneDrive</b> on this page needs.</p>
+
+  <p style="margin-top:10px"><b>Job two — build the graph.</b> This is Graphify, and Graphify has never heard of OneDrive. Checked rather than guessed from the name: <code>Graphify-Labs/graphify</code>, Apache-2.0, Python, also a Claude Code skill. It walks a <em>local folder</em> and writes <code>graph.json</code>, <code>GRAPH_REPORT.md</code> and a 2D <code>graph.html</code>. There is no OneDrive or SharePoint support in it and no setting adds any. It needs files on a disk.</p>
+
+  <p style="margin-top:10px"><b>But "a disk" is not the same as "Bree's Mac"</b> — and the folder's actual shape makes the difference free. 95 GB sounds like something that has to live on a laptop. It is not: <b>92.6 of those gigabytes are in 05 Clients, and 67 are in <code>Past</code> alone</b>. Exclude the archive and the media and the entire document set is about 18 MB. So job two is a scheduled job that pulls 18 MB, runs <code>graphify .</code>, and uploads <code>graph.json</code>:</p>
+
+  <p style="margin-top:10px;font-family:ui-monospace,SFMono-Regular,monospace;font-size:13px;color:var(--cv-body);background:var(--cv-sunken);border:1px solid var(--cv-border);border-radius:9px;padding:13px 15px;line-height:1.9">Graph API → 18 MB of documents → <code style="background:transparent;border:0;padding:0">graphify .</code> → graph.json → Postgres → <b>this page</b></p>
+
+  <p style="margin-top:10px">Running it on her Mac instead is a perfectly good first version — the folder is already synced there, and it is one command. The point is that it is a <em>choice</em>, not a constraint, and nothing about the page changes if it moves later.</p>
+
+  <p style="margin-top:10px"><b>What is actually possible, honestly.</b> Split by who does the work:</p>
+
+  <table>
+    <thead><tr><th style="width:27%">Thing</th><th style="width:15%">Possible?</th><th>The detail that matters</th></tr></thead>
+    <tbody>
+      <tr><td>Index the whole folder — text, Word, PDF, Excel, PowerPoint</td><td><span class="chip chip--green">Graphify</span></td><td>Already does it, locally, with a SHA256 cache so a re-run only touches changed files. Nothing for us to write.</td></tr>
+      <tr><td>Work out which documents relate to which</td><td><span class="chip chip--green">Graphify</span></td><td>This is the part that would have been hard and is now free. Edges, community detection, and the most-connected nodes all come out of <code>graph.json</code>.</td></tr>
+      <tr><td>The insight card on the Map state</td><td><span class="chip chip--green">Graphify</span></td><td><code>GRAPH_REPORT.md</code> — key concepts, surprising connections, suggested questions. The page renders it; it does not compute it.</td></tr>
+      <tr><td>Rebuild when a file changes</td><td><span class="chip chip--green">Graphify</span></td><td><code>--watch</code>, or a commit hook. On disk, so no Microsoft subscription to renew and nothing to expire.</td></tr>
+      <tr><td>Read inside images, video, <code>.ai</code>, <code>.psd</code></td><td><span class="chip chip--amber">Partly</span></td><td>It will send images and video through a model if you let it, and transcribes audio locally with faster-whisper. For 1,196 files that is a real cost decision, not a switch — which is why the mock has them as "name and path only" by default.</td></tr>
+      <tr><td>Browse, search and read the graph in the admin</td><td><span class="chip chip--blue">Us</span></td><td>The page you are looking at. Read <code>graph.json</code> into <code>kb_documents</code> / <code>kb_edges</code> / <code>kb_chunks</code> and serve it.</td></tr>
+      <tr><td>Search by meaning</td><td><span class="chip chip--blue">Us</span></td><td>pgvector is already in this project. ~1,500 chunks is a small index. Or skip it — Graphify ships an MCP server and the agents could query the graph directly.</td></tr>
+      <tr><td>Agents read it</td><td><span class="chip chip--blue">Us</span></td><td>One entry in <code>_shared/agents/table-access.ts</code> and all six get it at once. That file is the security boundary, since agents run as service role and bypass RLS.</td></tr>
+      <tr><td><b>Links back to OneDrive</b></td><td><span class="chip chip--green">Microsoft</span></td><td>Neither Graphify nor a local path can give you this — a browser cannot open <code>~/OneDrive/…</code>. Graph can, and does: it returns a web link per item. Confirmed against the live drive today.</td></tr>
+      <tr><td>Run Graphify inside a Supabase edge function</td><td><span class="chip chip--red">No</span></td><td>Python, tree-sitter, a real filesystem. Deno Deploy has none of those. It runs somewhere else — her Mac, or a scheduled job — and the app only ever reads its output.</td></tr>
+      <tr><td>Edit a file from this page</td><td><span class="chip chip--red">Not doing it</span></td><td>Graph would allow it — <code>Files.ReadWrite.All</code> is already granted. Declined on purpose: a page that can write is a page that can disagree with OneDrive, and that is exactly the failure being designed out.</td></tr>
+    </tbody>
+  </table>
+
+  <p style="margin-top:10px"><b>A correction to something I said an hour ago.</b> I reported that the drive was unreachable, because the connector's two <em>search</em> tools returned <code>itemNotFound</code> on every query. That was a fault in those tools, not in the drive. Reading the drive directly works fine — <code>drive:///users/me</code> resolves, the root lists 398 items, and the whole "Cre8 Visions" tree reads back with sizes and web links. Everything on the Library state's folder tree came from that. The practical upshot is the opposite of what I said: <b>the cloud path is open</b>, and OneDrive can be read, indexed and linked without any machine of Bree's. What the broken search does mean is that search has to be built on our own index rather than handed to Microsoft — which is what this page was already going to do.</p>
+
+  <p style="margin-top:10px"><b>Two things in the real tree worth a second look.</b> <code>CLAUDE.md</code> at the folder root is <b>11 bytes</b> — effectively empty, sitting next to a 1,467-byte <code>AGENTS.md</code> that is doing the actual work. And <code>05 Clients</code> already carries <code>Client Index.md</code>, <code>CONTEXT.md</code> and a <code>_Client Template</code> folder. That last one matters more than it looks: the filing is <em>already</em> written for agents to read, which is most of the reason to think this knowledge base will stick where the December wiki did not.</p>
+
+  <p style="margin-top:10px"><b>The map is flat SVG here on purpose, and Graphify's own viewer is flat too.</b> Its <code>graph.html</code> renders with vis.js on a 2D canvas — no three.js, no WebGL. So if the 3D look is wanted, that is a separate choice (<code>react-force-graph</code> over the same <code>graph.json</code>), and it should be made after the layout and the readings have been judged, not before. Drawing it flat first is how you find out whether the clusters say anything — and these three do: <b>05 Clients splitting into four lobes</b> because no client's paperwork refers to another's, <b>one file bridging Brand and Products</b>, and <b>31 documents with no edge to anything at all</b>. The third is the one worth having, and no folder list can show it to you.</p>
+
+  <p style="margin-top:10px"><b>Scores are on show in Ask, deliberately.</b> A knowledge base that answers confidently off one weak match is worse than none, because you stop checking. Source 3 in the mocked answer scored 0.62 and matched on a <em>filename</em> — and the page says so, so the claim can be weighed rather than believed. The two "make a task" links in the rail are the other half of it: an answer that only tells you something is a dead end, and the board is already there to take the work.</p>
+
+  <p style="margin-top:10px"><b>Credentials are the risk this has to design out.</b> Her project notes carried plaintext client passwords until she cleared them by hand in December. An index that reads everything in the folder would pull any remaining ones into a search result that six service-role agents can reach. So "never index credentials" is a switch in Sync, it is on, and the library shows a skipped row in red with the reason — because silently skipping files is its own kind of lie.</p>
+
+  <p style="margin-top:10px"><b>Nav.</b> Knowledge becomes a <b>Workspace</b> item, which is the slot the plan reserved for it. The dashed card at the foot of the rail stops being a door to this page — two links to the same place in one rail is clutter — and becomes the sync readout instead, which is the one fact worth having without clicking: whether what you are about to read is current.</p>
+
+  <p style="margin-top:10px"><b>Not mocked, and worth deciding.</b> The Ask panel only searches files. Everything the agents already know — this project, this client, the board, the invoices — sits in Postgres and was not searched. The version worth building searches both and labels which is which, because "what did we agree the Menovia phases were" has an answer in a <code>.docx</code> and a different answer in <code>project_tasks</code>, and the gap between them is usually the thing you actually wanted to know.</p>
+</div>
+
+<script>
+const root=document.documentElement; root.setAttribute('data-theme','dark');
+function toggleTheme(){root.setAttribute('data-theme',root.getAttribute('data-theme')==='dark'?'light':'dark');}
+const $=id=>document.getElementById(id);
+
+const VIEWS={lib:'viewLib',doc:'viewDoc',map:'viewMap',ask:'viewAsk',sync:'viewSync'};
+const SUBS={
+  lib:'412 documents indexed from one OneDrive folder · the files stay where you put them',
+  doc:'Read-only. The file itself is edited in OneDrive.',
+  map:'412 documents, 1,068 edges · the clusters are physics, not folders',
+  ask:'Answers cite the file and link back to it',
+  sync:'One folder, one account, and a log of every run'
+};
+/* The page tabs and the bottom switcher are the same control; the
+   document is reachable from a row rather than a tab, so it has a
+   switcher button and no tab. */
+const TABOF={lib:'ptLib',map:'ptMap',ask:'ptAsk',sync:'ptSync'};
+const SWOF={lib:'s1',doc:'s2',map:'s3',ask:'s4',sync:'s5'};
+
+function pt(v){
+  Object.entries(VIEWS).forEach(([k,id])=>$(id).classList.toggle('hide',k!==v));
+  Object.entries(TABOF).forEach(([k,id])=>$(id).classList.toggle('on',k===v));
+  Object.entries(SWOF).forEach(([k,id])=>$(id).classList.toggle('on',k===v));
+  $('headSub').textContent=SUBS[v];
+  if(v==='map') drawMap();
+  window.scrollTo(0,0);
+}
+
+/* ---------- the map ----------
+   A force-directed layout, run for real rather than hand-placed, so the
+   lobes are a consequence of the edges and not a drawing of them. Seeded,
+   so the same shape comes back every time and the readings in the note
+   below stay true. */
+const CLUSTERS=[
+  {k:'05 Clients',  c:'#8CA4FF', n:16, at:[0.30,0.42], sub:4},
+  {k:'06 Products', c:'#C099F0', n:13, at:[0.66,0.34], sub:2},
+  {k:'04 Marketing',c:'#6FD494',n:9,  at:[0.74,0.68], sub:1},
+  {k:'03 Brand',    c:'#F2A866', n:8,  at:[0.50,0.22], sub:1},
+  {k:'01 Company',    c:'#F08C7C', n:7,  at:[0.44,0.76], sub:1},
+  {k:'02 Finance',  c:'#5BC8E0', n:6,  at:[0.22,0.72], sub:1}
+];
+const NAMES={
+  '05 Clients':['Menovia — scope and phases','Menovia — tone notes','Menovia — kickoff notes','Sims — scope','Sims — audit findings','Magna — intake','Magna — site copy','Khadra — onboarding'],
+  '06 Products':['Lesson 1 — script as spoken','Lesson 2 — script','Lesson 3 — script','Claude Screens','YouTube description template','Classroom outline','Launch checklist'],
+  '04 Marketing':['Weekly routine','Proposal process','Handover checklist','Agent briefs','Queue runbook'],
+  '03 Brand':['Cre8 Visions Brand Voice','Colour and type','Logo usage','Corner Glow recipe','Name cards'],
+  '01 Company':['2026 Service Agreement','W-9','Insurance','Filing calendar'],
+  '02 Finance':['Retainer pricing 2026','Invoice template','Revenue 2026','Tax notes']
+};
+let _seed=20261227;
+const rnd=()=>{_seed=(_seed*1103515245+12345)&0x7fffffff;return _seed/0x7fffffff;};
+
+function drawMap(){
+  _seed=20261227;
+  const W=1200,H=620,svg=$('mapSvg');
+  const nodes=[],links=[];
+  CLUSTERS.forEach((cl,ci)=>{
+    const base=nodes.length;
+    const lobes=[];
+    for(let s=0;s<cl.sub;s++){
+      const a=(s/cl.sub)*Math.PI*2+ci;
+      lobes.push([cl.at[0]*W+Math.cos(a)*(cl.sub>1?78:0), cl.at[1]*H+Math.sin(a)*(cl.sub>1?62:0)]);
+    }
+    for(let i=0;i<cl.n;i++){
+      const lb=lobes[i%cl.sub];
+      nodes.push({
+        x:lb[0]+(rnd()-.5)*110, y:lb[1]+(rnd()-.5)*100,
+        vx:0,vy:0, c:cl.c, cl:ci, lobe:i%cl.sub,
+        r:3.4+rnd()*4.6,
+        name:(NAMES[cl.k]||[])[i%((NAMES[cl.k]||['doc']).length)],
+        path:cl.k
+      });
+    }
+    /* inside a lobe, documents refer to each other; across lobes of the
+       same client folder, almost never -- which is the point of sub. */
+    for(let i=0;i<cl.n;i++) for(let j=i+1;j<cl.n;j++){
+      const a=nodes[base+i],b=nodes[base+j];
+      if(a.lobe===b.lobe && rnd()<0.42) links.push([base+i,base+j,0]);
+    }
+  });
+  /* the thin bridge: one brand file to the product folder */
+  const brand=nodes.findIndex(n=>n.name==='Cre8 Visions Brand Voice');
+  nodes.forEach((n,i)=>{ if(n.path==='06 Products' && rnd()<0.45) links.push([brand,i,1]); });
+  /* a few other cross-folder ties */
+  for(let k=0;k<7;k++){
+    const a=Math.floor(rnd()*nodes.length), b=Math.floor(rnd()*nodes.length);
+    if(nodes[a].cl!==nodes[b].cl) links.push([a,b,1]);
+  }
+  /* the orphans: no edge to anything, drifting off to the left */
+  /* kept below y=250 so they clear the legend box in the top-left corner */
+  for(let i=0;i<9;i++) nodes.push({x:78+rnd()*96,y:258+rnd()*292,vx:0,vy:0,
+    c:'var(--cv-faint)',cl:-1,lobe:-1,r:3,name:'(nothing links to this)',path:'various'});
+
+  /* relax: springs on edges, repulsion everywhere, a gentle pull home */
+  const home=nodes.map(n=>[n.x,n.y]);
+  for(let it=0;it<140;it++){
+    for(let i=0;i<nodes.length;i++) for(let j=i+1;j<nodes.length;j++){
+      const a=nodes[i],b=nodes[j];
+      let dx=b.x-a.x, dy=b.y-a.y, d2=dx*dx+dy*dy||1;
+      /* short-range repulsion only. A long range flattens everything into
+         an even scatter and the lobes stop being visible, which would make
+         the three readings printed under this map untrue of the picture. */
+      if(d2<11000){ const f=430/d2; const d=Math.sqrt(d2);
+        a.vx-=dx/d*f; a.vy-=dy/d*f; b.vx+=dx/d*f; b.vy+=dy/d*f; }
+    }
+    links.forEach(([i,j,cross])=>{
+      const a=nodes[i],b=nodes[j];
+      const dx=b.x-a.x,dy=b.y-a.y,d=Math.sqrt(dx*dx+dy*dy)||1;
+      const want=cross?210:50, f=(d-want)*(cross?0.003:0.034);
+      a.vx+=dx/d*f; a.vy+=dy/d*f; b.vx-=dx/d*f; b.vy-=dy/d*f;
+    });
+    nodes.forEach((n,i)=>{
+      n.vx+=(home[i][0]-n.x)*0.022; n.vy+=(home[i][1]-n.y)*0.022;
+      n.x+=n.vx*0.52; n.y+=n.vy*0.52; n.vx*=0.76; n.vy*=0.76;
+      n.x=Math.max(28,Math.min(W-28,n.x)); n.y=Math.max(28,Math.min(H-28,n.y));
+    });
+  }
+
+  let s='';
+  links.forEach(([i,j,cross])=>{
+    s+=`<line x1="${nodes[i].x.toFixed(1)}" y1="${nodes[i].y.toFixed(1)}" x2="${nodes[j].x.toFixed(1)}" y2="${nodes[j].y.toFixed(1)}" stroke="var(--edge)" stroke-width="${cross?1.4:0.9}" ${cross?'stroke-dasharray="5 4"':''}/>`;
+  });
+  nodes.forEach((n,i)=>{
+    const halo=n.cl<0?'':`<circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${(n.r*2.6).toFixed(1)}" fill="${n.c}" opacity="0.13"/>`;
+    s+=`<g class="nd" data-i="${i}">${halo}<circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${n.r.toFixed(1)}" fill="${n.c}" stroke="var(--cv-card)" stroke-width="1"/></g>`;
+  });
+  /* the brand file is the bridge, so it gets the one label on the map */
+  if(brand>=0) s+=`<text x="${(nodes[brand].x+12).toFixed(1)}" y="${(nodes[brand].y-9).toFixed(1)}" font-size="12" font-weight="600" fill="var(--cv-ink)" font-family="Inter,sans-serif">Brand Voice</text>`;
+  s+=`<text x="80" y="238" font-size="12" font-weight="600" fill="var(--cv-faint)" font-family="Inter,sans-serif">31 with no edges</text>`;
+  svg.innerHTML=s;
+
+  const tip=$('mapTip'), box=$('map');
+  svg.querySelectorAll('.nd').forEach(g=>{
+    const n=nodes[+g.dataset.i];
+    g.onmouseenter=()=>{
+      tip.querySelector('b').textContent=n.name;
+      tip.querySelector('span').textContent=n.path;
+      /* uniform scale plus letterbox offsets -- the old version divided
+         width and height separately, which put the tooltip nowhere near
+         the node on any container that was not exactly 1200x620. */
+      const bb=box.getBoundingClientRect();
+      const sc=Math.min(bb.width/W,bb.height/H);
+      const ox=(bb.width-W*sc)/2, oy=(bb.height-H*sc)/2;
+      tip.style.left=Math.min(bb.width-300,n.x*sc+ox+14)+'px';
+      tip.style.top=(n.y*sc+oy+14)+'px';
+      tip.style.opacity=1;
+    };
+    g.onmouseleave=()=>{tip.style.opacity=0;};
+    g.onclick=()=>{ if(n.cl>=0) pt('doc'); };
+  });
+}
+</script>
+</body>
+</html>

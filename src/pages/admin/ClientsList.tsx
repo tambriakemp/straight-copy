@@ -165,7 +165,7 @@ export default function ClientsList() {
   };
 
   return (
-    <AdminLayout topBar={false}>
+    <AdminLayout>
       <div className="cv-admin cv-page" style={{ flex: 1, minHeight: 0, overflow: "auto" }}>
 
         <div className="cv-searchbar">

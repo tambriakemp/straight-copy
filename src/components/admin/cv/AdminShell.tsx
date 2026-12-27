@@ -3,23 +3,29 @@ import SideNav from "./SideNav";
 import TopBar from "./TopBar";
 import MobileTopBar from "./MobileTopBar";
 import MobileBottomBar from "./MobileBottomBar";
+import { useAdminTheme } from "@/lib/adminTheme";
 
 // The admin shell (CRE-332) — the only admin layout since Phase 7. Pages
 // that haven't migrated to .cv-admin of their own accord still render
 // unchanged inside .crm-shell--embedded — see the comment on that class in
 // index.css.
-/**
- * @param topBar Search / notifications / New. Off on Today, which opens
- *   with its own header and the brief — a second bar above that one puts a
- *   search box between you and the first thing you came to read.
- */
+//
+// There is no `topBar` prop any more. It existed because the bar used to
+// carry a search box, notifications and a New button, and stacking that
+// above Today's brief put a search field between Bree and the first thing
+// she came to read — so thirteen of the fifteen call sites turned it off.
+// The bar is now 58px of transparent chrome carrying search and the
+// avatar, the avatar is the only route to settings, theme and sign-out,
+// and a page that hid the bar would strand all three. So it is always on.
 export default function AdminShell({
-  isMobile, children, topBar = true, dark = false,
-}: { isMobile: boolean; children: ReactNode; topBar?: boolean; dark?: boolean }) {
+  isMobile, children, dark = false,
+}: { isMobile: boolean; children: ReactNode; dark?: boolean }) {
+  const theme = useAdminTheme();
   const inner = `crm-shell crm-shell--embedded${dark ? " crm-shell--dark" : ""}`;
+
   if (isMobile) {
     return (
-      <div className="cv-admin">
+      <div className="cv-admin" data-theme={theme}>
         <div className="cv-shell" style={{ flexDirection: "column" }}>
           <MobileTopBar />
           <div className="cv-content">
@@ -34,11 +40,11 @@ export default function AdminShell({
   }
 
   return (
-    <div className="cv-admin">
+    <div className="cv-admin" data-theme={theme}>
       <div className="cv-shell">
         <SideNav />
         <div className="cv-main">
-          {topBar && <TopBar />}
+          <TopBar />
           <div className="cv-content">
             <div className={inner}>
               <div className="crm-page">{children}</div>

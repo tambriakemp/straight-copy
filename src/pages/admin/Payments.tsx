@@ -271,7 +271,7 @@ export default function Payments() {
   };
 
   return (
-    <AdminLayout topBar={false}>
+    <AdminLayout>
       <div className="cv-admin cv-page" style={{ flex: 1, minHeight: 0, overflow: "auto" }}>
 
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: 12 }}>
