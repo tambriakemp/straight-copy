@@ -36,6 +36,10 @@ import PipelineBriefCard from "@/components/admin/cv/PipelineBriefCard";
 import { LinkifiedText } from "@/components/admin/cv/IssueLinks";
 import { supabase } from "@/integrations/supabase/client";
 import { formatMoney, loadAdminOperations, type AdminOperations } from "@/lib/adminOperations";
+import { collectedByMonth, isChase, isPaid, isVoid, type MoneyInvoice } from "@/lib/moneyRollup";
+import {
+  deltaOf, openTaskCount, openTaskSeries, proposalsOut, type TaskLike,
+} from "@/lib/dashboardKpis";
 import { useNeedsYouNow } from "@/lib/needsYouNow";
 import { useBriefs, type Brief, type BriefItem, type BriefSection } from "@/lib/briefs";
 import { useBriefItemCompletions } from "@/lib/briefItemCompletions";
@@ -186,6 +190,10 @@ export default function Today() {
   const navigate = useNavigate();
   const [ops, setOps] = useState<AdminOperations | null>(null);
   const [agentsEnabled, setAgentsEnabled] = useState<number | null>(null);
+  // Status and the two timestamps, nothing else. Today prints one number
+  // and one trend line from these; selecting the whole row for every task
+  // in the agency to do that would be the page's biggest query by far.
+  const [tasks, setTasks] = useState<TaskLike[] | null>(null);
   const [filter, setFilter] = useState<"all" | NeedsYouFilterTag>("all");
   const [briefTab, setBriefTab] = useState<"morning" | "past">("morning");
   const [hiddenDecideIds, setHiddenDecideIds] = useState<Set<string>>(new Set());
@@ -197,16 +205,25 @@ export default function Today() {
   const loadOps = () => {
     loadAdminOperations().then(setOps).catch((error) => toast.error(error.message || "Failed to load client status"));
   };
+  const loadTasks = () => {
+    supabase.from("project_tasks").select("status, created_at, completed_at")
+      .then(({ data, error }) => {
+        // Reported, not thrown: losing the task query should cost this
+        // page one card, not the brief it opens with.
+        if (error) { toast.error(error.message); return; }
+        setTasks((data ?? []) as TaskLike[]);
+      });
+  };
   const loadAgentStatus = () => {
     supabase.from("agents").select("enabled").then(({ data, error }) => {
       if (error) { toast.error(error.message); return; }
       setAgentsEnabled((data ?? []).filter((a) => a.enabled).length);
     });
   };
-  useEffect(() => { loadOps(); loadAgentStatus(); }, []);
+  useEffect(() => { loadOps(); loadAgentStatus(); loadTasks(); }, []);
 
   const syncNow = () => {
-    loadOps(); loadAgentStatus(); reloadNeedsYouNow(); reloadBriefs(); reloadCompletions();
+    loadOps(); loadAgentStatus(); loadTasks(); reloadNeedsYouNow(); reloadBriefs(); reloadCompletions();
     toast.success("Syncing…");
   };
 
@@ -262,6 +279,26 @@ export default function Today() {
     () => decideRows.filter((r) => !isSnoozed(r.id) && !hiddenDecideIds.has(r.id) && !isDone(r.id)),
     [decideRows, isSnoozed, hiddenDecideIds, isDone],
   );
+  // ---- the four figures at the top -------------------------------
+  const money = useMemo(() => {
+    const invoices = (ops?.invoices ?? []) as MoneyInvoice[];
+    const months = collectedByMonth(invoices, 6);
+    const outstanding = invoices.filter((i) => isChase(i))
+      .reduce((t, i) => t + i.amount_cents, 0);
+    const toBill = invoices.filter((i) => !isVoid(i) && !isPaid(i) && !isChase(i))
+      .reduce((t, i) => t + i.amount_cents, 0);
+    return { months, outstanding, toBill, thisMonth: months[months.length - 1]?.cents ?? 0 };
+  }, [ops]);
+
+  const work = useMemo(() => {
+    const rows = tasks ?? [];
+    const series = openTaskSeries(rows, 8);
+    const blocked = rows.filter((t) => t.status === "blocked").length;
+    return { open: openTaskCount(rows), series, blocked };
+  }, [tasks]);
+
+  const outProposals = useMemo(() => proposalsOut(ops?.proposals ?? []), [ops]);
+
   const openDecide = useMemo(() => visibleDecideRows.filter((r) => !isDone(r.id)), [visibleDecideRows, isDone]);
   const openRows = useMemo(() => doRows.filter((row) => !isDone(row.id)), [doRows, isDone]);
   const totalOpenNeedsYou = openRows.length;
@@ -474,23 +511,47 @@ export default function Today() {
           </section>
         )}
 
+        {/* Four figures, in the order Bree decided: money first and filled,
+            then what is waiting on her, then the work itself, then what is
+            out with clients. "Decisions waiting" and "Prospects to review"
+            used to sit here and are not stranded — the Decide card below
+            IS the decisions, and Prospects is a nav entry. */}
         <div className="cv-kpi-row">
           <KpiCard
-            label="Decisions waiting"
-            value={activeBrief ? openDecide.length : "—"}
-            hint={soonestDeadline ? `1 due ${soonestDeadline}` : undefined}
+            dark
+            label="Collected this month"
+            value={ops ? formatMoney(money.thisMonth) : "—"}
+            hint={ops
+              ? `${formatMoney(money.outstanding)} owed · ${formatMoney(money.toBill)} still to bill`
+              : undefined}
+            series={money.months.map((m) => m.cents)}
+            delta={deltaOf(money.months.map((m) => m.cents))}
+            onClick={() => navigate("/admin/money")}
           />
           <KpiCard
-            label="To do"
+            label="Needs you"
             value={needsYouNow ? totalOpenNeedsYou : "—"}
             hint={needsYouNow ? needsYouHint : undefined}
             onClick={() => setFilter("all")}
           />
           <KpiCard
-            label="Prospects to review"
-            value={needsYouNow ? prospectsToReview : "—"}
-            hint="Sends via the Prospects queue"
-            onClick={() => navigate("/admin/prospects")}
+            label="Work in flight"
+            value={tasks ? work.open : "—"}
+            hint={tasks
+              ? (work.blocked > 0 ? `${work.blocked} blocked` : "Nothing blocked")
+              : undefined}
+            series={work.series}
+            // Fewer open tasks is the good direction, so the arrow has to
+            // be coloured the other way round from the money card.
+            delta={deltaOf(work.series)}
+            invertDelta
+            onClick={() => navigate("/admin/projects")}
+          />
+          <KpiCard
+            label="Proposals out"
+            value={ops ? outProposals.count : "—"}
+            hint={ops ? `${formatMoney(outProposals.cents)} with clients` : undefined}
+            onClick={() => navigate("/admin/proposals")}
           />
         </div>
 
