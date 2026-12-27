@@ -394,6 +394,12 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
           <div class="mt__m">Zoom · Menovia / Web development · started 7:30 PM</div>
         </div>
         <div class="mt__rec">
+          <!-- Being in the workspace is not being in the call, so Join lives
+               here as well, pointing at the same join_url. -->
+          <a class="btn btn--join btn--sm" id="joinBtn" href="https://zoom.us/j/0000000000" target="_blank" rel="noreferrer">
+            <svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>Join
+            <svg viewBox="0 0 24 24" style="width:11px;height:11px;margin-left:-2px;opacity:.55"><path d="M7 17L17 7M9 7h8v8"/></svg>
+          </a>
           <!-- Recording lives here and nowhere else: it is opt-in per meeting,
                so the control belongs where you are actually in the call. -->
           <div id="recIdle" class="hide"><button class="btn btn--rec" onclick="rec(true)">
@@ -545,13 +551,22 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
 
     <!-- ---- DAY ---- -->
     <div id="calDay" style="display:flex;flex-direction:column;gap:13px;flex:1;min-height:0">
-      <div class="upnext" id="upnext" onclick="go('meeting')" style="cursor:pointer">
+      <!-- Two different destinations, deliberately. The CARD opens this
+           meeting's workspace inside the app. JOIN leaves for the call
+           itself, on the join_url the calendar event carries, which is why
+           it stops the click from reaching the card underneath. -->
+      <div class="upnext" id="upnext" onclick="go('meeting')" style="cursor:pointer" title="Open this meeting">
         <div class="upnext__l"><i class="live__dot" style="width:6px;height:6px"></i>Up next · Now</div>
         <div class="upnext__t">Menovia — December check-in</div>
         <div class="upnext__m">7:30 – 8:30 PM · Dr. Khadra Kahin</div>
         <div class="upnext__b">
-          <span class="btn btn--sm btn--w"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>Join</span>
-          <span class="btn btn--sm btn--o"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Prep me</span>
+          <a class="btn btn--sm btn--w" href="https://zoom.us/j/0000000000" target="_blank" rel="noreferrer"
+             onclick="event.stopPropagation()" title="Opens Zoom">
+            <svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>Join
+            <svg viewBox="0 0 24 24" style="width:11px;height:11px;margin-left:-2px;opacity:.55"><path d="M7 17L17 7M9 7h8v8"/></svg>
+          </a>
+          <button class="btn btn--sm btn--o" onclick="event.stopPropagation()">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Prep me</button>
         </div>
       </div>
       <!-- the whole day, every hour, scrolled to now -->
@@ -632,6 +647,7 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
 
 <div class="note">
   <p><b>This pass.</b> The Happening-now card is gone from the list — the rail already says what is on, and saying it twice made the page look busier than the day actually is. Recording moved into the meeting, which is also where it belongs: it is opt-in per call, so the control should be where you are in the call, not on a page you are scrolling past. The day runs midnight to midnight and opens near the current hour, because a day view that starts at 12 AM makes you scroll past eight empty hours to find out what is next.</p>
+  <p style="margin-top:10px"><b>Join and the card are two different destinations.</b> <b>Join</b> leaves the app for the call itself, on the <code>join_url</code> the calendar event already carries (Zoom, Meet or Teams — whichever made the event), and it stops the click from reaching the card underneath. <b>The card</b> opens this meeting's workspace here: transcript, notes, action items, summary. Being in the workspace is not being in the call, so Join appears in both places and disappears once the meeting has ended.</p>
   <p style="margin-top:10px"><b>Week and Month</b> follow the reference: a week as a day-by-day list with "Free" where nothing is booked and all-day items as chips, and a month as a grid with a dot under any day that has something, then that day's meetings underneath.</p>
   <p style="margin-top:10px"><b>The summary is a tab, not a page.</b> Ending a call does not move you somewhere else — it gives you another side of the same meeting, so Transcript, Notes, Action items and Summary all sit under one header. While the call is still running the Summary tab says so rather than showing a half-written one.</p>
   <p style="margin-top:10px"><b>The summary's shape</b> is modelled on Plaud, which Bree named. The part worth copying is the headings: Plaud writes a heading that <b>states the finding</b> — "Booking integration — the block was never on your side" — over a framing paragraph and bold-label bullets. A heading reading "Booking integration" alone is a filing label and carries nothing.</p>
@@ -691,6 +707,7 @@ function ended(e){
                                : 'Dr. Khadra Kahin, Bree Kemp';
   $('tabLive').textContent = e ? 'Transcript' : 'Live';
   $('endBtn').classList.toggle('hide',e);
+  $('joinBtn').classList.toggle('hide',e);
   $('sumEmpty').classList.toggle('hide',e);
   $('sumBody').classList.toggle('hide',!e);
 }
