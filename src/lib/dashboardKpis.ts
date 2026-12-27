@@ -161,3 +161,104 @@ export function sparkPoints(series: number[], width = 72, height = 22): string {
     })
     .join(" ");
 }
+
+// ------------------------------------------------------------ throughput
+
+export interface ThroughputWeek {
+  /** "8 Dec" — the Monday the week starts on. */
+  label: string;
+  opened: number;
+  completed: number;
+}
+
+function startOfWeek(d: Date): Date {
+  const out = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  // Monday-based. getDay() is 0 for Sunday, which would otherwise start
+  // the week on the day most people think of as ending it.
+  const shift = (out.getDay() + 6) % 7;
+  out.setDate(out.getDate() - shift);
+  return out;
+}
+
+/**
+ * Tasks opened and completed per week, oldest first.
+ *
+ * Empty weeks are kept. A chart that drops them is not a smaller chart,
+ * it is a different and flattering one — three busy weeks scattered over
+ * two months become "three weeks of steady output". Same rule as
+ * collectedByMonth in moneyRollup, for the same reason.
+ */
+export function throughputByWeek(tasks: TaskLike[], weeks = 8, now = new Date()): ThroughputWeek[] {
+  const thisWeek = startOfWeek(now);
+  const buckets: ThroughputWeek[] = [];
+  const index = new Map<number, number>();
+  for (let back = weeks - 1; back >= 0; back--) {
+    const d = new Date(thisWeek);
+    d.setDate(d.getDate() - back * 7);
+    index.set(d.getTime(), buckets.length);
+    buckets.push({
+      label: d.toLocaleDateString(undefined, { day: "numeric", month: "short" }),
+      opened: 0,
+      completed: 0,
+    });
+  }
+  const slotFor = (iso: string | null): number | undefined => {
+    const t = time(iso);
+    if (t === null) return undefined;
+    return index.get(startOfWeek(new Date(t)).getTime());
+  };
+  for (const task of tasks) {
+    const opened = slotFor(task.created_at);
+    if (opened !== undefined) buckets[opened].opened++;
+    // Only a real completed_at counts. A task marked complete with no
+    // timestamp cannot be placed in a week, and dropping it into the
+    // current one would invent output that did not happen now.
+    if (task.status === "complete") {
+      const done = slotFor(task.completed_at);
+      if (done !== undefined) buckets[done].completed++;
+    }
+  }
+  return buckets;
+}
+
+// -------------------------------------------------------------- activity
+
+export interface ActivityLike {
+  id: string;
+  kind: string;
+  title: string;
+  description: string | null;
+  actor: string | null;
+  occurred_at: string;
+}
+
+/**
+ * "just now" / "14m" / "3h" / "2d" / "8 Dec".
+ *
+ * Short because these sit in a narrow rail beside the thing they date.
+ * Anything older than a week gets a real date: "11d ago" is a number you
+ * have to do arithmetic on to place.
+ */
+export function shortAgo(iso: string, now = new Date()): string {
+  const t = time(iso);
+  if (t === null) return "";
+  const mins = Math.floor((now.getTime() - t) / 60000);
+  if (mins < 0) return "just now";
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d`;
+  return new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+/** Newest first, capped. Events with no title are dropped — a feed row
+ *  with nothing in it is worse than a shorter feed. */
+export function recentActivity(events: ActivityLike[], limit = 8): ActivityLike[] {
+  return events
+    .filter((e) => (e.title ?? "").trim().length > 0)
+    .slice()
+    .sort((a, b) => (time(b.occurred_at) ?? 0) - (time(a.occurred_at) ?? 0))
+    .slice(0, limit);
+}

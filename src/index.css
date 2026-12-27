@@ -630,6 +630,28 @@ button.cv-kpi:hover .cv-kpi__value { color: var(--cv-accent); }
 .cv-kpi__delta--bad  { color: var(--cv-tone-red-fg); }
 .cv-spark { display: block; flex: none; overflow: visible; }
 
+/* ---------- Activity feed ---------- */
+.cv-feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.cv-feed__row {
+  display: flex; align-items: flex-start; gap: 11px;
+  padding: 11px 0; border-top: 1px solid var(--cv-border);
+}
+.cv-feed__row:first-child { border-top: 0; padding-top: 2px; }
+.cv-feed__dot {
+  width: 7px; height: 7px; border-radius: 999px; flex: none; margin-top: 7px;
+  background: var(--cv-accent);
+}
+.cv-feed__body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.cv-feed__title { font-size: 14px; color: var(--cv-ink); line-height: 1.45; overflow-wrap: anywhere; }
+.cv-feed__desc { font-size: 12.5px; color: var(--cv-muted); line-height: 1.5; overflow-wrap: anywhere; }
+.cv-feed__actor { font-size: 11.5px; color: var(--cv-faint); }
+/* Fixed width and tabular, so eight rows of "14m" and "2d" line up into
+   a column rather than ragging against the text beside them. */
+.cv-feed__when {
+  flex: none; font-size: 11.5px; color: var(--cv-faint); margin-top: 2px;
+  font-variant-numeric: tabular-nums; text-align: right; min-width: 38px;
+}
+
 /* The hero card. One per row, first position, as in the reference. */
 .cv-kpi--dark { background: var(--cv-hero-bg); border-color: transparent; }
 .cv-kpi--dark .cv-kpi__label,
