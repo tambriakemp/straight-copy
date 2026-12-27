@@ -48,6 +48,7 @@ const Brief = lazy(() => import("./pages/admin/Brief.tsx"));
 const Meetings = lazy(() => import("./pages/admin/Meetings.tsx"));
 const Knowledge = lazy(() => import("./pages/admin/Knowledge.tsx"));
 const Studio = lazy(() => import("./pages/admin/Studio.tsx"));
+const CalendarCallback = lazy(() => import("./pages/admin/CalendarCallback.tsx"));
 const ClientsList = lazy(() => import("./pages/admin/ClientsList.tsx"));
 const Today = lazy(() => import("./pages/admin/Today.tsx"));
 const Portfolio = lazy(() => import("./pages/admin/Portfolio.tsx"));
@@ -212,6 +213,9 @@ const App = () => (
                 rather than as a second door to the same panel. */}
             <Route path="/admin/queue" element={<Navigate to="/admin/agents/developer?view=queue" replace />} />
             <Route path="/admin/settings" element={<RequireAdmin><Settings /></RequireAdmin>} />
+            {/* Where Zoho and Microsoft send the browser back to. Must
+                match the redirect URI registered at each console. */}
+            <Route path="/admin/settings/calendar-callback" element={<RequireAdmin><CalendarCallback /></RequireAdmin>} />
             {/* Both of these are in bookmarks and in every note that
                 mentions a key, so they land on the right tab rather
                 than 404. */}

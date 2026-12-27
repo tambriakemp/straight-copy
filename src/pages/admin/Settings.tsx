@@ -12,20 +12,22 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import { UserCircle, Plug, KeyRound, Copy, Trash2, Moon, Sun } from "lucide-react";
+import { UserCircle, Plug, KeyRound, Copy, Trash2, Moon, Sun, Link2 } from "lucide-react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import PageHeader from "@/components/admin/cv/PageHeader";
 import SecretRow from "@/components/admin/cv/SecretRow";
+import CalendarConnections from "@/components/admin/cv/CalendarConnections";
 import EmptyState from "@/components/admin/cv/EmptyState";
 import { supabase } from "@/integrations/supabase/client";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { setAdminTheme, useAdminTheme } from "@/lib/adminTheme";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
-type Tab = "profile" | "api" | "keys";
+type Tab = "profile" | "connections" | "api" | "keys";
 
 const TABS: Array<{ key: Tab; label: string; icon: typeof UserCircle }> = [
   { key: "profile", label: "Profile", icon: UserCircle },
+  { key: "connections", label: "Connections", icon: Link2 },
   { key: "api", label: "API & MCP", icon: Plug },
   { key: "keys", label: "Keys", icon: KeyRound },
 ];
@@ -54,7 +56,7 @@ const copy = async (text: string, what = "Copied") => {
 export default function Settings() {
   const [params, setParams] = useSearchParams();
   const raw = params.get("tab");
-  const tab: Tab = raw === "api" || raw === "keys" ? raw : "profile";
+  const tab: Tab = raw === "api" || raw === "keys" || raw === "connections" ? raw : "profile";
   const setTab = (t: Tab) => {
     const next = new URLSearchParams(params);
     if (t === "profile") next.delete("tab"); else next.set("tab", t);
@@ -90,6 +92,7 @@ export default function Settings() {
 
           <div className="cv-settings__body">
             {tab === "profile" && <ProfileTab />}
+            {tab === "connections" && <CalendarConnections />}
             {tab === "api" && <ApiTab />}
             {tab === "keys" && <KeysTab />}
           </div>
