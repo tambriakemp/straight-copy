@@ -232,17 +232,81 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
 @keyframes slidein{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
 
 /* ===== summary (Plaud-shaped) ===== */
-.sum{padding:4px 22px 22px;max-width:760px}
+.sum{padding:4px 22px 24px}
 .sum__hl{background:var(--cv-accent-tint);border-left:3px solid var(--cv-accent);border-radius:0 10px 10px 0;padding:14px 16px;margin:16px 0 22px}
 .sum__hl p{font-size:13.5px;color:var(--cv-ink);line-height:1.6}
 .sum__hl b{font-weight:600}
 .sum h2{font-size:15px;font-weight:600;color:var(--cv-ink);letter-spacing:-.01em;margin:24px 0 7px}
 .sum h2:first-of-type{margin-top:4px}
-.sum>p{font-size:13px;color:var(--cv-body);line-height:1.62}
+/* Running prose gets a measure; everything structured keeps the full
+   width. A 1000px line of body text loses the eye on the way back to the
+   left margin, which is the one thing stretching everything would cost.
+   92ch is generous -- it uses the space without reading as a column. */
+.sum>p{font-size:13px;color:var(--cv-body);line-height:1.62;max-width:92ch}
+.sum li{max-width:92ch}
+.sum__hl p{max-width:92ch}
 .sum ul{list-style:none;margin:10px 0 0}
 .sum li{display:flex;gap:9px;font-size:12.5px;color:var(--cv-body);line-height:1.6;padding:5px 0}
 .sum li i{width:5px;height:5px;border-radius:50%;background:var(--cv-border-strong);margin-top:8px;flex:none}
 .sum li b{color:var(--cv-ink);font-weight:600}
+
+/* ---------- the key-points card ---------- */
+/* Tints, one per topic. They are not decoration: a reader scanning this a
+   week later finds the block by its colour before they read a word. */
+:root[data-theme="dark"]{
+  --t-slate:#161C27;   --t-slate-bd:#28313F;
+  --t-violet:#1E1830;  --t-violet-bd:#352A4F;
+  --t-red:#241415;     --t-red-bd:#432323;
+  --t-amber:#241C10;   --t-amber-bd:#413118;
+  --t-teal:#0F2022;    --t-teal-bd:#1C3A3C;
+  --t-mint:#101F1A;    --t-mint-bd:#1C3730;
+  --t-inner:rgba(255,255,255,.035); --t-inner-bd:rgba(255,255,255,.08);
+}
+:root[data-theme="light"]{
+  --t-slate:#F5F7FB;   --t-slate-bd:#E3E8F1;
+  --t-violet:#F7F3FF;  --t-violet-bd:#E8DCFB;
+  --t-red:#FEF2F1;     --t-red-bd:#F8DAD6;
+  --t-amber:#FEF9EC;   --t-amber-bd:#F5E7C4;
+  --t-teal:#EFF8F8;    --t-teal-bd:#D5EAEA;
+  --t-mint:#EFF8F3;    --t-mint-bd:#D3EADE;
+  --t-inner:#FFFFFF;   --t-inner-bd:rgba(14,17,22,.07);
+}
+.kp{border:1px solid var(--cv-border);border-radius:16px;padding:20px;background:var(--cv-sunken);margin-bottom:22px}
+.kp__pill{display:inline-block;font-size:11px;font-weight:600;background:var(--cv-violet-bg);color:var(--cv-violet-fg);padding:3px 11px;border-radius:99px}
+.kp__h{font-size:21px;font-weight:600;color:var(--cv-ink);letter-spacing:-.02em;margin:11px 0 5px}
+.kp__s{font-size:12.5px;color:var(--cv-muted);line-height:1.55;margin-bottom:16px}
+.bento{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
+.b{border-radius:13px;padding:14px 15px;min-width:0;display:flex;flex-direction:column}
+.b--slate{background:var(--t-slate);border:1px solid var(--t-slate-bd)}
+.b--violet{background:var(--t-violet);border:1px solid var(--t-violet-bd)}
+.b--red{background:var(--t-red);border:1px solid var(--t-red-bd)}
+.b--amber{background:var(--t-amber);border:1px solid var(--t-amber-bd)}
+.b--teal{background:var(--t-teal);border:1px solid var(--t-teal-bd)}
+.b--mint{background:var(--t-mint);border:1px solid var(--t-mint-bd)}
+.b__h{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.b__t{font-size:14px;font-weight:600;color:var(--cv-ink);letter-spacing:-.01em}
+.b__ico{width:15px;height:15px;flex:none;stroke:var(--cv-muted);fill:none;stroke-width:1.8}
+.b__tag{margin-left:auto;font-size:10.5px;font-weight:600;background:var(--t-inner);border:1px solid var(--t-inner-bd);color:var(--cv-muted);padding:2px 8px;border-radius:99px;white-space:nowrap}
+.b__d{font-size:12px;color:var(--cv-body);line-height:1.55}
+.b__grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:11px}
+.b__in{background:var(--t-inner);border:1px solid var(--t-inner-bd);border-radius:10px;padding:11px 12px}
+.b__inT{font-size:12px;font-weight:600;color:var(--cv-ink);display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.b__inD{font-size:11.5px;color:var(--cv-muted);line-height:1.5}
+.b__foot{display:flex;align-items:center;gap:7px;margin-top:auto;padding-top:12px;flex-wrap:wrap}
+.b__chip{font-size:10.5px;font-weight:500;background:var(--t-inner);border:1px solid var(--t-inner-bd);color:var(--cv-muted);padding:3px 9px;border-radius:7px}
+.b__by{margin-left:auto;font-size:11px;color:var(--cv-faint)}
+.b__by b{color:var(--cv-body);font-weight:600}
+.b__num{display:flex;gap:10px;padding:7px 0}
+.b__num i{width:19px;height:19px;border-radius:50%;background:var(--t-inner);border:1px solid var(--t-inner-bd);display:grid;place-items:center;font-size:10.5px;font-weight:700;color:var(--cv-muted);flex:none;font-style:normal;margin-top:1px}
+.b__numT{font-size:12.5px;font-weight:600;color:var(--cv-ink);line-height:1.35}
+.b__numD{font-size:11.5px;color:var(--cv-muted);line-height:1.45;margin-top:2px}
+.b__stat{background:var(--t-inner);border:1px solid var(--t-inner-bd);border-radius:11px;padding:14px 12px;text-align:center}
+.b__statN{font-size:30px;font-weight:700;color:var(--cv-ink);letter-spacing:-.03em;line-height:1}
+.b__statL{font-size:11px;color:var(--cv-muted);margin-top:6px}
+.b__statX{font-size:11.5px;color:var(--cv-body);margin-top:9px;padding-top:9px;border-top:1px solid var(--t-inner-bd)}
+.b__chk{display:flex;gap:9px;font-size:12px;color:var(--cv-body);line-height:1.5;padding:5px 0}
+.b__chk svg{width:13px;height:13px;flex:none;margin-top:3px;stroke:var(--cv-green-fg);fill:none;stroke-width:2.4}
+@media(max-width:1100px){.bento>.b{grid-column:span 12!important}}
 .sum__box{border:1px solid var(--cv-border-strong);border-radius:11px;padding:14px 16px;margin-top:10px;background:var(--cv-sunken)}
 .sum__box p{font-size:12.5px;color:var(--cv-body);line-height:1.6}
 .sum__box b{color:var(--cv-ink);font-weight:600}
@@ -553,6 +617,111 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
         </div>
 
         <div class="sum">
+        <!-- The key-points card. Every section is shaped by what the call
+             actually contained rather than poured into a fixed template:
+             a number gets a stat, a sequence gets a numbered list, a
+             decision gets a check. A different meeting produces a
+             different set of cards. -->
+        <div class="kp">
+          <span class="kp__pill">Client check-in</span>
+          <h2 class="kp__h" style="margin-top:11px">Booking Delivery &amp; Scope Expansion</h2>
+          <p class="kp__s">A stalled integration traced to a routing problem, a missed date reset, and a second request for work that has never been quoted.</p>
+
+          <div class="bento">
+
+            <div class="b b--slate" style="grid-column:span 7">
+              <div class="b__h">
+                <svg class="b__ico" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+                <span class="b__t">Booking Integration</span><span class="b__tag">API Key</span>
+              </div>
+              <p class="b__d">Stalled since 15 December on a credential that was requested from the wrong person and never passed on.</p>
+              <div class="b__grid">
+                <div class="b__in">
+                  <div class="b__inT">Where it stuck</div>
+                  <div class="b__inD">Request went to the office manager on the 15th. Dr. Kahin was never told it was blocking anything.</div>
+                </div>
+                <div class="b__in">
+                  <div class="b__inT">What is left</div>
+                  <div class="b__inD">Roughly two days of work once the key lands. She committed to sending it the same day.</div>
+                </div>
+              </div>
+              <div class="b__foot">
+                <span class="b__chip">2 tasks blocked</span><span class="b__chip">Cleared in call</span>
+                <span class="b__by">Owner: <b>Bree Kemp</b></span>
+              </div>
+            </div>
+
+            <div class="b b--violet" style="grid-column:span 5">
+              <div class="b__h">
+                <svg class="b__ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M17 11a3 3 0 1 0 0-6"/></svg>
+                <span class="b__t">Second Practitioner</span>
+              </div>
+              <p class="b__d" style="margin-bottom:4px">Raised in two consecutive calls. Still unquoted.</p>
+              <div class="b__num"><i>1</i><div><div class="b__numT">Dr. Osman on the booking page</div><div class="b__numD">Her own hours and her own intake form.</div></div></div>
+              <div class="b__num"><i>2</i><div><div class="b__numT">New scope, not a variation</div><div class="b__numD">Does not sit inside the current build.</div></div></div>
+              <div class="b__num"><i>3</i><div><div class="b__numT">She asked for January</div><div class="b__numD">A buying signal, not an idle question.</div></div></div>
+              <div class="b__foot"><span class="b__chip">No proposal sent</span></div>
+            </div>
+
+            <div class="b b--red" style="grid-column:span 4">
+              <div class="b__h">
+                <svg class="b__ico" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+                <span class="b__t">The Block</span>
+              </div>
+              <div class="b__stat" style="margin-top:4px">
+                <div class="b__statN">9 days</div>
+                <div class="b__statL">Longest hold this quarter</div>
+                <div class="b__statX">Both tasks waiting on one credential</div>
+              </div>
+              <div class="b__foot"><span class="b__chip">Resolved</span><span class="b__chip">Route direct next time</span></div>
+            </div>
+
+            <div class="b b--amber" style="grid-column:span 8">
+              <div class="b__h">
+                <svg class="b__ico" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+                <span class="b__t">Dates &amp; Money</span><span class="b__tag">Commitments</span>
+              </div>
+              <div class="b__grid">
+                <div class="b__stat"><div class="b__statN">6 Jan</div><div class="b__statL">New delivery date</div></div>
+                <div class="b__stat"><div class="b__statN">$2,400</div><div class="b__statL">Outstanding, sent 3 Dec</div></div>
+              </div>
+              <div class="b__in" style="margin-top:10px">
+                <div class="b__inT">⚑ The date you gave</div>
+                <div class="b__inD">"Before the holidays", promised 28 November, has been missed. Raising it first rather than waiting for her to is what kept it from becoming a complaint — put the new date in writing.</div>
+              </div>
+            </div>
+
+            <div class="b b--teal" style="grid-column:span 5">
+              <div class="b__h">
+                <svg class="b__ico" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 8a5 5 0 0 1 0 8"/></svg>
+                <span class="b__t">How It Went</span>
+              </div>
+              <p class="b__d" style="margin-bottom:5px">Tone across the call.</p>
+              <div class="b__chk"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span>She took the delay well once she understood the cause.</span></div>
+              <div class="b__chk"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span>Apologised for the key herself — no defensiveness.</span></div>
+              <div class="b__chk"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span>Still buying: brought up more work unprompted.</span></div>
+            </div>
+
+            <div class="b b--mint" style="grid-column:span 7">
+              <div class="b__h">
+                <svg class="b__ico" viewBox="0 0 24 24"><path d="M4 4h16v12H7l-3 3z"/></svg>
+                <span class="b__t">Open Threads</span>
+              </div>
+              <div class="b__grid">
+                <div class="b__in">
+                  <div class="b__inT">Unanswered comments</div>
+                  <div class="b__inD">Two on the homepage preview, left three hours before the call and not mentioned by either of you.</div>
+                </div>
+                <div class="b__in">
+                  <div class="b__inT">Office-manager routing</div>
+                  <div class="b__inD">Second request this quarter to stall there. Worth agreeing a direct line.</div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
           <div class="sum__hl">
             <p><b>A check-in that turned into an unblock.</b> A nine-day hold on the booking integration traced back to a request that never reached the client, and was cleared in the call. A second practitioner was raised again and is new scope that has still not been quoted.</p>
           </div>
@@ -755,6 +924,7 @@ function go(v,opts){
   $('viewMeeting').classList.toggle('hide',v!=='meeting');
   $('railCal').classList.toggle('hide',v==='meeting');
   $('railCtx').classList.toggle('hide',v!=='meeting');
+  if(v!=='meeting') document.querySelector('.main').style.gridColumn='2';
   if(v==='meeting'){ ended(!!opts.ended); tab(opts.tab||'live'); }
   ['s1','s2','s3','s4'].forEach(i=>$(i)&&$(i).classList.remove('on'));
   if(v==='meeting') $(opts.ended?'s4':'s3').classList.add('on');
@@ -766,6 +936,12 @@ function go(v,opts){
    own: ending a call does not move you somewhere else, it just gives you
    another side of the same meeting. */
 function tab(t){
+  // The summary takes the whole width. The rail beside it is "ask mid-call"
+  // context for a call that has ended, so it is both empty and wrong there
+  // -- and a bento grid in a 580px column is a single stack of cards.
+  const wide = t==='summary';
+  $('railCtx').classList.toggle('hide', wide);
+  document.querySelector('.main').style.gridColumn = wide ? '2 / 4' : '2';
   ['live','summary'].forEach(k=>{
     $('pane'+k[0].toUpperCase()+k.slice(1)).classList.toggle('hide',k!==t);
     $('tab' +k[0].toUpperCase()+k.slice(1)).classList.toggle('on',k===t);
