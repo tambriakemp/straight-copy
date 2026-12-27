@@ -192,14 +192,20 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
 .wave i:nth-child(5){height:45%;animation-delay:.48s}.wave i:nth-child(6){height:70%;animation-delay:.6s}
 @keyframes w{0%,100%{transform:scaleY(.5)}50%{transform:scaleY(1)}}
 .tabs{display:flex;gap:3px;border-bottom:1px solid var(--cv-border);margin-bottom:14px}
-.tabs button{border:0;background:transparent;font:inherit;font-size:13px;font-weight:600;color:var(--cv-muted);padding:9px 13px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button{border:0;background:transparent;display:inline-flex;align-items:center;font:inherit;font-size:13px;font-weight:600;color:var(--cv-muted);padding:9px 13px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
 .tabs button.on{color:var(--cv-accent);border-bottom-color:var(--cv-accent)}
 .tabs .cnt{font-size:10.5px;background:var(--cv-gray-bg);color:var(--cv-gray-fg);padding:1px 6px;border-radius:99px;margin-left:5px;font-weight:700}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
 .pane__h{display:flex;align-items:center;gap:8px;padding:13px 15px 0}
 .pane__t{font-size:12.5px;font-weight:600;color:var(--cv-ink)}
 .pane__hint{font-size:11px;color:var(--cv-faint);margin-left:auto}
-.tr{padding:11px 15px 15px;max-height:490px;overflow:auto;scroll-behavior:smooth}
+/* Fixed heights with their own scroll, so the three live panes are all
+   on screen at once and none of them truncates what it holds. */
+.tr{padding:11px 15px 15px;height:536px;overflow:auto;scroll-behavior:smooth}
+.notes{overflow:auto;height:214px}
+.ailist{overflow:auto;height:218px}
+.split .card ::-webkit-scrollbar{width:0;height:0;display:none}
+.split .card *{scrollbar-width:none;-ms-overflow-style:none}
 .tr__l{display:flex;gap:10px;padding:7px 0}
 .tr__who{width:52px;flex:none;font-size:11px;font-weight:600;color:var(--cv-faint);padding-top:1px;text-align:right}
 .tr__x{font-size:12.5px;color:var(--cv-body);line-height:1.55}
@@ -208,7 +214,7 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
 .tr__l--hl{background:var(--cv-amber-bg);margin:0 -8px;padding:7px 8px;border-radius:7px}
 .tr__t{font-size:10px;color:var(--cv-faint);margin-left:auto;flex:none;font-variant-numeric:tabular-nums;padding-top:3px}
 .tr__live{display:flex;gap:10px;padding:7px 0;opacity:.6}
-.notes{padding:13px 15px 15px;min-height:180px}
+.notes{padding:13px 15px 15px}
 .notes__p{font-size:12.5px;color:var(--cv-body);line-height:1.6}
 .notes__p b{color:var(--cv-ink)}
 .caret{display:inline-block;width:1.5px;height:14px;background:var(--cv-accent);vertical-align:-2px;animation:blink 1s step-end infinite}
@@ -237,6 +243,15 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
 .sum li{display:flex;gap:9px;font-size:12.5px;color:var(--cv-body);line-height:1.6;padding:5px 0}
 .sum li i{width:5px;height:5px;border-radius:50%;background:var(--cv-border-strong);margin-top:8px;flex:none}
 .sum li b{color:var(--cv-ink);font-weight:600}
+.sum__box{border:1px solid var(--cv-border-strong);border-radius:11px;padding:14px 16px;margin-top:10px;background:var(--cv-sunken)}
+.sum__box p{font-size:12.5px;color:var(--cv-body);line-height:1.6}
+.sum__box b{color:var(--cv-ink);font-weight:600}
+.sum__ai{border:1px solid var(--cv-border-strong);border-radius:11px;margin-top:10px;overflow:hidden}
+.sai{display:flex;gap:11px;align-items:flex-start;padding:12px 15px;border-top:1px solid var(--cv-border)}
+.sai:first-child{border-top:0}
+.sai>div:nth-child(2){flex:1;min-width:0}
+.sai__t{font-size:12.5px;color:var(--cv-ink);line-height:1.45}
+.sai__m{font-size:11px;color:var(--cv-faint);margin-top:3px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .sum__bar{display:flex;align-items:center;gap:9px;padding:14px 22px;border-bottom:1px solid var(--cv-border);flex-wrap:wrap}
 
 /* rail */
@@ -465,11 +480,13 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
         </div>
       </div>
 
+      <!-- Two tabs. Notes and Action items had tabs of their own, which
+           showed content already on screen in this one; each of those
+           panes scrolls instead, and both appear in full in the summary. -->
       <div class="tabs">
-        <button class="on" id="tabLive"    onclick="tab('live')">Live</button>
-        <button            id="tabNotes"   onclick="tab('notes')">Notes</button>
-        <button            id="tabActions" onclick="tab('actions')">Action items<span class="cnt" id="aiCount">2</span></button>
-        <button            id="tabSummary" onclick="tab('summary')">Summary<span class="cnt hide" id="sumReady">new</span></button>
+        <button class="on" id="tabLive" onclick="tab('live')">
+          <i class="live__dot hide" id="tabDot" style="width:6px;height:6px;margin-right:7px"></i>The call</button>
+        <button id="tabSummary" onclick="tab('summary')">Summary<span class="cnt hide" id="sumReady">new</span></button>
       </div>
 
       <div class="split" id="paneLive">
@@ -497,8 +514,8 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
           </div>
 
           <div class="card">
-            <div class="pane__h"><span class="pane__t">Action items</span><span class="pane__hint">Picked up as they are said</span></div>
-            <div id="aiList">
+            <div class="pane__h"><span class="pane__t">Action items</span><span class="cnt" id="aiCount">2</span><span class="pane__hint">Picked up as they are said</span></div>
+            <div id="aiList" class="ailist">
               <div class="ai">
                 <div class="ai__box"></div>
                 <div class="ai__b">
@@ -517,21 +534,6 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
             </div>
           </div>
         </div>
-      </div>
-
-      <!-- Notes, on its own, for when you want the room to write -->
-      <div id="paneNotes" class="card hide">
-        <div class="pane__h"><span class="pane__t">Your notes</span><span class="pane__hint">Saved as you type</span></div>
-        <div class="notes" style="min-height:420px">
-          <p class="notes__p"><b>API key</b> — she's getting it today, didn't know it was blocking. Chase her office manager directly next time rather than going through her.<br><br>
-          <b>Dr. Osman</b> — second practitioner. This is new scope, not a change request. Quote it properly.<span class="caret"></span></p>
-        </div>
-      </div>
-
-      <!-- Action items, on their own -->
-      <div id="paneActions" class="card hide">
-        <div class="pane__h"><span class="pane__t">Action items</span><span class="pane__hint">Picked up as they are said</span></div>
-        <div id="aiList2"></div>
       </div>
 
       <!-- The summary. Under the tab, not on its own page: you have not left
@@ -576,6 +578,36 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
             <li><i></i><span><b>Say the date you will actually hit</b>: 6 January, assuming the key arrives today.</span></li>
             <li><i></i><span><b>Put the new date in writing</b> in the follow-up, so the next conversation starts from a date you both saw.</span></li>
           </ul>
+
+          <!-- Both of these had tabs of their own. They belong here, whole:
+               the summary is the thing you come back to a week later, and
+               what you wrote yourself is usually the first thing you want. -->
+          <h2 style="margin-top:30px">What you wrote</h2>
+          <div class="sum__box">
+            <p><b>API key</b> — she's getting it today, didn't know it was blocking. Chase her office manager directly next time rather than going through her.</p>
+            <p style="margin-top:10px"><b>Dr. Osman</b> — second practitioner. This is new scope, not a change request. Quote it properly.</p>
+          </div>
+
+          <h2 style="margin-top:28px">Action items <span class="chip chip--gray" style="font-size:11px;vertical-align:2px">3</span></h2>
+          <div class="sum__ai">
+            <div class="sai">
+              <div class="ai__box ai__box--on"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div>
+              <div><div class="sai__t">Unblock the booking flow once the key lands — about 2 days</div>
+                   <div class="sai__m"><span class="chip chip--blue">On the board</span> Menovia · due 6 Jan · you</div></div>
+            </div>
+            <div class="sai">
+              <div class="ai__box"></div>
+              <div><div class="sai__t">Khadra to send the booking-system API key today</div>
+                   <div class="sai__m">Hers, not yours · heard at 00:01:22</div></div>
+              <button class="ai__add">+ Add to board</button>
+            </div>
+            <div class="sai">
+              <div class="ai__box"></div>
+              <div><div class="sai__t">Scope and quote a second practitioner for January</div>
+                   <div class="sai__m">Looks like new scope · heard at 00:18:51</div></div>
+              <button class="ai__add">+ Draft a proposal</button>
+            </div>
+          </div>
         </div>
       </div>
       </div>
@@ -700,7 +732,8 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
   <p><b>This pass.</b> The Happening-now card is gone from the list — the rail already says what is on, and saying it twice made the page look busier than the day actually is. Recording moved into the meeting, which is also where it belongs: it is opt-in per call, so the control should be where you are in the call, not on a page you are scrolling past. The day runs midnight to midnight and opens near the current hour, because a day view that starts at 12 AM makes you scroll past eight empty hours to find out what is next.</p>
   <p style="margin-top:10px"><b>Join and the card are two different destinations.</b> <b>Join</b> leaves the app for the call itself, on the <code>join_url</code> the calendar event already carries (Zoom, Meet or Teams — whichever made the event), and it stops the click from reaching the card underneath. <b>The card</b> opens this meeting's workspace here: transcript, notes, action items, summary. Being in the workspace is not being in the call, so Join appears in both places and disappears once the meeting has ended.</p>
   <p style="margin-top:10px"><b>Week and Month</b> follow the reference: a week as a day-by-day list with "Free" where nothing is booked and all-day items as chips, and a month as a grid with a dot under any day that has something, then that day's meetings underneath.</p>
-  <p style="margin-top:10px"><b>The summary is a tab, not a page.</b> Ending a call does not move you somewhere else — it gives you another side of the same meeting, so Transcript, Notes, Action items and Summary all sit under one header. While the call is still running the Summary tab says so rather than showing a half-written one.</p>
+  <p style="margin-top:10px"><b>Two tabs, not four.</b> Notes and Action items had tabs of their own, which showed content already visible in the first one — so each of those panes scrolls on its own instead, all three stay on screen at once, and both appear <em>in full</em> at the foot of the summary, where "what you wrote" is usually the first thing you want a week later. The first tab is <b>The call</b> rather than Transcript, because it holds more than the transcript; the dot beside it carries the live state so the label does not have to change.</p>
+  <p style="margin-top:10px"><b>The summary is a tab, not a page.</b> Ending a call does not move you somewhere else — it gives you another side of the same meeting. While the call is still running the Summary tab says so rather than showing a half-written one.</p>
   <p style="margin-top:10px"><b>The summary's shape</b> is modelled on Plaud, which Bree named. The part worth copying is the headings: Plaud writes a heading that <b>states the finding</b> — "Booking integration — the block was never on your side" — over a framing paragraph and bold-label bullets. A heading reading "Booking integration" alone is a filing label and carries nothing.</p>
   <p style="margin-top:10px"><b>What it reads.</b> Calendars → <code>calendar_connections</code> (Google / Microsoft Graph / Zoom) · meetings → a new <code>meetings</code> table joined to <code>clients</code> and <code>client_projects</code> · transcript → speech-to-text, stored per meeting · summary and action items → the agent loop that already exists · Add to board → <code>project_tasks</code> · the rail's facts → <code>project_tasks</code>, <code>project_invoices</code> and the feedback board's open comments.</p>
   <p style="margin-top:10px"><b>Still open:</b> should "Prep me" run automatically about fifteen minutes before a meeting rather than on a button? A button you have to remember is a button you forget on the day you most needed it — but it costs a model call per meeting.</p>
@@ -733,11 +766,10 @@ function go(v,opts){
    own: ending a call does not move you somewhere else, it just gives you
    another side of the same meeting. */
 function tab(t){
-  ['live','notes','actions','summary'].forEach(k=>{
+  ['live','summary'].forEach(k=>{
     $('pane'+k[0].toUpperCase()+k.slice(1)).classList.toggle('hide',k!==t);
     $('tab' +k[0].toUpperCase()+k.slice(1)).classList.toggle('on',k===t);
   });
-  if(t==='actions') $('aiList2').innerHTML=$('aiList').innerHTML;
   if(t==='summary') $('sumReady').classList.add('hide');
 }
 
@@ -753,7 +785,9 @@ function ended(e){
   $('recIdle').classList.toggle('hide',true);
   $('mtTitle').textContent = e ? 'Ended · 51 minutes · Dr. Khadra Kahin, Bree Kemp'
                                : 'Dr. Khadra Kahin, Bree Kemp';
-  $('tabLive').textContent = e ? 'Transcript' : 'Live';
+  // One name either way -- "The call" is true while it runs and after
+  // it ends, and the dot carries the live state instead of the label.
+  $('tabDot').classList.toggle('hide',e);
   $('endBtn').classList.toggle('hide',e);
   $('joinBtn').classList.toggle('hide',e);
   $('sumEmpty').classList.toggle('hide',e);
