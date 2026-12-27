@@ -238,6 +238,14 @@
   --cv-rule: rgba(14, 17, 22, 0.10);
   --cv-live: #E5484D;
 
+  /* The one filled surface per row — the hero KPI and the project page's
+     first stat. It cannot be --cv-ink: that is the TEXT colour, which in
+     dark mode is near-white, so an ink-filled hero inverts into a white
+     card sitting in a row of dark ones. Its own token, from the mocks. */
+  --cv-hero-bg: #0E1116;
+  --cv-hero-ink: #FFFFFF;
+  --cv-hero-muted: #9AA3B5;
+
   /* The ambient top light. Without it a flat ground reads as having no
      top and no bottom; this is the whole reason the canvas feels lit. */
   --cv-glow:
@@ -302,6 +310,12 @@
 
   --cv-rule: rgba(255, 255, 255, 0.10);
   --cv-live: #FF5A5F;
+
+  /* Deep blue rather than black: on a #0A0D13 ground a black card is
+     invisible, so the hero earns its emphasis from hue instead. */
+  --cv-hero-bg: linear-gradient(148deg, #27336E 0%, #1A2142 58%, #141A30 100%);
+  --cv-hero-ink: #FFFFFF;
+  --cv-hero-muted: #9AA3B5;
 
   /* Carries far more weight than the light one. On #0A0D13 the gradient
      is most of what stops the page reading as a flat grey rectangle. */
@@ -605,6 +619,24 @@ button.cv-kpi:hover .cv-kpi__value { color: var(--cv-accent); }
 .cv-kpi__value { font-size: 28px; font-weight: 600; line-height: 28px; color: var(--cv-ink); }
 .cv-kpi__hint { font-size: 12px; line-height: 18px; color: var(--cv-muted); }
 
+/* The figure, its change and its trend on one line. Centred like the
+   label above it, so the card keeps the shape the canvas gave it. */
+.cv-kpi__row { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; }
+.cv-kpi__delta { font-size: 12px; font-weight: 700; line-height: 18px; white-space: nowrap; }
+/* Good and bad, not up and down. Money up and blocked tasks up are both
+   "up"; colouring them the same green teaches you to stop reading. The
+   card's caller says which direction is good. */
+.cv-kpi__delta--good { color: var(--cv-tone-green-fg); }
+.cv-kpi__delta--bad  { color: var(--cv-tone-red-fg); }
+.cv-spark { display: block; flex: none; overflow: visible; }
+
+/* The hero card. One per row, first position, as in the reference. */
+.cv-kpi--dark { background: var(--cv-hero-bg); border-color: transparent; }
+.cv-kpi--dark .cv-kpi__label,
+.cv-kpi--dark .cv-kpi__hint { color: var(--cv-hero-muted); }
+.cv-kpi--dark .cv-kpi__value { color: var(--cv-hero-ink); }
+button.cv-kpi--dark:hover .cv-kpi__value { color: var(--cv-accent-hover); }
+
 /* 1.5/1, measured off the canvas at 1600: 769 and 506 either side of a
    20px gap. 2fr/1fr made the right column too narrow for the calendar. */
 .cv-today-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px; align-items: start; }
@@ -877,9 +909,9 @@ button.cv-kpi:hover .cv-kpi__value { color: var(--cv-accent); }
 }
 .cv-stat > span { font-size: 14px; color: var(--cv-muted); }
 .cv-stat > b { font-size: 26px; font-weight: 600; color: var(--cv-ink); line-height: 1; }
-.cv-stat--dark { background: var(--cv-ink); }
-.cv-stat--dark > span { color: var(--cv-muted); }
-.cv-stat--dark > b { color: var(--cv-card); }
+.cv-stat--dark { background: var(--cv-hero-bg); border-color: transparent; }
+.cv-stat--dark > span { color: var(--cv-hero-muted); }
+.cv-stat--dark > b { color: var(--cv-hero-ink); }
 .cv-ic { width: 46px; height: 46px; border-radius: var(--cv-r-sm); display: grid; place-items: center; flex-shrink: 0; }
 
 /* Pill-shaped filter tabs on the page background — not .cv-tab, which is

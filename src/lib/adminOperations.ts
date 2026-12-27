@@ -34,6 +34,9 @@ export type InvoiceRollup = {
   amount_cents: number;
   currency: string;
   due_date: string | null;
+  /** When it was actually collected. Today's money card and the Money
+   *  page's six-month bars both key off this rather than due_date. */
+  paid_at: string | null;
   status: string;
 };
 
@@ -69,7 +72,7 @@ export async function loadAdminOperations(): Promise<AdminOperations> {
       .select("id, client_id, client_project_id, title, status, sent_at, first_viewed_at, client_signed_at, agency_countersigned_at, declined_at, decline_reason, created_at, total_cents, version, version_group_id")
       .order("created_at", { ascending: false }),
     supabase.from("project_invoices")
-      .select("id, client_id, client_project_id, schedule_id, label, amount_cents, currency, due_date, status")
+      .select("id, client_id, client_project_id, schedule_id, label, amount_cents, currency, due_date, paid_at, status")
       .order("due_date", { ascending: true, nullsFirst: false }),
     supabase.from("client_projects").select("id, client_id, name, status").order("created_at", { ascending: false }),
     supabase.from("preview_projects")
