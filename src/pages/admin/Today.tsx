@@ -31,6 +31,8 @@ import SectionCard from "@/components/admin/cv/SectionCard";
 import BriefCheckItem from "@/components/admin/cv/BriefCheckItem";
 import NeedsYouRow from "@/components/admin/cv/NeedsYouRow";
 import WeeklyCalendarCard from "@/components/admin/cv/WeeklyCalendarCard";
+import ActivityCard from "@/components/admin/cv/ActivityCard";
+import ThroughputCard from "@/components/admin/cv/ThroughputCard";
 import MoneyCard from "@/components/admin/cv/MoneyCard";
 import PipelineBriefCard from "@/components/admin/cv/PipelineBriefCard";
 import { LinkifiedText } from "@/components/admin/cv/IssueLinks";
@@ -38,7 +40,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatMoney, loadAdminOperations, type AdminOperations } from "@/lib/adminOperations";
 import { collectedByMonth, isChase, isPaid, isVoid, type MoneyInvoice } from "@/lib/moneyRollup";
 import {
-  deltaOf, openTaskCount, openTaskSeries, proposalsOut, type TaskLike,
+  deltaOf, openTaskCount, openTaskSeries, proposalsOut,
+  type ActivityLike, type TaskLike,
 } from "@/lib/dashboardKpis";
 import { useNeedsYouNow } from "@/lib/needsYouNow";
 import { useBriefs, type Brief, type BriefItem, type BriefSection } from "@/lib/briefs";
@@ -194,6 +197,7 @@ export default function Today() {
   // and one trend line from these; selecting the whole row for every task
   // in the agency to do that would be the page's biggest query by far.
   const [tasks, setTasks] = useState<TaskLike[] | null>(null);
+  const [activity, setActivity] = useState<ActivityLike[] | null>(null);
   const [filter, setFilter] = useState<"all" | NeedsYouFilterTag>("all");
   const [briefTab, setBriefTab] = useState<"morning" | "past">("morning");
   const [hiddenDecideIds, setHiddenDecideIds] = useState<Set<string>>(new Set());
@@ -214,16 +218,27 @@ export default function Today() {
         setTasks((data ?? []) as TaskLike[]);
       });
   };
+  const loadActivity = () => {
+    supabase.from("activity_events")
+      .select("id, kind, title, description, actor, occurred_at")
+      .order("occurred_at", { ascending: false })
+      .limit(40)
+      .then(({ data, error }) => {
+        if (error) { toast.error(error.message); return; }
+        setActivity((data ?? []) as ActivityLike[]);
+      });
+  };
   const loadAgentStatus = () => {
     supabase.from("agents").select("enabled").then(({ data, error }) => {
       if (error) { toast.error(error.message); return; }
       setAgentsEnabled((data ?? []).filter((a) => a.enabled).length);
     });
   };
-  useEffect(() => { loadOps(); loadAgentStatus(); loadTasks(); }, []);
+  useEffect(() => { loadOps(); loadAgentStatus(); loadTasks(); loadActivity(); }, []);
 
   const syncNow = () => {
-    loadOps(); loadAgentStatus(); loadTasks(); reloadNeedsYouNow(); reloadBriefs(); reloadCompletions();
+    loadOps(); loadAgentStatus(); loadTasks(); loadActivity();
+    reloadNeedsYouNow(); reloadBriefs(); reloadCompletions();
     toast.success("Syncing…");
   };
 
@@ -659,6 +674,11 @@ export default function Today() {
                 isDone={isDone} complete={complete} undo={undo}
               />
             )}
+
+            {/* The one chart on this page, and the only thing here that
+                answers a question the four figures above cannot: "work in
+                flight = 41" is a level, this is whether it is rising. */}
+            <ThroughputCard tasks={tasks} loading={tasks === null} />
           </div>
 
           <aside className="cv-sidebar-stack">
@@ -684,6 +704,10 @@ export default function Today() {
               isDone={isDone} complete={complete} undo={undo}
               briefDate={activeBrief?.created_at.slice(0, 10) ?? today}
             />
+
+            {/* Last in the rail on purpose. It is the thing you read when
+                nothing above it needs you, not the thing you came for. */}
+            <ActivityCard events={activity} loading={activity === null} />
 
           </aside>
         </div>

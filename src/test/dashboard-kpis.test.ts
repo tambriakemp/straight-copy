@@ -169,3 +169,85 @@ describe("sparkPoints", () => {
     expect(sparkPoints([])).toBe("");
   });
 });
+
+// ------------------------------------------------- throughput & activity
+
+import { recentActivity, shortAgo, throughputByWeek } from "@/lib/dashboardKpis";
+
+describe("throughputByWeek", () => {
+  it("keeps empty weeks", () => {
+    // A chart that drops them is not a smaller chart, it is a flattering
+    // one: three busy weeks over two months become "steady output".
+    const out = throughputByWeek([task({ created_at: ago(1) })], 8, NOW);
+    expect(out).toHaveLength(8);
+    expect(out.filter((w) => w.opened === 0)).toHaveLength(7);
+  });
+
+  it("counts a task in the week it was opened and the week it was closed", () => {
+    const out = throughputByWeek(
+      [task({ status: "complete", created_at: ago(20), completed_at: ago(2) })], 8, NOW);
+    const opened = out.findIndex((w) => w.opened === 1);
+    const done = out.findIndex((w) => w.completed === 1);
+    expect(opened).toBeGreaterThanOrEqual(0);
+    expect(done).toBeGreaterThan(opened);
+  });
+
+  it("will not invent output for a complete task with no timestamp", () => {
+    // Dropping it into the current week would show work that did not
+    // happen now.
+    const out = throughputByWeek(
+      [task({ status: "complete", created_at: ago(3), completed_at: null })], 8, NOW);
+    expect(out.reduce((t, w) => t + w.completed, 0)).toBe(0);
+    expect(out.reduce((t, w) => t + w.opened, 0)).toBe(1);
+  });
+
+  it("ignores anything older than the window", () => {
+    const out = throughputByWeek([task({ created_at: ago(400) })], 8, NOW);
+    expect(out.reduce((t, w) => t + w.opened, 0)).toBe(0);
+  });
+});
+
+describe("shortAgo", () => {
+  it("counts up through minutes, hours and days", () => {
+    expect(shortAgo(new Date(NOW.getTime() - 30 * 1000).toISOString(), NOW)).toBe("just now");
+    expect(shortAgo(new Date(NOW.getTime() - 14 * 60000).toISOString(), NOW)).toBe("14m");
+    expect(shortAgo(new Date(NOW.getTime() - 3 * 3600_000).toISOString(), NOW)).toBe("3h");
+    expect(shortAgo(ago(2), NOW)).toBe("2d");
+  });
+
+  it("switches to a real date past a week, not '11d'", () => {
+    // A number you have to do arithmetic on to place is not a date.
+    expect(shortAgo(ago(11), NOW)).toMatch(/\d/);
+    expect(shortAgo(ago(11), NOW)).not.toMatch(/^\d+d$/);
+  });
+
+  it("says nothing for an unparseable timestamp", () => {
+    expect(shortAgo("nonsense", NOW)).toBe("");
+  });
+});
+
+describe("recentActivity", () => {
+  const ev = (over: Partial<Parameters<typeof recentActivity>[0][number]>) => ({
+    id: Math.random().toString(), kind: "task", title: "Something happened",
+    description: null, actor: null, occurred_at: ago(1), ...over,
+  });
+
+  it("sorts newest first and caps", () => {
+    const out = recentActivity(
+      [ev({ occurred_at: ago(5) }), ev({ occurred_at: ago(1) }), ev({ occurred_at: ago(3) })], 2);
+    expect(out).toHaveLength(2);
+    expect(out[0].occurred_at).toBe(ago(1));
+    expect(out[1].occurred_at).toBe(ago(3));
+  });
+
+  it("drops rows with no title — an empty feed row is worse than a shorter feed", () => {
+    expect(recentActivity([ev({ title: "" }), ev({ title: "   " }), ev({})])).toHaveLength(1);
+  });
+
+  it("does not mutate the array it was given", () => {
+    const rows = [ev({ occurred_at: ago(1) }), ev({ occurred_at: ago(5) })];
+    const first = rows[0];
+    recentActivity(rows);
+    expect(rows[0]).toBe(first);
+  });
+});
