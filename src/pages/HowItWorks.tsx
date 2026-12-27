@@ -7,8 +7,8 @@ import { useCustomCursor } from "@/hooks/useCustomCursor";
 
 const timeline = [
   { num: "01", phase: "Day 1", title: "Discovery Conversation", time: "10–15 min" },
-  { num: "02", phase: "Days 2–7", title: "We Build Your Foundation", time: "5–7 business days" },
-  { num: "03", phase: "Day 8", title: "Delivery Day", time: "Everything goes live" },
+  { num: "02", phase: "Setup", title: "We Build Your Foundation", time: "Timeline set in discovery" },
+  { num: "03", phase: "Launch", title: "Delivery Day", time: "Everything goes live" },
   { num: "04", phase: "Month 1+", title: "The System Runs", time: "Automated & monitored" },
   { num: "05", phase: "Every Month", title: "Intelligence Compounds", time: "Smarter every month" },
 ];
@@ -57,7 +57,7 @@ const steps: Step[] = [
           "A complete intake summary automatically generated",
           "Clarity on exactly what gets built first",
           "A confirmation that we received everything",
-          "A build start date within 24 hours",
+          "Your price and timeline, confirmed before work starts",
         ],
       },
     ],
@@ -65,22 +65,38 @@ const steps: Step[] = [
   },
   {
     num: "02",
-    phase: "Days 2–7",
-    timing: ["5–7 business days", "You do nothing", "We build everything"],
+    phase: "Setup",
+    timing: ["Timeline set in discovery", "You do nothing", "We build everything"],
     titleA: "We Build Your",
     titleB: "Foundation",
     body: [
-      "While you run your business, we architect your AI operating system. Everything gets built using your intake conversation as the blueprint — your voice, your workflows, your tools, your goals. Nothing is generic. Everything is specific to you.",
+      "While you run your business, we architect your AI operating system. Everything gets built using your intake conversation as the blueprint — your voice, your workflows, your tools, your goals. Nothing is generic. Everything is specific to you. We confirm your timeline during the discovery conversation.",
       "We build on your accounts — not ours. By the time we're done, everything lives inside tools you already own or have access to. You're not renting anything from us.",
     ],
     details: [
+      {
+        label: "Your website",
+        items: [
+          "Designed and built around what you offer",
+          "A clear way for people to contact or pay you",
+          "Forms connected to your follow-up system",
+        ],
+      },
+      {
+        label: "Your marketing platforms",
+        items: [
+          "Email, customer list, and social scheduling set up",
+          "Connected so they share the same information",
+          "Built around the tools you already like",
+        ],
+      },
       {
         label: "Brand voice document + brand kit",
         items: [
           "Your tone, personality, and communication style",
           "Words you use and words to avoid",
           "Brand kit — colors, fonts, visual direction",
-          "Loaded into your Brain and content system",
+          "Loaded into your AI assistant and content system",
         ],
       },
       {
@@ -114,7 +130,7 @@ const steps: Step[] = [
   },
   {
     num: "03",
-    phase: "Day 8",
+    phase: "Launch",
     timing: ["Delivery day", "Everything live", "15-min walkthrough"],
     titleA: "Delivery",
     titleB: "Day",
@@ -136,16 +152,16 @@ const steps: Step[] = [
       {
         label: "What's live and running",
         items: [
+          "Website and marketing platforms — live and connected",
           "Lead capture automation — active",
           "Onboarding sequence — ready to fire",
-          "Social content system — posts + reels ready",
+          "Social content system — ready to publish",
           "AI assistant — live and tested",
-          "Business Brain — loaded and ready (Growth)",
-          "AI avatar — built and connected (Growth)",
+          "Your processes — written down and ready to use",
         ],
       },
     ],
-    callout: "\"Your business is already running differently on day 8 than it was on day 1. Most clients send their first content drop the same day they receive their Loom.\"",
+    callout: "\"Most clients send their first content drop the same day they receive their Loom.\"",
   },
   {
     num: "04",
@@ -155,7 +171,7 @@ const steps: Step[] = [
     titleB: "Runs",
     body: [
       "This is where most clients describe the same experience — the first time a lead gets a response while they were asleep. The first time a new client gets their welcome sequence without anyone sending it. The first week of content goes out without them writing a word.",
-      "We monitor both automations in the background. If something breaks, updates, or needs attention — we handle it before you even notice. Your job is to keep running your business. Our job is to make sure the system keeps running it alongside you.",
+      "We monitor your website, platforms, and automations in the background. If something breaks, updates, or needs attention — we handle it before you even notice. Your job is to keep running your business. Our job is to make sure the system keeps running it alongside you.",
     ],
     details: [
       {
@@ -170,10 +186,9 @@ const steps: Step[] = [
       {
         label: "What we do in month 1",
         items: [
-          "Monitor both automations for performance",
+          "Monitor your website, platforms, and automations",
           "Fine-tune anything that needs adjusting",
           "Prepare the first monthly deliverables",
-          "Note any upcharge opportunities for month 2",
         ],
       },
     ],
@@ -233,7 +248,7 @@ const transformation = [
       "New clients onboarded hands-free",
       "AI assistant writing in your voice",
       "First tasks genuinely off your plate",
-      "Business Brain live with base artifacts (Growth)",
+      "Website and marketing platforms connected",
     ],
   },
   {
@@ -244,8 +259,7 @@ const transformation = [
       "Lead flow feeling more predictable",
       "AI assistant noticeably more accurate",
       "Time freed up for higher-leverage work",
-      "Brain expanded with new SOPs and skill files",
-      "First custom add-on built and running",
+      "Process documents updated as you grow",
     ],
   },
   {
@@ -256,8 +270,7 @@ const transformation = [
       "System runs with minimal input from you",
       "Competitors can't replicate what you have",
       "Infrastructure that scales with you",
-      "Brain contains years of business knowledge",
-      "Cancelling would mean losing everything built",
+      "Your processes live in one place",
     ],
   },
 ];
@@ -285,7 +298,7 @@ const faqs = [
   },
   {
     q: "How long until I actually see results?",
-    a: "The automations are live by day 8. Most clients notice a real difference in the first two weeks — usually when a lead gets handled while they were sleeping, or a week of content goes out without them writing anything. The deeper intelligence — the AI that really knows your business — takes two to three months to hit its stride. The architecture is designed to compound. The longer it runs, the more obvious the value becomes.",
+    a: "We confirm your timeline during the discovery conversation, because it depends on what you already have and what needs building. Once your automations are live, most clients notice a real difference in the first two weeks — usually when a lead gets handled while they were sleeping, or a week of content goes out without them writing anything. The deeper intelligence — the AI that really knows your business — takes two to three months to hit its stride. The architecture is designed to compound. The longer it runs, the more obvious the value becomes.",
   },
   {
     q: "What if my business changes — new offers, new direction?",
@@ -295,8 +308,8 @@ const faqs = [
 
 const ctaSteps = [
   { num: "01", strong: "Start the conversation", text: "10–15 minutes, no prep needed" },
-  { num: "02", strong: "We build your foundation", text: "5–7 days, you do nothing" },
-  { num: "03", strong: "Your system goes live", text: "day 8, everything running" },
+  { num: "02", strong: "We build your foundation", text: "on the timeline we agree to, you do nothing" },
+  { num: "03", strong: "Your system goes live", text: "everything built, connected, and running" },
   { num: "04", strong: "It gets smarter every month", text: "compounding from day one" },
 ];
 
@@ -519,7 +532,7 @@ const HowItWorks = () => {
               The conversation<br />takes <em className="italic text-stone">15 minutes.</em><br />The results run<br />for months.
             </h2>
             <p className="text-[17px] font-light text-taupe leading-[1.9]">
-              Begin with the discovery conversation. Answer naturally. The system does the rest. Your AI OS build starts within 24 hours of completion.
+              Begin with the discovery conversation. Answer naturally. The system does the rest. We confirm your price and timeline before any work starts.
             </p>
           </div>
           <div className="reveal reveal-delay-1 relative">
@@ -544,10 +557,10 @@ const HowItWorks = () => {
                 Begin the Conversation
               </Link>
               <Link
-                to="/services"
+                to="/fractional-caio"
                 className="font-sans text-[13px] tracking-[0.2em] uppercase text-stone no-underline flex items-center gap-2.5 hover:gap-4 hover:text-warm-white transition-all duration-300 after:content-['→']"
               >
-                Review services
+                What is a fractional CAIO?
               </Link>
             </div>
           </div>

@@ -7,7 +7,11 @@ import AdminLayout from "@/components/admin/AdminLayout";
 import EmptyState from "@/components/admin/cv/EmptyState";
 import { supabase } from "@/integrations/supabase/client";
 import SidePanel from "@/components/admin/SidePanel";
-import { nextCutoffLabel, roundProgress } from "@/lib/prospectRound";
+import { useIsMobile } from "@/hooks/use-mobile";
+import {
+  nextCutoffLabel, roundProgress, effectiveStatus, statusChip, rebuildBatchProgress,
+  type EffectiveStatus,
+} from "@/lib/prospectRound";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 
 const ATTACHMENT_BUCKET = "prospect-approval-attachments";
@@ -56,6 +60,20 @@ const db = supabase as unknown as { from: (table: string) => any };
 
 type Status = "pending" | "approved" | "rejected";
 
+// Order matters here — it's the left-to-right order of the filter tabs.
+// No "All" tab (CRE-444): Pending is the default view Bree lands on, and
+// every other status is one click away, not folded into one giant list.
+const STATUS_FILTERS: { key: EffectiveStatus; label: string }[] = [
+  { key: "pending", label: "Pending" },
+  { key: "rebuilt", label: "Rebuilt" },
+  { key: "queued", label: "Queued" },
+  { key: "rebuilding", label: "Rebuilding" },
+  { key: "stuck", label: "Stuck" },
+  { key: "approved", label: "Approved" },
+  { key: "sent_back", label: "Sent back" },
+  { key: "skipped", label: "Skipped" },
+];
+
 interface Prospect {
   id: string;
   batch: string;
@@ -77,6 +95,13 @@ interface Prospect {
   decided_by: string | null;
   created_at: string;
   updated_at: string;
+  // CRE-413 rebuild-issue-per-rejection pipeline — see @/lib/prospectRound
+  // for what each of these means together.
+  rebuild_issue_id: string | null;
+  rebuild_status: "queued" | "rebuilding" | "ready_for_review" | "stuck" | null;
+  rebuild_stuck_reason: string | null;
+  rebuild_round: number;
+  rebuild_issue_closed_at: string | null;
 }
 
 interface FeedbackAttachment {
@@ -120,8 +145,8 @@ function randomSecret(len = 40) {
 
 export default function Approvals() {
   const { user } = useAdminAuth();
+  const isMobile = useIsMobile();
   const [prospects, setProspects] = useState<Prospect[] | null>(null);
-  const [batch, setBatch] = useState<string>("all");
   const [panelId, setPanelId] = useState<string | null>(null);
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const [attachmentDrafts, setAttachmentDrafts] = useState<Record<string, AttachmentDraft[]>>({});
@@ -137,30 +162,21 @@ export default function Approvals() {
    * turn "I'll come back to this" into a decision.
    */
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
+  /** Which status chip the Queue list is scoped to — defaults to Pending. */
+  const [statusFilter, setStatusFilter] = useState<EffectiveStatus>("pending");
 
   const load = async () => {
+    // One running list (CRE-444): no batch split here — oldest ingested
+    // first, so new prospects land at the bottom as they're added rather
+    // than forcing a click through a dated tab to find them. `batch`
+    // stays on the row and in the database for the rebuild pipeline and
+    // SureContact tagging; it just no longer slices what's shown here.
     const { data, error } = await db.from("prospect_approvals").select("*")
-      .order("batch", { ascending: false }).order("created_at", { ascending: true });
+      .order("created_at", { ascending: true });
     if (error) { toast.error(error.message); return; }
     setProspects((data ?? []) as Prospect[]);
   };
   useEffect(() => { load(); }, []);
-
-  const batches = useMemo(() => {
-    const set = new Set((prospects ?? []).map((p) => p.batch));
-    return Array.from(set).sort().reverse();
-  }, [prospects]);
-
-  // Default to the most recent batch once it's known, rather than "all" —
-  // a big outreach round should open already scoped to this week's work.
-  useEffect(() => {
-    if (batch === "all" && batches.length) setBatch(batches[0]);
-  }, [batches, batch]);
-
-  const scoped = useMemo(
-    () => (prospects ?? []).filter((p) => batch === "all" || p.batch === batch),
-    [prospects, batch],
-  );
 
   // Attachments are uploaded only at save time — a panel opened, attached-to,
   // then closed without submitting leaves no orphan files in the bucket.
@@ -325,16 +341,35 @@ export default function Approvals() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [panelId]);
 
-  // The round the queue is showing, as the canvas's header reads it.
-  const roundStatuses = scoped.map((p) => p.status);
+  // The queue is every prospect ever ingested, in the order it was ingested,
+  // pending first: you work down it, and a decided one dropping out from
+  // under the cursor would lose your place. They stay, greyed by their pill.
+  const queue = useMemo(() => prospects ?? [], [prospects]);
+  const roundStatuses = queue.map((p) => p.status);
   const progress = roundProgress(roundStatuses, skipped.size);
   const cutoff = nextCutoffLabel();
+  // "Rebuilds: N of M done" — only every row that's had a rebuild issue
+  // created counts toward M, so a batch with no rejections yet shows
+  // nothing rather than "0 of 0 done".
+  const rebuildProgress = useMemo(() => rebuildBatchProgress(queue), [queue]);
 
-  // The queue is the round in the order it was ingested, pending first:
-  // you work down it, and a decided one dropping out from under the
-  // cursor would lose your place. They stay, greyed by their pill.
-  const queue = scoped;
   const current = queue.find((p) => p.id === currentId) ?? queue[0] ?? null;
+
+  // Status-chip filter tags scope the Queue list only — advance/current
+  // still walk the full, unfiltered queue so Approve/Skip/Send back keep
+  // landing on the next real pending row even while a filter is applied.
+  const statusCounts = useMemo(() => {
+    const counts = {} as Record<EffectiveStatus, number>;
+    for (const p of queue) {
+      const s = effectiveStatus(p, skipped.has(p.id));
+      counts[s] = (counts[s] ?? 0) + 1;
+    }
+    return counts;
+  }, [queue, skipped]);
+  const visibleQueue = useMemo(
+    () => queue.filter((p) => effectiveStatus(p, skipped.has(p.id)) === statusFilter),
+    [queue, statusFilter, skipped],
+  );
 
   const advance = (fromId: string) => {
     const i = queue.findIndex((p) => p.id === fromId);
@@ -364,27 +399,12 @@ export default function Approvals() {
     <AdminLayout topBar={false}>
       <div className="cv-admin cv-page" style={{ flex: 1, minHeight: 0, overflow: "auto" }}>
 
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: 12 }}>
-          <div style={{ flex: "1 1 300px", minWidth: 0 }}>
-            <h1 className="cv-page-title">Prospects</h1>
-            <p className="cv-page-sub">
-              Review each redesigned homepage before it goes out. Approved ones
-              are emailed at the cutoff.
-            </p>
-          </div>
-          {batches.map((b) => {
-            const pending = (prospects ?? []).filter((p) => p.batch === b && p.status === "pending").length;
-            return (
-              <button
-                key={b}
-                type="button"
-                className={`cv-tabpill ${batch === b ? "cv-tabpill--on" : ""}`}
-                onClick={() => { setBatch(b); setCurrentId(null); setSkipped(new Set()); }}
-              >
-                {b} · {pending} pending
-              </button>
-            );
-          })}
+        <div>
+          <h1 className="cv-page-title">Prospects</h1>
+          <p className="cv-page-sub">
+            Review each redesigned homepage before it goes out. Approved ones
+            are emailed at the cutoff.
+          </p>
         </div>
 
         <section
@@ -407,6 +427,11 @@ export default function Approvals() {
             <span className="cv-bar cv-bar--invert" style={{ height: 10 }}>
               <i style={{ width: `${progress.pct}%` }} />
             </span>
+            {rebuildProgress.total > 0 && (
+              <div style={{ fontSize: 13, color: "#C9CFDB", marginTop: 8 }}>
+                Rebuilds: {rebuildProgress.done} of {rebuildProgress.total} done
+              </div>
+            )}
           </div>
         </section>
 
@@ -421,17 +446,44 @@ export default function Approvals() {
           <div style={{ display: "flex", flexWrap: "wrap", gap: 20, alignItems: "flex-start" }}>
             <section
               className="cv-card"
-              style={{ flex: "1 1 280px", minWidth: 0, padding: 16, maxHeight: "calc(100vh - 40px)", overflow: "auto", position: "sticky", top: 20 }}
+              style={isMobile
+                // On a phone the queue and the detail card stack (flex-wrap
+                // kicks in well before 280px+520px fits a line). A sticky,
+                // near-full-viewport-tall queue above the detail card buried
+                // the preview dozens of rows down — this is the fix for
+                // CRE-441 ("mobile shows only the site names"). Capping the
+                // height, dropping sticky, and moving the queue after the
+                // detail card (via `order`) means the thing you actually
+                // came to look at is the first thing on screen.
+                ? { order: 2, flex: "1 1 auto", width: "100%", minWidth: 0, padding: 16, maxHeight: 260, overflow: "auto" }
+                : { flex: "1 1 280px", minWidth: 0, padding: 16, maxHeight: "calc(100vh - 40px)", overflow: "auto", position: "sticky", top: 20 }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 6px 12px" }}>
                 <span style={{ fontWeight: 600 }}>Queue</span>
-                <span className="cv-chip cv-chip--gray">{queue.length} in this round</span>
+                <span className="cv-chip cv-chip--gray">{queue.length} total</span>
               </div>
-              {queue.map((p) => {
-                const tone = p.status === "approved" ? "green" : p.status === "rejected" ? "red"
-                  : skipped.has(p.id) ? "gray" : "amber";
-                const label = p.status === "approved" ? "Approved" : p.status === "rejected" ? "Sent back"
-                  : skipped.has(p.id) ? "Skipped" : "Pending";
+              <div className="cv-filter-tabs" style={{ padding: "0 6px 12px" }}>
+                {/* Pending always shows, even at zero, since it's the default
+                    view (CRE-444) — every other tab only appears once there's
+                    something in it, same as before. */}
+                {STATUS_FILTERS.filter((f) => f.key === "pending" || statusCounts[f.key]).map((f) => (
+                  <button
+                    key={f.key}
+                    type="button"
+                    className={`cv-filter-tab ${statusFilter === f.key ? "cv-filter-tab--active" : ""}`}
+                    onClick={() => setStatusFilter(f.key)}
+                  >
+                    {f.label} {statusCounts[f.key] ?? 0}
+                  </button>
+                ))}
+              </div>
+              {!visibleQueue.length ? (
+                <p style={{ margin: 0, padding: "0 6px", fontSize: 13, color: "var(--cv-muted)" }}>
+                  Nothing in this filter.
+                </p>
+              ) : visibleQueue.map((p) => {
+                const effective = effectiveStatus(p, skipped.has(p.id));
+                const chip = statusChip(effective);
                 return (
                   <button
                     key={p.id}
@@ -442,8 +494,21 @@ export default function Approvals() {
                     <span className="cv-q__who">
                       <b>{p.company}</b>
                       <small>{[p.trade, p.city].filter(Boolean).join(" · ") || "No sector on file"}</small>
+                      <small>Added {formatCT(p.created_at)}</small>
                     </span>
-                    <span className={`cv-chip cv-chip--${tone}`}>{label}</span>
+                    <span style={{ display: "flex", gap: 6 }}>
+                      {effective === "rebuilt" && (
+                        <span className="cv-chip cv-chip--bronze">
+                          Rebuilt{p.rebuild_round > 0 ? ` · Round ${p.rebuild_round}` : ""}
+                        </span>
+                      )}
+                      <span
+                        className={`cv-chip cv-chip--${chip.tone}`}
+                        title={effective === "stuck" ? p.rebuild_stuck_reason ?? undefined : undefined}
+                      >
+                        {chip.label}
+                      </span>
+                    </span>
                   </button>
                 );
               })}
@@ -452,7 +517,11 @@ export default function Approvals() {
             {current && (
               <section
                 className="cv-card cv-card-pad"
-                style={{ flex: "3 1 520px", minWidth: 0, display: "flex", flexDirection: "column", gap: 16 }}
+                style={{
+                  flex: isMobile ? "1 1 auto" : "3 1 520px", width: isMobile ? "100%" : undefined,
+                  order: isMobile ? 1 : undefined,
+                  minWidth: 0, display: "flex", flexDirection: "column", gap: 16,
+                }}
               >
                 <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
                   <div style={{ flex: "1 1 240px", minWidth: 0 }}>

@@ -10,19 +10,34 @@ import MetaAutoTracker from "@/components/MetaAutoTracker";
 const queryClient = new QueryClient();
 
 const Index = lazy(() => import("./pages/Index.tsx"));
-const Services = lazy(() => import("./pages/Services.tsx"));
+const FractionalCaio = lazy(() => import("./pages/FractionalCaio.tsx"));
 const Philosophy = lazy(() => import("./pages/Philosophy.tsx"));
 const Contact = lazy(() => import("./pages/Contact.tsx"));
 const SocialSignup = lazy(() => import("./pages/SocialSignup.tsx"));
 const HowItWorks = lazy(() => import("./pages/HowItWorks.tsx"));
 const Privacy = lazy(() => import("./pages/Privacy.tsx"));
+const PastWork = lazy(() => import("./pages/PastWork.tsx"));
 const Unsubscribe = lazy(() => import("./pages/Unsubscribe.tsx"));
 const Onboarding = lazy(() => import("./pages/Onboarding.tsx"));
-const Portal = lazy(() => import("./pages/Portal.tsx"));
+// CRE-776: the client portal, mockups 13-16. These replace the old Portal
+// page as the client's home; Portal itself stays, at /projects, as the list
+// the new nav's Project item resolves against.
+const ClientHome = lazy(() => import("./pages/portal/ClientHome.tsx"));
+const ClientAgreements = lazy(() => import("./pages/portal/ClientAgreements.tsx"));
+const ClientPayments = lazy(() => import("./pages/portal/ClientPayments.tsx"));
+const ClientLogins = lazy(() => import("./pages/portal/ClientLogins.tsx"));
+// CRE-784/CRE-808: Project and Files, mockups 17-18. These replace
+// ClientProjectJump, which used to resolve a project id and redirect into
+// the old light project page below.
+const ClientProject = lazy(() => import("./pages/portal/ClientProject.tsx"));
+const ClientFiles = lazy(() => import("./pages/portal/ClientFiles.tsx"));
 const PortalProject = lazy(() => import("./pages/PortalProject.tsx"));
 const PortalProposal = lazy(() => import("./pages/PortalProposal.tsx"));
 const PortalFeedback = lazy(() => import("./pages/PortalFeedback.tsx"));
 const BrandKit = lazy(() => import("./pages/BrandKit.tsx"));
+const PortalLogin = lazy(() => import("./pages/portal/PortalLogin.tsx"));
+const PortalSetPassword = lazy(() => import("./pages/portal/PortalSetPassword.tsx"));
+const RequirePortalAuth = lazy(() => import("./components/portal/RequirePortalAuth.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 const AdminLogin = lazy(() => import("./pages/admin/AdminLogin.tsx"));
 const McpAuthorize = lazy(() => import("./pages/admin/McpAuthorize.tsx"));
@@ -38,6 +53,7 @@ const LaunchDetail = lazy(() => import("./pages/admin/LaunchDetail.tsx"));
 const AgentWorkspace = lazy(() => import("./pages/admin/AgentWorkspace.tsx"));
 const AgentRunDetail = lazy(() => import("./pages/admin/AgentRunDetail.tsx"));
 const Invites = lazy(() => import("./pages/admin/Invites.tsx"));
+const PortalAccess = lazy(() => import("./pages/admin/PortalAccess.tsx"));
 const ProjectDetail = lazy(() => import("./pages/admin/ProjectDetail.tsx"));
 const ProposalDetail = lazy(() => import("./pages/admin/ProposalDetail.tsx"));
 const ProposalUpload = lazy(() => import("./pages/admin/ProposalUpload.tsx"));
@@ -90,24 +106,60 @@ const App = () => (
 
           <Routes>
             <Route path="/" element={<Index />} />
-            <Route path="/services" element={<Services />} />
+            <Route path="/fractional-caio" element={<FractionalCaio />} />
+            {/* Old address, kept so existing links and bookmarks still land. */}
+            <Route path="/services" element={<Navigate to="/fractional-caio" replace />} />
             <Route path="/philosophy" element={<Philosophy />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/social" element={<SocialSignup />} />
             <Route path="/how-it-works" element={<HowItWorks />} />
             <Route path="/privacy" element={<Privacy />} />
+            <Route path="/past-work" element={<PastWork />} />
             <Route path="/unsubscribe" element={<Unsubscribe />} />
             <Route path="/onboarding" element={<Onboarding />} />
-            <Route path="/portal/:clientId" element={<Portal />} />
-            <Route path="/portal/:clientId/projects/:projectId" element={<PortalProject />} />
-            <Route path="/portal/:clientId/proposals/:proposalId" element={<PortalProposal />} />
-            <Route path="/portal/:clientId/brand-kit" element={<BrandKit />} />
+            {/* CRE-536: a bare portal link no longer shows data on its own.
+                RequirePortalAuth checks for either a portal session that is
+                an ACTIVE member of THIS :clientId, or an admin session with
+                ?as=admin (the existing preview path) — and redirects an old,
+                unauthenticated link to /portal/login (with ?next= back to
+                itself) rather than ever rendering the page or 404ing. */}
+            <Route path="/portal/login" element={<PortalLogin />} />
+            <Route path="/portal/set-password" element={<PortalSetPassword />} />
+            {/* CRE-776: mockups 13-16. Real routes rather than a `?v=`
+                view switcher, so a client can send "here is the payment
+                page" to their bookkeeper and the back button works. */}
+            {/* `demoable` only on screens the QA harness can draw without
+                the browser's Supabase client. Feedback is not one of them.
+                See portalDemo.ts and portalDemoData.ts. */}
+            <Route path="/portal/:clientId" element={<RequirePortalAuth demoable><ClientHome /></RequirePortalAuth>} />
+            <Route path="/portal/:clientId/agreements" element={<RequirePortalAuth demoable><ClientAgreements /></RequirePortalAuth>} />
+            <Route path="/portal/:clientId/payments" element={<RequirePortalAuth demoable><ClientPayments /></RequirePortalAuth>} />
+            <Route path="/portal/:clientId/logins" element={<RequirePortalAuth demoable><ClientLogins /></RequirePortalAuth>} />
+            {/* CRE-784/CRE-808: Project and Files, mockups 17-18. Each
+                resolves its own project id (see useResolvedProject) rather
+                than redirecting into the old light project page the way
+                ClientProjectJump used to. */}
+            <Route path="/portal/:clientId/project" element={<RequirePortalAuth demoable><ClientProject /></RequirePortalAuth>} />
+            <Route path="/portal/:clientId/files" element={<RequirePortalAuth demoable><ClientFiles /></RequirePortalAuth>} />
+            {/* One named project on the redesigned screens, for a client with
+                several (the chooser in ProjectChooser links here). */}
+            <Route path="/portal/:clientId/project/:projectId" element={<RequirePortalAuth demoable><ClientProject /></RequirePortalAuth>} />
+            <Route path="/portal/:clientId/files/:projectId" element={<RequirePortalAuth demoable><ClientFiles /></RequirePortalAuth>} />
+            {/* The old portal home, kept as the project LIST. A client with
+                several projects reaches it from Project above; one with a
+                single project is sent straight into it and never sees this. */}
+            {/* The project list now renders in the redesigned shell: ClientProject
+                shows its chooser when the client has several projects. */}
+            <Route path="/portal/:clientId/projects" element={<RequirePortalAuth demoable><ClientProject /></RequirePortalAuth>} />
+            <Route path="/portal/:clientId/projects/:projectId" element={<RequirePortalAuth><PortalProject /></RequirePortalAuth>} />
+            <Route path="/portal/:clientId/proposals/:proposalId" element={<RequirePortalAuth><PortalProposal /></RequirePortalAuth>} />
+            <Route path="/portal/:clientId/brand-kit" element={<RequirePortalAuth><BrandKit /></RequirePortalAuth>} />
             {/* The feedback board, with and without a project in the path.
                 The side nav links the first; the project page links the
                 second, so a client who got there from a project lands on
                 that project's pages rather than the first one alphabetically. */}
-            <Route path="/portal/:clientId/feedback" element={<PortalFeedback />} />
-            <Route path="/portal/:clientId/projects/:projectId/feedback" element={<PortalFeedback />} />
+            <Route path="/portal/:clientId/feedback" element={<RequirePortalAuth><PortalFeedback /></RequirePortalAuth>} />
+            <Route path="/portal/:clientId/projects/:projectId/feedback" element={<RequirePortalAuth><PortalFeedback /></RequirePortalAuth>} />
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route path="/admin/mcp-authorize" element={<McpAuthorize />} />
             <Route path="/admin/reset-password" element={<ResetPassword />} />
@@ -154,6 +206,7 @@ const App = () => (
             <Route path="/admin/agents/runs/:runId" element={<RequireAdmin><AgentRunDetail /></RequireAdmin>} />
             <Route path="/admin/agents/:id" element={<RequireAdmin><AgentWorkspace /></RequireAdmin>} />
             <Route path="/admin/invites" element={<RequireAdmin><Invites /></RequireAdmin>} />
+            <Route path="/admin/portal-access" element={<RequireAdmin><PortalAccess /></RequireAdmin>} />
             <Route path="/admin/clients/:id/projects/:projectId" element={<RequireAdmin><ProjectDetail /></RequireAdmin>} />
             {/* Full-bleed, outside AdminLayout on purpose: the page under
                 review needs the whole window, which is the point of it. */}

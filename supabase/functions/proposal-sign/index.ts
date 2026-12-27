@@ -6,8 +6,11 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
 import { z } from "zod";
 import { logProposalEvent } from "../_shared/proposal-events.ts";
+import { resolvePortalCaller } from "../_shared/webhook-auth.ts";
 import { markDealLostForProposal, markDealSignedForProposal, syncProposalToSureContactDeal } from "../_shared/proposal-deal-sync.ts";
 import { sendProjectInvoice } from "../_shared/surecart-invoices.ts";
+import { renderAndStoreProposalPdf } from "../_shared/proposal-pdf.ts";
+import { needsPdfRender, type ProposalContent } from "../_shared/agents/proposal-spine.ts";
 import { PDFDocument, PDFFont, PDFPage, rgb, type PDFImage } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 
@@ -273,6 +276,12 @@ async function isCallerAdmin(req: Request, supabase: any): Promise<boolean> {
   const auth = req.headers.get("authorization") || "";
   const token = auth.replace(/^Bearer\s+/i, "");
   if (!token) return false;
+  // The anon key proves nothing, and a view-as session sends exactly that in
+  // Authorization (its real credential is x-portal-view-as). Reject it here
+  // rather than relying on auth.getUser() happening to find no user for a
+  // sub-less JWT — same explicit check resolvePortalCaller makes.
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (anonKey && token === anonKey) return false;
   try {
     const { data: { user } } = await supabase.auth.getUser(token);
     if (!user) return false;
@@ -407,6 +416,12 @@ const ActionSchema = z.discriminatedUnion("action", [
 ]);
 
 const ADMIN_ONLY = new Set(["upload-url", "create", "mark-ready", "void", "delete", "activity", "notify", "supersede"]);
+// CRE-536: these are the portal's — list/get/sign/decline/download — and
+// until now the only check on any of them was "clientId matches
+// proposalId", with no proof the caller was that client at all.
+// isCallerAdmin already covers the admin half; this is the other half,
+// via resolvePortalCaller.
+const PORTAL_ACTIONS = new Set(["list", "get", "sign", "decline", "download"]);
 
 
 interface ProposalRow {
@@ -639,6 +654,18 @@ Deno.serve(async (req) => {
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
+    if (PORTAL_ACTIONS.has(input.action) && !callerIsAdmin) {
+      // `input.action` is passed so a CRE-811 view-as token can be checked
+      // against the read allowlist: the client portal's bridge delegates
+      // `document` here as `download`, and that one action is all a view-as
+      // token may reach. Signing and declining stay closed to it.
+      const caller = await resolvePortalCaller(req, input.clientId, input.action);
+      if (caller.kind === "unauthorized") {
+        return new Response(JSON.stringify({ error: "Unauthorized" }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+    }
+
     const { data: client, error: clientErr } = await supabase
       .from("clients").select("id, business_name, contact_name, contact_email, archived")
       .eq("id", input.clientId).maybeSingle();
@@ -830,7 +857,7 @@ Deno.serve(async (req) => {
 
     if (input.action === "notify") {
       const { data: row } = await supabase.from("client_proposals")
-        .select("id, title, status, client_project_id, sent_at, source_pdf_path, content, total_cents, version")
+        .select("id, title, status, client_project_id, sent_at, source_pdf_path, pdf_generated_at, content, total_cents, version")
         .eq("id", input.proposalId).eq("client_id", input.clientId).maybeSingle();
       if (!row) return respond({ error: "Proposal not found" }, 404);
       if (row.status === "signed") return respond({ error: "That proposal is already signed" }, 409);
@@ -844,6 +871,22 @@ Deno.serve(async (req) => {
       if (!row.source_pdf_path && !row.content) {
         // Sending someone to an empty document is worse than not sending.
         return respond({ error: "There is nothing to read yet — no PDF and no written content" }, 409);
+      }
+
+      // A builder-written proposal has content but, until now, no PDF — this
+      // is the only thing that makes it a document the portal can show and
+      // the signing flow can hash, same as `send_proposal` already does for
+      // an agent-initiated send. Without this, admin's own "send"/"resend"
+      // path (this action) could mark a content-only proposal "sent" with
+      // nothing behind it, which is CRE-832.
+      if (needsPdfRender(row)) {
+        const rendered = await renderAndStoreProposalPdf(
+          supabase, row.id, input.clientId, row.title, row.content as ProposalContent, "admin",
+        );
+        if (!rendered.ok) {
+          return respond({ error: `Could not prepare the document to send: ${rendered.error}` }, 502);
+        }
+        row.source_pdf_path = rendered.path;
       }
 
       const to = input.to || client.contact_email;

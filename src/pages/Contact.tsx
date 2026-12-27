@@ -219,12 +219,11 @@ const Contact = () => {
                     className="w-full bg-transparent border-0 border-b border-b-sand py-3 font-serif text-lg font-light text-foreground outline-none focus:border-b-accent transition-colors duration-300 appearance-none bg-[url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2212%22%20height%3D%228%22%20viewBox%3D%220%200%2012%208%22%3E%3Cpath%20d%3D%22M1%201l5%205%205-5%22%20stroke%3D%22%23A89F94%22%20stroke-width%3D%221.5%22%20fill%3D%22none%22/%3E%3C/svg%3E')] bg-no-repeat bg-[right_4px_center]"
                   >
                     <option value="" disabled>Select a service</option>
-                    <option value="growth">AI OS Growth — with Business Brain</option>
-                    <option value="launch">AI OS Launch</option>
-                    <option value="lead-auto">Lead Capture + Onboarding Automation</option>
-                    <option value="content-auto">Social Content Publishing Automation</option>
-                    <option value="custom">Custom Add-On Build</option>
-                    <option value="unsure">Not Sure Yet — Let's Talk</option>
+                    {/* submit-contact passes an unmapped value straight to SureContact,
+                        so these are written the way they should read there. */}
+                    <option value="Fractional CAIO">Hire a CAIO</option>
+                    <option value="Web or Mobile App">Web or Mobile App</option>
+                    <option value="unsure">Not Sure Yet, Let's Talk</option>
                   </select>
                 </div>
 

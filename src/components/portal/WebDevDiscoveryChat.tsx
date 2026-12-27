@@ -1,11 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
-
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
-const PUB_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
-
-type Msg = { role: "user" | "assistant"; content: string };
+import { useEffect, useRef } from "react";
+import { useWebDevDiscoveryChat } from "@/components/portal/useWebDevDiscoveryChat";
 
 type Props = {
   clientId: string;
@@ -13,6 +7,7 @@ type Props = {
   contactName: string | null;
   /** True once the client has signed (and the agency has counter-signed) the contract for this project. */
   contractSigned: boolean;
+  adminPreview: boolean;
 };
 
 export default function WebDevDiscoveryChat({
@@ -20,120 +15,19 @@ export default function WebDevDiscoveryChat({
   projectId,
   contactName,
   contractSigned,
+  adminPreview,
 }: Props) {
-  const [loading, setLoading] = useState(true);
-  const [messages, setMessages] = useState<Msg[]>([]);
-  const [input, setInput] = useState("");
-  const [sending, setSending] = useState(false);
-  const [completed, setCompleted] = useState(false);
-  const [submittedAt, setSubmittedAt] = useState<string | null>(null);
+  const {
+    loading, messages, sending, completed, submittedAt, input, setInput, send, firstName,
+  } = useWebDevDiscoveryChat({ clientId, projectId, contactName, contractSigned, adminPreview });
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  const greetedRef = useRef(false);
-
-  const firstName = useMemo(
-    () => (contactName?.trim().split(/\s+/)[0]) || "there",
-    [contactName],
-  );
-
-  // ----- Initial load: pull any persisted conversation for this project -----
-  useEffect(() => {
-    if (!contractSigned) { setLoading(false); return; }
-    let cancelled = false;
-    (async () => {
-      try {
-        const { data, error } = await supabase
-          .from("web_dev_discovery")
-          .select("conversation, completed, submitted_at")
-          .eq("client_project_id", projectId)
-          .maybeSingle();
-        if (cancelled) return;
-        if (error) {
-          console.error("[discovery] load error:", error);
-        }
-        if (data) {
-          const conv = Array.isArray(data.conversation) ? (data.conversation as Msg[]) : [];
-          setMessages(conv);
-          setCompleted(!!data.completed);
-          setSubmittedAt((data.submitted_at as string | null) ?? null);
-          // If there's already an opening message persisted, don't re-greet.
-          if (conv.length > 0) greetedRef.current = true;
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [clientId, projectId, contractSigned]);
 
   // Scroll to bottom on new messages.
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages, sending]);
-
-  const callChat = useCallback(
-    async (message: string, history: Msg[]): Promise<void> => {
-      setSending(true);
-      try {
-        const resp = await fetch(`${SUPABASE_URL}/functions/v1/web-dev-discovery-chat`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${PUB_KEY}`,
-          },
-          body: JSON.stringify({
-            clientId,
-            projectId,
-            message,
-            conversationHistory: history,
-          }),
-        });
-
-        if (!resp.ok) {
-          if (resp.status === 429) toast.error("AI is busy — please wait a moment.");
-          else toast.error("Could not reach the assistant.");
-          return;
-        }
-
-        const data = await resp.json();
-        const newHistory: Msg[] = Array.isArray(data?.history)
-          ? data.history
-          : [...history, ...(message ? [{ role: "user" as const, content: message }] : []), { role: "assistant" as const, content: data?.reply ?? "" }];
-        setMessages(newHistory);
-
-        if (data?.completed) {
-          setCompleted(true);
-          setSubmittedAt(new Date().toISOString());
-        }
-      } catch (e) {
-        console.error(e);
-        toast.error("Connection error.");
-      } finally {
-        setSending(false);
-      }
-    },
-    [clientId, projectId],
-  );
-
-  // Auto-greet on first open if no conversation exists yet.
-  useEffect(() => {
-    if (loading || !contractSigned || completed) return;
-    if (greetedRef.current) return;
-    if (messages.length > 0) { greetedRef.current = true; return; }
-    greetedRef.current = true;
-    callChat("", []);
-  }, [loading, contractSigned, completed, messages.length, callChat]);
-
-  const send = async () => {
-    const text = input.trim();
-    if (!text || sending || completed) return;
-    setInput("");
-    // Optimistically append the user message so it appears immediately.
-    const next: Msg[] = [...messages, { role: "user", content: text }];
-    setMessages(next);
-    await callChat(text, messages);
-  };
 
   const onKeyDown: React.KeyboardEventHandler<HTMLTextAreaElement> = (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -177,7 +71,7 @@ export default function WebDevDiscoveryChat({
 
       {completed && (
         <div role="status" aria-live="polite" style={completeBannerStyle}>
-          Your questionnaire is complete. Bree has been notified and will be in touch within 48 hours.
+          Your questionnaire is complete. Bree has been notified — your next step is the Brand Kit, which just unlocked in your portal.
           {submittedAt && (
             <span style={{ display: "block", marginTop: 4, opacity: 0.7, fontSize: 13, letterSpacing: "0.06em" }}>
               Submitted {new Date(submittedAt).toLocaleString()}

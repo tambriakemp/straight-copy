@@ -16,7 +16,7 @@
 // rather than left unreferenced: an orphaned component that renders the
 // previous design is one import away from coming back.
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import PortalShell, { type PortalView } from "@/components/portal/PortalShell";
 import ProjectTypeIcon from "@/components/admin/cv/ProjectTypeIcon";
 import EmptyState from "@/components/admin/cv/EmptyState";
@@ -29,6 +29,7 @@ import {
 } from "@/lib/proposalStatus";
 import { bucketInvoices, type MoneyInvoice } from "@/lib/moneyRollup";
 import { FileText, Receipt } from "lucide-react";
+import { portalFetch } from "@/lib/portalFetch";
 
 type Project = { id: string; type: string; name: string; status: string; updated_at: string };
 type PortalClient = {
@@ -39,10 +40,6 @@ type PortalClient = {
   build_start_date: string | null;
   delivery_date: string | null;
 };
-
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
-const PUB_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
-
 
 interface PortalProposal {
   id: string; title: string; status: string; client_project_id: string;
@@ -61,6 +58,7 @@ interface PortalInvoice {
 export default function Portal() {
   const { clientId } = useParams<{ clientId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
 
   const impersonationKey = clientId ? `cre8-portal-as-admin-${clientId}` : "";
   const adminPreview = useMemo(() => {
@@ -89,8 +87,18 @@ export default function Portal() {
   // The view lives in the URL as ?v=, so a link from a project page can
   // land on Payments rather than on Home with a note to go and find it.
   const urlView = searchParams.get("v");
+  // CRE-776: this page is mounted at /portal/:clientId/projects now -- the
+  // client's home is the new ClientHome at /portal/:clientId. Landing on the
+  // old home view at a URL ending in "projects" would show a client two home
+  // screens with different designs, so the path decides the default and ?v=
+  // still overrides it for the links that already carry one.
+  const atProjects = location.pathname.endsWith("/projects");
   const [view, setViewState] = useState<PortalView>(
-    urlView === "projects" || urlView === "proposals" || urlView === "payments" ? urlView : "home",
+    urlView === "projects" || urlView === "proposals" || urlView === "payments"
+      ? urlView
+      : atProjects
+        ? "projects"
+        : "home",
   );
   const setView = (v: PortalView) => {
     setViewState(v);
@@ -110,11 +118,11 @@ export default function Portal() {
     (async () => {
       setLoading(true);
       try {
-        const resp = await fetch(`${SUPABASE_URL}/functions/v1/brand-kit-intake`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${PUB_KEY}` },
-          body: JSON.stringify({ clientId, action: "resolve", asAdmin: adminPreview }),
-        });
+        const resp = await portalFetch(
+          "brand-kit-intake",
+          { clientId, action: "resolve", asAdmin: adminPreview },
+          adminPreview,
+        );
         if (resp.status === 404) { if (!cancelled) setNotFound(true); return; }
         if (!resp.ok) throw new Error("portal load failed");
         const data = await resp.json();
@@ -139,11 +147,7 @@ export default function Portal() {
     (async () => {
       const call = async (fn: string, body: Record<string, unknown>) => {
         try {
-          const r = await fetch(`${SUPABASE_URL}/functions/v1/${fn}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${PUB_KEY}` },
-            body: JSON.stringify(body),
-          });
+          const r = await portalFetch(fn, body, adminPreview);
           return r.ok ? await r.json() : null;
         } catch { return null; }
       };
@@ -178,7 +182,7 @@ export default function Portal() {
       setAllInvoices(flat);
     })();
     return () => { cancelled = true; };
-  }, [clientId]);
+  }, [clientId, adminPreview]);
 
   const qs = searchParams.toString() ? `?${searchParams.toString()}` : "";
 

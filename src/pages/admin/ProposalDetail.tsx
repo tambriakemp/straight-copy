@@ -12,6 +12,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Download, ExternalLink } from "lucide-react";
+import PdfFrame from "@/components/PdfFrame";
 import AdminLayout from "@/components/admin/AdminLayout";
 import EmptyState from "@/components/admin/cv/EmptyState";
 import { supabase } from "@/integrations/supabase/client";
@@ -217,12 +218,14 @@ export default function ProposalDetail() {
             <div className="cv-paper">
               <div className="cv-paper__sheet">
                 {pdfUrl ? (
-                  <iframe // page-width, not 100: a US Letter page is 816px and this
-                      // frame is narrower than that on most screens, so 100%
-                      // clipped the right edge and gave the viewer its own
-                      // horizontal scrollbar. Verified in Chromium against a
-                      // ruled test PDF — 100 clips, page-width fits.
-                      src={`${pdfUrl}#navpanes=0&toolbar=1&zoom=page-width`} title={p.title} />
+                  /* Through PdfFrame, never straight at `pdfUrl` (CRE-829):
+                     Chromium hands a cross-origin PDF to the download manager
+                     and leaves the frame blank whenever Storage answers with
+                     octet-stream or an attachment disposition, both of which
+                     it does. PdfFrame fetches the bytes and builds a
+                     same-origin blob with the type forced. It also carries the
+                     zoom=page-width fix, so the page no longer clips. */
+                  <PdfFrame url={pdfUrl} title={p.title} />
                 ) : (
                   <div className="cv-paper__none">
                     No PDF on this proposal yet. Upload one and it reads here.

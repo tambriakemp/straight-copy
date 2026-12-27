@@ -29,8 +29,8 @@ const pillars = [
 ];
 
 const stats = [
-  { num: "2", label: "Core automations every client gets" },
-  { num: "3", label: "Monthly deliverables that compound" },
+  { num: "1", label: "CAIO for your whole company" },
+  { num: "3", label: "Foundations built in setup: website, marketing, automation" },
   { num: "0", label: "Tech knowledge required from you" },
   { num: "∞", label: "The system has no ceiling" },
 ];
@@ -227,10 +227,10 @@ const PhilosophyPage = () => {
               Start the Architecture
             </Link>
             <Link
-              to="/services"
+              to="/fractional-caio"
               className="font-sans text-[13px] tracking-[0.2em] uppercase text-stone no-underline flex items-center gap-2.5 hover:gap-4 hover:text-warm-white transition-all duration-300 after:content-['→']"
             >
-              See what we build
+              What is a fractional CAIO?
             </Link>
           </div>
         </section>

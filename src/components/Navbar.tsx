@@ -7,7 +7,7 @@ interface NavbarProps {
 }
 
 const navItems = [
-  { name: "Services", path: "/services" },
+  { name: "Fractional CAIO", path: "/fractional-caio" },
   { name: "How It Works", path: "/how-it-works" },
   { name: "Philosophy", path: "/philosophy" },
   { name: "Contact", path: "/contact" },

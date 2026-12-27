@@ -6,17 +6,25 @@
 //               and emails the team via send-transactional-email.
 //
 // verify_jwt = false (public). All access is mediated by the function.
+//
+// CRE-536: "mediated by the function" used to mean "the clientId in the
+// body is believed." Every action here now also requires the caller's
+// own bearer token to resolve to an ACTIVE portal member of that
+// clientId (or an admin) via resolvePortalCaller.
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
 import { flipChecklistItem } from "../_shared/auto-checklist.ts";
+import { resolvePortalCaller } from "../_shared/webhook-auth.ts";
+import { CLAUDE_MODEL } from "../_shared/models.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
+  // `x-portal-view-as` is a non-simple header, so a browser will preflight it
+  // and drop the request if it is not named here. CRE-818.
   "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+    "authorization, x-client-info, apikey, content-type, x-portal-view-as, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
 const ANTHROPIC_API = "https://api.anthropic.com/v1/messages";
-const CLAUDE_MODEL = "claude-sonnet-4-5";
 const MAX_TOKENS = 1024;
 
 const SYSTEM_PROMPT = `You are the CRE8 Visions Brand Kit guide — a warm, editorial, deeply curious creative director helping a client define the visual foundation of their brand.
@@ -202,6 +210,19 @@ Deno.serve(async (req) => {
       });
     }
 
+    // `action` is passed so that a CRE-811 view-as token can be checked
+    // against the read allowlist in `_shared/portal-view-as.ts`, which since
+    // CRE-818 lets `resolve` -- and only `resolve` -- through. Without the
+    // argument every view-as caller is refused, which is the right default
+    // and is why the Project and Files screens used to error in a preview.
+    const caller = await resolvePortalCaller(req, clientId, action);
+    if (caller.kind === "unauthorized") {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Validate the client via the SECURITY DEFINER RPC (also confirms not archived).
     const { data: portalData, error: portalErr } = await supabase.rpc("get_portal_client", {
       _client_id: clientId,
@@ -217,36 +238,23 @@ Deno.serve(async (req) => {
     // ---------- RESOLVE ----------
     if (action === "resolve") {
       // Flip portal_accessed when a real client (not admin impersonation) loads the portal.
-      if (!body.asAdmin) {
+      //
+      // CRE-818: `caller.kind` is the half of this the browser cannot lie
+      // about. `body.asAdmin` is a flag the frontend sets and was the only
+      // guard here, which was survivable while every caller held a session --
+      // but a view-as token resolves to `admin` and is the one caller whose
+      // whole purpose is to look without leaving a mark. A preview that
+      // ticked "the client opened their portal" would be this card's bug in
+      // the one direction nobody would notice, because the checklist does not
+      // say who ticked it.
+      if (!body.asAdmin && caller.kind !== "admin") {
         try { await flipChecklistItem(supabase as any, clientId, "intake", "intake.portal_accessed"); } catch {/* ignore */}
       }
       const { data: row } = await supabase
         .from("clients")
-        .select("brand_kit_conversation, brand_kit_intake_submitted_at, contact_email, client_account_access, surecart_subscription_id, subscription_status, subscription_canceled_at, subscription_current_period_end, subscription_cancel_at_period_end, onboarding_submission_id")
+        .select("brand_kit_conversation, brand_kit_intake_submitted_at, contact_email")
         .eq("id", clientId)
         .maybeSingle();
-
-      // Look up the active onboarding (Brand Voice) chat invite tied to this client.
-      // Used by the portal to render a "complete the onboarding chat" card on intake.
-      let onboardingInvite: { token: string; completed: boolean } | null = null;
-      if (row?.onboarding_submission_id) {
-        const { data: inv } = await supabase
-          .from("onboarding_invites")
-          .select("token, revoked, completed_at")
-          .eq("submission_id", row.onboarding_submission_id)
-          .maybeSingle();
-        if (inv && !inv.revoked) onboardingInvite = { token: inv.token, completed: !!inv.completed_at };
-      }
-      if (!onboardingInvite && row?.contact_email) {
-        const { data: invByEmail } = await supabase
-          .from("onboarding_invites")
-          .select("token, revoked, completed_at")
-          .eq("contact_email", row.contact_email)
-          .order("created_at", { ascending: false })
-          .limit(1);
-        const cand = invByEmail?.[0];
-        if (cand && !cand.revoked) onboardingInvite = { token: cand.token, completed: !!cand.completed_at };
-      }
 
       // Projects for this client. Drives which portal sections render and powers
       // the multi-project portal index.
@@ -258,23 +266,33 @@ Deno.serve(async (req) => {
       const projects = (projectsRows ?? []) as Array<{ id: string; type: string; name: string; status: string; updated_at: string }>;
       const projectTypes = Array.from(new Set(projects.map((r) => r.type).filter(Boolean)));
 
+      // CRE-780: the Brand Kit is Node 03 of the Web Dev journey — it stays
+      // locked until the discovery chat for the client's web_development
+      // project is complete. Clients with no web_development project at all
+      // (e.g. social-only) are never gated by this. Admins (including the
+      // "preview as admin" path) always bypass the gate — they need to be
+      // able to see and test the page regardless of the client's progress.
+      const webDevProject = projects.find((p) => p.type === "web_development") ?? null;
+      let discoveryGate: { required: boolean; completed: boolean; projectId: string | null } =
+        { required: false, completed: true, projectId: null };
+      if (webDevProject && caller.kind !== "admin") {
+        const { data: discoveryRow } = await supabase
+          .from("web_dev_discovery")
+          .select("completed")
+          .eq("client_project_id", webDevProject.id)
+          .maybeSingle();
+        discoveryGate = { required: true, completed: !!discoveryRow?.completed, projectId: webDevProject.id };
+      }
+
       return new Response(
         JSON.stringify({
           client: portalData,
           contactEmail: row?.contact_email ?? null,
           conversation: row?.brand_kit_conversation ?? [],
           submittedAt: row?.brand_kit_intake_submitted_at ?? null,
-          accountAccess: row?.client_account_access ?? {},
-          onboardingInvite,
           projectTypes,
           projects,
-          subscription: {
-            id: row?.surecart_subscription_id ?? null,
-            status: row?.subscription_status ?? null,
-            canceled_at: row?.subscription_canceled_at ?? null,
-            current_period_end: row?.subscription_current_period_end ?? null,
-            cancel_at_period_end: row?.subscription_cancel_at_period_end ?? false,
-          },
+          discoveryGate,
         }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
@@ -607,104 +625,11 @@ Deno.serve(async (req) => {
       );
     }
 
-    // ---------- ACCOUNT ACCESS: RESOLVE ----------
-    if (action === "account-access-resolve") {
-      const { data: row } = await supabase
-        .from("clients")
-        .select("client_account_access")
-        .eq("id", clientId)
-        .maybeSingle();
-      return new Response(
-        JSON.stringify({ accountAccess: row?.client_account_access ?? {} }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
-    }
-
-    // ---------- ACCOUNT ACCESS: SAVE ----------
-    if (action === "account-access-save") {
-      const payload = (body.accountAccess && typeof body.accountAccess === "object")
-        ? body.accountAccess as Record<string, unknown>
-        : {};
-
-      // Whitelist + sanitize fields
-      const KNOWN_KEYS = new Set([
-        "surecontact", "copost", "social_media",
-        "social_instagram", "social_tiktok", "social_linkedin", "social_facebook", "social_youtube", "social_pinterest",
-        "website", "claude",
-      ]);
-      const sanitizedChecks: Record<string, boolean> = {};
-      for (const [k, v] of Object.entries(payload.checks ?? {})) {
-        if (KNOWN_KEYS.has(k)) sanitizedChecks[k] = Boolean(v);
-      }
-      const notes = typeof payload.notes === "string" ? payload.notes.slice(0, 4000) : "";
-      const files: Array<{ path: string; name: string; size: number }> = Array.isArray(payload.files)
-        ? (payload.files as any[]).slice(0, 10).map((f) => ({
-            path: typeof f?.path === "string" ? f.path.slice(0, 500) : "",
-            name: typeof f?.name === "string" ? f.name.slice(0, 200) : "",
-            size: typeof f?.size === "number" ? f.size : 0,
-          })).filter((f) => f.path)
-        : [];
-
-      // Whitelisted free-text fields
-      const FIELD_KEYS = new Set<string>([]);
-      const sanitizedFields: Record<string, string> = {};
-      for (const [k, v] of Object.entries(payload.fields ?? {})) {
-        if (FIELD_KEYS.has(k) && typeof v === "string") {
-          sanitizedFields[k] = v.slice(0, 500);
-        }
-      }
-
-      // Tier-aware "all required" check
-      const tier = (portalData as any).tier as string;
-      const requiredKeys = ["surecontact", "copost", "website"];
-      if (tier === "growth") requiredKeys.push("claude");
-      const allDone = requiredKeys.every((k) => sanitizedChecks[k] === true);
-      const submittedAt = allDone ? new Date().toISOString() : null;
-
-
-      const nextState = {
-        checks: sanitizedChecks,
-        notes,
-        files,
-        fields: sanitizedFields,
-        updated_at: new Date().toISOString(),
-        submitted_at: submittedAt,
-      };
-
-      const { error: updErr } = await supabase
-        .from("clients")
-        .update({ client_account_access: nextState })
-        .eq("id", clientId);
-      if (updErr) throw new Error(`Save account access failed: ${updErr.message}`);
-
-      // If complete, flip the intake node's accounts_submitted item to done.
-      // Match by stable `key` first, with `auto_key` as legacy fallback.
-      if (allDone) {
-        const { data: intakeNode } = await supabase
-          .from("journey_nodes")
-          .select("id, checklist")
-          .eq("client_id", clientId)
-          .eq("key", "intake")
-          .maybeSingle();
-        if (intakeNode) {
-          const current = Array.isArray(intakeNode.checklist) ? intakeNode.checklist as any[] : [];
-          const next = current.map((it: any) =>
-            it && (it.key === "intake.accounts_submitted" || it.auto_key === "accounts_submitted")
-              ? { ...it, done: true }
-              : it,
-          );
-          await supabase
-            .from("journey_nodes")
-            .update({ checklist: next })
-            .eq("id", intakeNode.id);
-        }
-      }
-
-      return new Response(
-        JSON.stringify({ success: true, accountAccess: nextState }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
-    }
+    // ---------- ACCOUNT ACCESS: RESOLVE / SAVE ----------
+    // Moved to `client-portal`'s `account-access` / `save-account-access`
+    // actions (CRE-822, G4) -- the plugin's version of this form, with the
+    // secure note sealed as a saved login rather than read back in clear
+    // from this jsonb column. See `AccountAccessSection.tsx`.
 
     // ---------- SAVE LOGO PROGRESS ----------
     // Incrementally persists the uploaded logo + extracted palette to the client's

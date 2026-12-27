@@ -3,16 +3,25 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import AccountAccessSection, { type AccountAccessState } from "@/components/portal/AccountAccessSection";
+import { supabasePortal } from "@/integrations/supabase/portalClient";
+import { portalFetch } from "@/lib/portalFetch";
+import AccountAccessSection from "@/components/portal/AccountAccessSection";
 import AuditsSection from "@/components/portal/AuditsSection";
 import ContractSection from "@/components/portal/ContractSection";
 import FilesSection from "@/components/portal/FilesSection";
 import PortalLoginsSection from "@/components/portal/PortalLoginsSection";
 import PortalShell, { type PortalView } from "@/components/portal/PortalShell";
-import SubscriptionSection, { type SubscriptionState } from "@/components/portal/SubscriptionSection";
+import SubscriptionSection from "@/components/portal/SubscriptionSection";
 import WebDevDiscoveryChat from "@/components/portal/WebDevDiscoveryChat";
 import { projectTypeStyle } from "@/lib/projectType";
-import { phaseLadder, phaseSummary, PHASE_WORD, type PhaseNode } from "@/lib/journeyPhases";
+import { phaseSummary, PHASE_WORD } from "@/lib/journeyPhases";
+import { clientPortal } from "@/lib/clientPortalApi";
+import type {
+  AccountAccessView,
+  PortalMilestone,
+  PortalOnboardingInvite,
+  PortalSubscription,
+} from "@/lib/clientPortalWire";
 
 /** The tabs on one project, as board 16 lays them out. */
 type ProjectTab = "overview" | "audits" | "files" | "logins" | "brand";
@@ -39,9 +48,6 @@ type PortalClient = {
   delivery_video_url: string | null;
   active_node: ActiveNode | null;
 };
-
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
-const PUB_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
 
 const cleanContent = (text: string) =>
   text
@@ -71,6 +77,11 @@ export default function PortalProject() {
     try { return sessionStorage.getItem(impersonationKey) === "1"; } catch { return false; }
   }, [clientId, searchParams, impersonationKey]);
 
+  // CRE-536: the Supabase client to use for direct table/RPC reads below —
+  // the admin's own session while previewing, otherwise the portal
+  // session the client signed into. Never anon.
+  const sb = adminPreview ? supabase : supabasePortal;
+
   const exitPreview = () => {
     try { sessionStorage.removeItem(impersonationKey); } catch { /* ignore */ }
     if (searchParams.has("as")) {
@@ -87,19 +98,19 @@ export default function PortalProject() {
   const [client, setClient] = useState<PortalClient | null>(null);
   const [submittedAt, setSubmittedAt] = useState<string | null>(null);
   const [contactEmail, setContactEmail] = useState<string | null>(null);
-  const [accountAccess, setAccountAccess] = useState<AccountAccessState>({});
-  const [onboardingInvite, setOnboardingInvite] = useState<{ token: string; completed: boolean } | null>(null);
-  const [subscription, setSubscription] = useState<SubscriptionState>({
-    id: null,
-    status: null,
-    canceled_at: null,
-    current_period_end: null,
-    cancel_at_period_end: false,
-  });
+  // CRE-822, G4: no longer part of `brand-kit-intake`'s `resolve` -- its own
+  // fetch below, against the plugin-backed `client-portal` function. Null
+  // until that call answers, same as `client` above.
+  const [accountAccess, setAccountAccess] = useState<AccountAccessView | null>(null);
+  // CRE-822, G5/G6: both loaded by the separate effect below, against the
+  // plugin-backed `client-portal` function -- `brand-kit-intake`'s `resolve`
+  // no longer carries either field.
+  const [onboardingInvite, setOnboardingInvite] = useState<PortalOnboardingInvite | null>(null);
+  const [subscription, setSubscription] = useState<PortalSubscription | null>(null);
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [contractSigned, setContractSigned] = useState(false);
   const [tab, setTab] = useState<ProjectTab>("overview");
-  const [phases, setPhases] = useState<PhaseNode[]>([]);
+  const [ladder, setLadder] = useState<PortalMilestone[]>([]);
   const navigate = useNavigate();
 
   /** The portal home, on a given view, keeping whatever is in the URL. */
@@ -162,14 +173,11 @@ export default function PortalProject() {
     if (!clientId) return;
     setLoading(true);
     try {
-      const resp = await fetch(`${SUPABASE_URL}/functions/v1/brand-kit-intake`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${PUB_KEY}`,
-        },
-        body: JSON.stringify({ clientId, action: "resolve", asAdmin: adminPreview }),
-      });
+      const resp = await portalFetch(
+        "brand-kit-intake",
+        { clientId, action: "resolve", asAdmin: adminPreview },
+        adminPreview,
+      );
       if (resp.status === 404) {
         setNotFound(true);
         return;
@@ -179,17 +187,6 @@ export default function PortalProject() {
       setClient(data.client);
       setSubmittedAt(data.submittedAt);
       setContactEmail(data.contactEmail);
-      setAccountAccess(data.accountAccess ?? {});
-      setOnboardingInvite(data.onboardingInvite ?? null);
-      if (data.subscription) {
-        setSubscription({
-          id: data.subscription.id ?? null,
-          status: data.subscription.status ?? null,
-          canceled_at: data.subscription.canceled_at ?? null,
-          current_period_end: data.subscription.current_period_end ?? null,
-          cancel_at_period_end: !!data.subscription.cancel_at_period_end,
-        });
-      }
       setProjects(Array.isArray(data.projects) ? data.projects : []);
 
       // Rehydrate transcript: prefer localStorage if it has more turns
@@ -208,20 +205,59 @@ export default function PortalProject() {
 
   useEffect(() => { resolve(); }, [resolve]);
 
-  // The phase ladder and the page-review count, both per project.
+  // CRE-822, G4: a separate round trip to `client-portal`, which answers
+  // from the plugin or the `/admin` tables depending on this install --
+  // `brand-kit-intake`'s `resolve` no longer carries this field.
   useEffect(() => {
-    if (!projectId) { setPhases([]); setPreviewProgress({ approved: 0, total: 0 }); return; }
+    if (!clientId) return;
     let cancelled = false;
     (async () => {
-      const { data } = await supabase.rpc("portal_project_phases", { _client_project_id: projectId });
-      if (!cancelled) setPhases((data ?? []) as PhaseNode[]);
+      try {
+        const view = await clientPortal.accountAccess(clientId, adminPreview);
+        if (!cancelled) setAccountAccess(view);
+      } catch (e) {
+        console.error("[account-access] load failed", e);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [clientId, adminPreview]);
+
+  // CRE-822, G5/G6: the plan card and the Brand Voice invite banner, the
+  // same move as account-access above -- `brand-kit-intake`'s `resolve` no
+  // longer carries `subscription` or `onboardingInvite`.
+  useEffect(() => {
+    if (!clientId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const [subscriptions, invite] = await Promise.all([
+          clientPortal.subscriptions(clientId, adminPreview),
+          clientPortal.onboardingInvite(clientId, adminPreview),
+        ]);
+        if (cancelled) return;
+        setSubscription(subscriptions[0] ?? null);
+        setOnboardingInvite(invite);
+      } catch (e) {
+        console.error("[subscription/onboarding-invite] load failed", e);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [clientId, adminPreview]);
+
+  // The phase ladder and the page-review count, both per project.
+  useEffect(() => {
+    if (!projectId || !clientId) { setLadder([]); setPreviewProgress({ approved: 0, total: 0 }); return; }
+    let cancelled = false;
+    (async () => {
+      const milestones = await clientPortal.projectPhases(clientId, projectId, adminPreview);
+      if (!cancelled) setLadder(milestones);
 
       try {
-        const r = await fetch(`${SUPABASE_URL}/functions/v1/preview-approvals`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${PUB_KEY}` },
-          body: JSON.stringify({ action: "list", client_project_id: projectId }),
-        });
+        const r = await portalFetch(
+          "preview-approvals",
+          { action: "list", client_project_id: projectId },
+          adminPreview,
+        );
         if (!r.ok) throw new Error("no preview");
         const out = await r.json() as { pages?: Array<{ approval?: unknown }> };
         const pages = out.pages ?? [];
@@ -237,7 +273,7 @@ export default function PortalProject() {
       }
     })();
     return () => { cancelled = true; };
-  }, [projectId]);
+  }, [projectId, clientId, adminPreview]);
 
   // Check whether the contract for the current web-dev project has been signed.
   // This gates the discovery questionnaire chat.
@@ -246,7 +282,7 @@ export default function PortalProject() {
     let cancelled = false;
     (async () => {
       try {
-        const { data } = await supabase
+        const { data } = await sb
           .from("client_contracts")
           .select("id, client_signed_at")
           .eq("client_project_id", projectId)
@@ -259,7 +295,7 @@ export default function PortalProject() {
       }
     })();
     return () => { cancelled = true; };
-  }, [projectId]);
+  }, [projectId, sb]);
 
 
   // Persist transcript locally
@@ -295,7 +331,11 @@ export default function PortalProject() {
     if (loading || notFound || !client || !focus) return;
     const target = focus === "contract" ? { tab: "overview" as const, id: "portal-contract" }
       : focus === "brand-kit" ? { tab: "brand" as const, id: "portal-brand-kit" }
-        : null;
+        // CRE-776: the new client nav has a Files item and no Files screen of
+        // its own — it opens this tab. No id to scroll to, because the tab
+        // IS the destination; the empty string simply finds nothing.
+        : focus === "files" ? { tab: "files" as const, id: "" }
+          : null;
     if (!target) return;
     setTab(target.tab);
     const t = window.setTimeout(() => {
@@ -314,14 +354,11 @@ export default function PortalProject() {
     setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
 
     try {
-      const resp = await fetch(`${SUPABASE_URL}/functions/v1/brand-kit-intake`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${PUB_KEY}`,
-        },
-        body: JSON.stringify({ clientId, action: "chat", messages: history }),
-      });
+      const resp = await portalFetch(
+        "brand-kit-intake",
+        { clientId, action: "chat", messages: history },
+        adminPreview,
+      );
 
       if (!resp.ok || !resp.body) {
         if (resp.status === 429) toast.error("AI is busy — please wait a moment.");
@@ -392,14 +429,11 @@ export default function PortalProject() {
     if (!clientId) return;
     setSubmitting(true);
     try {
-      const resp = await fetch(`${SUPABASE_URL}/functions/v1/brand-kit-intake`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${PUB_KEY}`,
-        },
-        body: JSON.stringify({ clientId, action: "complete", messages }),
-      });
+      const resp = await portalFetch(
+        "brand-kit-intake",
+        { clientId, action: "complete", messages },
+        adminPreview,
+      );
       const data = await resp.json();
       if (!resp.ok || !data.success) throw new Error(data.error || "Submit failed");
       setSubmittedAt(data.submittedAt);
@@ -533,7 +567,6 @@ export default function PortalProject() {
   }
   const openTodo = todo.filter((x) => x.state !== "done").length;
 
-  const ladder = phaseLadder(phases);
   const ladderLine = phaseSummary(ladder);
 
   const tabs: Array<{ key: ProjectTab; label: string }> = [
@@ -592,7 +625,7 @@ export default function PortalProject() {
           {ladder.length > 0 ? (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               {ladder.map((p) => (
-                <div key={p.id}
+                <div key={p.key}
                   className={`cv-ph ${p.state === "done" ? "cv-ph--done" : p.state === "now" ? "cv-ph--now" : ""}`}>
                   <small>{PHASE_WORD[p.state]}</small>{p.label}
                 </div>
@@ -687,6 +720,7 @@ export default function PortalProject() {
             clientId={clientId!} projectId={currentProject!.id}
             contactName={client.contact_name}
             eyebrow={isWebDev ? null : "Node 01 · Intake"}
+            adminPreview={adminPreview}
           />
         </div>
       )}
@@ -696,6 +730,7 @@ export default function PortalProject() {
           <WebDevDiscoveryChat
             clientId={clientId!} projectId={currentProject!.id}
             contactName={client.contact_name} contractSigned={contractSigned}
+            adminPreview={adminPreview}
           />
         </div>
       )}
@@ -704,9 +739,13 @@ export default function PortalProject() {
           list that points at it rather than on a tab of its own. The
           Logins tab is the other half: named accounts the client hands
           over, one row each. */}
-      {isAutomation && (
+      {isAutomation && accountAccess && (
         <div id="portal-account-access" style={{ scrollMarginTop: 24 }}>
-          <AccountAccessSection clientId={clientId!} tier={client.tier} initial={accountAccess} />
+          <AccountAccessSection
+            clientId={clientId!}
+            initial={accountAccess}
+            adminPreview={adminPreview}
+          />
         </div>
       )}
 
@@ -734,7 +773,7 @@ export default function PortalProject() {
           <BrandKitRouter onChoose={setBkPath} />
         ) : bkPath === "yes" ? (
           <BrandKitFastSubmit
-            clientId={clientId!} submitting={submitting} setSubmitting={setSubmitting}
+            clientId={clientId!} adminPreview={adminPreview} submitting={submitting} setSubmitting={setSubmitting}
             onSwitchToChat={() => setBkPath("no")}
             onSubmitted={(at) => {
               setSubmittedAt(at); setBkPath(null);
@@ -749,7 +788,10 @@ export default function PortalProject() {
         )}
       </div>
       {onboardingInvite ? (
-        <BrandVoiceAccordion token={onboardingInvite.token} completed={onboardingInvite.completed} />
+        <BrandVoiceAccordion
+          token={onboardingInvite.token}
+          completed={onboardingInvite.completedAt !== null}
+        />
       ) : (
         <section className="cv-card cv-card-pad">
           <div className="cv-card-head"><h2 className="cv-card-title">Brand voice</h2></div>
@@ -764,7 +806,7 @@ export default function PortalProject() {
 
   const money = isAutomation ? (
     <div id="portal-subscription" style={{ scrollMarginTop: 24 }}>
-      <SubscriptionSection clientId={clientId!} tier={client.tier} initial={subscription} />
+      <SubscriptionSection clientId={clientId!} tier={client.tier} subscription={subscription} adminPreview={adminPreview} />
     </div>
   ) : null;
 
@@ -817,15 +859,15 @@ export default function PortalProject() {
             </p>
           </section>
         ) : tab === "audits" ? (
-          <AuditsSection clientProjectId={currentProject.id} />
+          <AuditsSection clientId={clientId!} clientProjectId={currentProject.id} adminPreview={adminPreview} />
         ) : tab === "files" ? (
           <FilesSection
             clientId={clientId!}
             clientProjectId={currentProject.id}
-            clientName={client.contact_name}
+            adminPreview={adminPreview}
           />
         ) : tab === "logins" ? (
-          <PortalLoginsSection clientId={clientId!} clientProjectId={currentProject.id} />
+          <PortalLoginsSection clientId={clientId!} clientProjectId={currentProject.id} adminPreview={adminPreview} />
         ) : tab === "brand" ? brand
           : <>{overview}{money}</>}
       </div>
@@ -835,7 +877,7 @@ export default function PortalProject() {
 
 // ---------- Sub-components ----------
 
-function BrandVoiceAccordion({ token, completed }: { token: string; completed: boolean }) {
+function BrandVoiceAccordion({ token, completed }: { token: string | null; completed: boolean }) {
   const [open, setOpen] = useState(!completed);
   return (
     <section
@@ -873,14 +915,23 @@ function BrandVoiceAccordion({ token, completed }: { token: string; completed: b
             {completed && (
               <span className="portal-access__badge">✓ Submitted to your CRE8 team</span>
             )}
-            <a
-              href={`/onboarding?invite=${token}`}
-              target="_blank"
-              rel="noreferrer"
-              className="crm-btn crm-btn--bronze crm-btn--sm"
-            >
-              {completed ? "Reopen Brand Voice chat →" : "Open Brand Voice chat →"}
-            </a>
+            {token ? (
+              <a
+                href={`/onboarding?invite=${token}`}
+                target="_blank"
+                rel="noreferrer"
+                className="crm-btn crm-btn--bronze crm-btn--sm"
+              >
+                {completed ? "Reopen Brand Voice chat →" : "Open Brand Voice chat →"}
+              </a>
+            ) : (
+              // No token to link to yet on this install -- see
+              // `plugin-source.ts#onboardingInvite`. Not shown as an error:
+              // the status above is still accurate.
+              <span style={{ fontSize: 14, color: "var(--cv-muted)" }}>
+                Ask your CRE8 contact for the link.
+              </span>
+            )}
           </div>
         </div>
       )}
@@ -1025,9 +1076,10 @@ function BrandKitRouter({ onChoose }: { onChoose: (v: "yes" | "no") => void }) {
 // (bucket: client-assets, folder: brand-kit/), then calls the edge function's
 // fast-complete action to persist intake and notify the team.
 function BrandKitFastSubmit({
-  clientId, submitting, setSubmitting, onSwitchToChat, onSubmitted,
+  clientId, adminPreview, submitting, setSubmitting, onSwitchToChat, onSubmitted,
 }: {
   clientId: string;
+  adminPreview: boolean;
   submitting: boolean;
   setSubmitting: (v: boolean) => void;
   onSwitchToChat: () => void;
@@ -1038,11 +1090,12 @@ function BrandKitFastSubmit({
   const [colors, setColors] = useState("");
   const [fonts, setFonts] = useState("");
   const [guidelinesFile, setGuidelinesFile] = useState<File | null>(null);
+  const sb = adminPreview ? supabase : supabasePortal;
 
   const uploadOne = async (file: File): Promise<{ path: string; name: string; size: number; mime: string }> => {
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
     const path = `brand-kit/${clientId}/${Date.now()}-${safeName}`;
-    const { error } = await supabase.storage.from("client-assets").upload(path, file, {
+    const { error } = await sb.storage.from("client-assets").upload(path, file, {
       cacheControl: "3600",
       upsert: false,
       contentType: file.type || undefined,
@@ -1071,13 +1124,9 @@ function BrandKitFastSubmit({
       const logoMeta = logoFile ? await uploadOne(logoFile) : null;
       const guidelinesMeta = guidelinesFile ? await uploadOne(guidelinesFile) : null;
 
-      const resp = await fetch(`${SUPABASE_URL}/functions/v1/brand-kit-intake`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${PUB_KEY}`,
-        },
-        body: JSON.stringify({
+      const resp = await portalFetch(
+        "brand-kit-intake",
+        {
           clientId,
           action: "fast-complete",
           intake: {
@@ -1087,8 +1136,9 @@ function BrandKitFastSubmit({
             colors: colors.trim(),
             typography: fonts.trim(),
           },
-        }),
-      });
+        },
+        adminPreview,
+      );
       const data = await resp.json();
       if (!resp.ok || !data.success) throw new Error(data.error || "Submit failed");
 

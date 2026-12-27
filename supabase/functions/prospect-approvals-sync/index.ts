@@ -6,10 +6,29 @@
 // herself, rather than a Supabase Function env var nobody but Lovable can
 // set.
 //
-// action "push": upsert prospects into a batch. Re-pushing an existing
-// (batch, slug) row updates its content fields only — it never touches
-// status/notes/decided_at/decided_by, so a re-push can't clobber a decision
-// Bree already made.
+// action "push": upsert prospects into a batch, one row per prospect. Keyed
+// primarily on (batch, slug); when a push's slug is new but it is either
+// (a) tagged with `rebuilt_from_approval_id`, or (b) shares the same base
+// slug (the part before a trailing -vN) as an existing row in the batch, the
+// push UPDATES that existing row in place instead of inserting a second one
+// — new slug, new preview/content fields, same row, same id. Re-pushing an
+// existing (batch, slug) row (no version change) likewise updates content
+// fields only — it never touches status/notes/decided_at/decided_by on its
+// own, so a re-push can't clobber a decision Bree already made.
+//
+// CRE-413 bug fix (2026-10-12, Bree via comment on CRE-413): the original
+// CRE-413 build inserted a brand-new row for a rebuild (tagging it
+// `rebuilt_from` and separately flipping the OLD row's rebuild_status) —
+// that put two rows on /admin/approvals for one prospect (west-pool-service
+// bug, CRE-417). Bree wants exactly one row per prospect, updated in place:
+// new preview URL, status back to 'pending' for her review, rebuild_status
+// 'ready_for_review', and a `rebuild_round` counter on that same row so the
+// history is visible without a second row. Fixed below — see
+// `resolveTargetRow`. The round-by-round notes/attachments history is
+// unaffected either way: it's already kept in prospect_approval_feedback,
+// keyed by prospect_key (the slug with any trailing -vN stripped), not by
+// this row's own id or count.
+//
 // action "decisions": read back rows Nicole needs for her side of the
 // pipeline (approved/rejected only, optionally filtered by batch and/or an
 // "updated since" cursor for polling). Each decision now also carries its
@@ -18,21 +37,34 @@
 // attachments as short-lived signed URLs (the bucket is private, so a bare
 // storage path is useless to Nicole's side) and the latest round flagged.
 // History is keyed by prospect_key (the slug with any trailing -vN
-// stripped), not by this row's own id, so a rebuild that lands as a new row
-// (acme-roofing-v2) still carries the rounds left on acme-roofing (v1).
+// stripped), not by this row's own id — unaffected by the rebuild-in-place
+// fix above, since there's still exactly one prospect_key per prospect.
 //
-// CRE-413: a new prospect pushed on an insert (never on an update to an
-// existing (batch, slug) row) may carry `rebuilt_from_approval_id` — the id
-// of the prospect_approvals row whose rejection this push is the rebuild
-// for. When present: the new row is tagged `rebuilt_from` (so the admin
-// page can show a "Rebuilt" badge once that UI change ships) and the
-// referenced old row immediately flips to rebuild_status
-// 'ready_for_review' — no polling wait, since Camille (the rebuild owner,
-// CRE-413/CRE-415) is already calling this endpoint as the normal last step
-// of a rebuild. Silently ignored if
-// the referenced id doesn't exist or isn't actually a rejected row with an
-// open rebuild — this push must never fail just because that linkage was
-// stale or wrong.
+// CRE-413 follow-up bug fix (2026-10-12, caller sends a partial rebuild
+// payload): both UPDATE branches used to rebuild the full content object
+// from the incoming prospect every time, defaulting any field the caller
+// didn't send (contact_email, hook, trade, city, ...) to null. A rebuild
+// push that only knows the new preview_url would silently null out the
+// prospect's real contact/outreach fields on every update. Fixed by
+// splitting into `insertContent` (full, null-defaulted — only safe for a
+// brand-new row with nothing to preserve) and `patchContent` (sparse — only
+// the keys the caller actually sent), used by the two UPDATE branches.
+//
+// CRE-413 follow-up bug fix (2026-10-13, Camille via comment on CRE-413):
+// resolveTargetRow's id-based match required the target to still be
+// 'rejected', but three of Camille's rebuild targets (Knight, Pristine,
+// American Best Door) had already drifted to 'pending' by the time she
+// went to push — none of the three had ever reached 'approved' either, so
+// the drift isn't a decision Bree made, just a stale earlier attempt that
+// never got resubmitted and left the row in the one state the id-match
+// filter refused to touch. An explicit rebuilt_from_approval_id is the
+// caller naming the row directly, so it's trusted to resolve regardless of
+// current status — short of 'approved', which stays untouchable by design.
+// The fuzzy base-slug fallback (no id given) keeps the stricter
+// rejected-only check, since it has no explicit intent behind it and an
+// unordered match across a row and its own stray duplicate is exactly what
+// made CRE-419's fallback ambiguous — now resolved deterministically
+// (prefer a 'rejected' sibling, else the earliest-created row).
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.45.0";
 
 const ATTACHMENT_BUCKET = "prospect-approval-attachments";
@@ -231,6 +263,70 @@ async function feedbackByProspectKey(sb: SupabaseClient, prospectKeys: string[])
   return byKey;
 }
 
+interface ExistingRow {
+  id: string;
+  slug: string;
+  status: string;
+  rebuild_round: number | null;
+  created_at: string;
+}
+
+interface ResolvedTarget {
+  row: ExistingRow;
+  matchedBy: "id" | "slug";
+}
+
+// Find the row a push with a *new* slug should land on instead of inserting
+// a second one for the same prospect. Two ways in:
+//   1. `rebuilt_from_approval_id` names the row directly — explicit caller
+//      intent, trusted regardless of the row's current status as long as
+//      it's still in this batch and hasn't been finally decided 'approved'.
+//      (A row can drift to 'pending' without ever reaching 'approved' if an
+//      earlier rebuild attempt matched-but-never-resubmitted — CRE-419 —
+//      and the id still names it correctly; only 'approved' is off-limits,
+//      since that's a decision Bree already made.)
+//   2. No id given (or it didn't resolve): fall back to matching on the
+//      base slug — prospectKeyAndVersion strips a trailing -vN, so
+//      "west-pool-service-v2" and "west-pool-service" share a base. This
+//      path has no explicit intent behind it, so it stays strict: only a
+//      'rejected' sibling counts, and when more than one candidate shares
+//      the base slug (e.g. a stray duplicate pending row sitting next to
+//      the real rejected one), prefer the rejected one, else the
+//      earliest-created — deterministic, where an unordered ilike match
+//      previously picked whichever row Postgres happened to return first.
+async function resolveTargetRow(
+  sb: SupabaseClient,
+  batch: string,
+  slug: string,
+  rebuiltFromApprovalId: string | null | undefined,
+): Promise<ResolvedTarget | null> {
+  if (rebuiltFromApprovalId) {
+    const { data } = await sb
+      .from("prospect_approvals")
+      .select("id, slug, status, rebuild_round, created_at")
+      .eq("id", rebuiltFromApprovalId)
+      .eq("batch", batch)
+      .neq("status", "approved")
+      .maybeSingle();
+    if (data) return { row: data as ExistingRow, matchedBy: "id" };
+  }
+
+  const { prospectKey } = prospectKeyAndVersion(slug);
+  const { data: candidates } = await sb
+    .from("prospect_approvals")
+    .select("id, slug, status, rebuild_round, created_at")
+    .eq("batch", batch)
+    .ilike("slug", `${prospectKey}%`);
+  const matches = ((candidates ?? []) as ExistingRow[]).filter(
+    (c) => prospectKeyAndVersion(c.slug).prospectKey === prospectKey,
+  );
+  if (!matches.length) return null;
+  const rejected = matches.filter((c) => c.status === "rejected");
+  const pool = rejected.length ? rejected : matches;
+  pool.sort((a, b) => a.created_at.localeCompare(b.created_at));
+  return { row: pool[0], matchedBy: "slug" };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
@@ -278,15 +374,36 @@ Deno.serve(async (req) => {
     }, 200);
   }
 
+  // action "lookup": read-only, any status (including 'pending', which
+  // "decisions" deliberately excludes) — self-serve answer to "what is this
+  // row's live status right now", the exact question CRE-419 needed a SQL
+  // round-trip through Bree for. Same shared secret as push/decisions, no
+  // new auth surface.
+  if (action === "lookup") {
+    const b = body as { batch?: string; slug_prefix?: string; slugs?: string[] };
+    let query = sb
+      .from("prospect_approvals")
+      .select(
+        "id, batch, slug, company, status, rebuild_status, rebuild_stuck_reason, rebuild_round, rebuild_issue_id, rebuild_issue_identifier, created_at, updated_at",
+      )
+      .order("updated_at", { ascending: false });
+    if (b.batch) query = query.eq("batch", b.batch);
+    if (b.slug_prefix) query = query.ilike("slug", `${b.slug_prefix}%`);
+    if (b.slugs?.length) query = query.in("slug", b.slugs);
+    const { data, error } = await query;
+    if (error) return json({ error: error.message }, 500);
+    return json({ rows: data ?? [] }, 200);
+  }
+
   if (action !== "push") {
-    return json({ error: "action must be 'push' or 'decisions'" }, 400);
+    return json({ error: "action must be 'push', 'decisions', or 'lookup'" }, 400);
   }
 
   const problem = validatePush(body);
   if (problem) return json({ error: problem }, 400);
 
   const b = body as { batch: string; prospects: ProspectInput[] };
-  const results: { slug: string; id?: string; error?: string }[] = [];
+  const results: { slug: string; id?: string; merged_into?: string; error?: string }[] = [];
 
   for (const p of b.prospects) {
     const { data: existing } = await sb
@@ -296,7 +413,9 @@ Deno.serve(async (req) => {
       .eq("slug", p.slug)
       .maybeSingle();
 
-    const content = {
+    // Full defaults (missing field -> null) — only correct for a brand-new
+    // row, where there is no prior value to clobber.
+    const insertContent = {
       company: p.company,
       city: p.city ?? null,
       trade: p.trade ?? null,
@@ -311,48 +430,78 @@ Deno.serve(async (req) => {
       updated_at: new Date().toISOString(),
     };
 
+    // Sparse patch for the two UPDATE branches below: only the keys the
+    // caller actually sent. A caller that only knows the new preview_url
+    // (e.g. a rebuild push) must not silently null out contact_email,
+    // hook, etc. that it never had and never meant to touch.
+    const patchContent: Record<string, unknown> = {
+      company: p.company,
+      updated_at: new Date().toISOString(),
+    };
+    for (const key of OPTIONAL_STRING_FIELDS) {
+      if (key === "rebuilt_from_approval_id") continue;
+      if (p[key] !== undefined) patchContent[key] = p[key];
+    }
+
     if (existing) {
-      const { error } = await sb.from("prospect_approvals").update(content).eq("id", existing.id);
+      // Exact (batch, slug) match — plain re-push, e.g. editing content
+      // without a version change. Never touches status/notes/decided_at.
+      const { error } = await sb.from("prospect_approvals").update(patchContent).eq("id", existing.id);
       if (error) {
         results.push({ slug: p.slug, error: error.message });
         continue;
       }
       results.push({ slug: p.slug, id: existing.id as string });
-    } else {
-      const { data: inserted, error } = await sb
-        .from("prospect_approvals")
-        .insert({
-          ...content,
-          batch: b.batch,
-          slug: p.slug,
-          status: "pending",
-          rebuilt_from: p.rebuilt_from_approval_id ?? null,
-        })
-        .select("id")
-        .single();
+      continue;
+    }
+
+    const resolved = await resolveTargetRow(sb, b.batch, p.slug, p.rebuilt_from_approval_id);
+
+    if (resolved) {
+      const { row: target, matchedBy } = resolved;
+      // Rebuild landing on a new slug (e.g. west-pool-service -> -v2): one
+      // row, updated in place — new slug, new content, back in Bree's
+      // queue. An explicit id match is trusted intent, so it flips
+      // status/rebuild_status whenever the target isn't already 'approved'
+      // (resolveTargetRow's query already excludes that case, so here it's
+      // unconditional). The fuzzy base-slug fallback has no such intent, so
+      // it only flips a target that's actually 'rejected' — a same-base
+      // match on a pending/approved row just means the content/slug
+      // changed, so leave its decision alone, same as the exact-match
+      // branch above.
+      const shouldFlip = matchedBy === "id" || target.status === "rejected";
+      const update: Record<string, unknown> = { ...patchContent, slug: p.slug };
+      if (shouldFlip) {
+        update.status = "pending";
+        update.rebuild_status = "ready_for_review";
+        update.rebuild_stuck_reason = null;
+        update.rebuild_round = (target.rebuild_round ?? 0) + 1;
+      }
+      const { error } = await sb.from("prospect_approvals").update(update).eq("id", target.id);
       if (error) {
         results.push({ slug: p.slug, error: error.message });
         continue;
       }
-      results.push({ slug: p.slug, id: inserted.id as string });
-
-      // CRE-413: tell the row being rebuilt that its replacement is ready to
-      // review. Best-effort — a bad/stale rebuilt_from_approval_id must
-      // never fail the push itself, since the new preview row was already
-      // created successfully above.
-      if (p.rebuilt_from_approval_id) {
-        const { error: linkErr } = await sb
-          .from("prospect_approvals")
-          .update({ rebuild_status: "ready_for_review" })
-          .eq("id", p.rebuilt_from_approval_id)
-          .eq("status", "rejected");
-        if (linkErr) {
-          console.error(
-            `[prospect-approvals-sync] push ${p.slug}: failed to flag rebuilt_from_approval_id ${p.rebuilt_from_approval_id} as ready_for_review: ${linkErr.message}`,
-          );
-        }
-      }
+      results.push({ slug: p.slug, id: target.id, merged_into: target.id });
+      continue;
     }
+
+    // Truly new prospect — never seen this batch+base-slug before.
+    const { data: inserted, error } = await sb
+      .from("prospect_approvals")
+      .insert({
+        ...insertContent,
+        batch: b.batch,
+        slug: p.slug,
+        status: "pending",
+      })
+      .select("id")
+      .single();
+    if (error) {
+      results.push({ slug: p.slug, error: error.message });
+      continue;
+    }
+    results.push({ slug: p.slug, id: inserted.id as string });
   }
 
   const failed = results.filter((r) => r.error);

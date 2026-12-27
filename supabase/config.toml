@@ -24,6 +24,13 @@ verify_jwt = false
 [functions.onboarding-session]
 verify_jwt = false
 
+# CRE-822, G6: only ever called by a signed-in admin from /admin, same
+# reasoning as portal-view-as below -- the gateway checking that JWT costs
+# nothing, and resolveCaller()'s own "admin" check refuses anything else
+# regardless.
+[functions.onboarding-invites-admin]
+verify_jwt = true
+
 [functions.crm-api]
 verify_jwt = false
 
@@ -199,3 +206,25 @@ verify_jwt = false
 # password plus a short-lived HMAC token, both checked inside the function.
 [functions.audit-serve]
 verify_jwt = false
+
+# CRE-536: admin-only invite/status/bulk-invite actions go through
+# resolveCaller()'s "admin" check; the "activate" action (called by the
+# client right after setting their password) checks the caller's own
+# bearer token against client_portal_users. Both checked inside the
+# function, same pattern as the rest of this file.
+[functions.portal-invite]
+verify_jwt = false
+
+# pg_cron calls this via pg_net with an x-agent-secret header, checked inside
+# the function — the same arrangement as dispatch-social-schedule and
+# sync-paperclip-pending (CRE-535).
+[functions.portal-health-sweep]
+verify_jwt = false
+
+# CRE-811: mints the short-lived view-as token behind "Open portal". It is
+# only ever called by a signed-in admin from /admin, and the gateway checking
+# that JWT in front of resolveCaller()'s own "admin" check costs nothing — so
+# unlike most of this file, this one is left verified. The function refuses
+# anything that is not an admin regardless.
+[functions.portal-view-as]
+verify_jwt = true

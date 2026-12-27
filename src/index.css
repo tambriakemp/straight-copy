@@ -266,7 +266,15 @@
 }
 
 /* ---------- Shell frame ---------- */
-.cv-shell { height: 100vh; min-height: 100vh; display: flex; background: var(--cv-bg); overflow: hidden; }
+/* CRE-428/441: 100vh is the LARGEST possible mobile-Safari viewport, with
+   the address bar collapsed. Right after a page load (or the admin login
+   redirect) the bar is still showing, the real viewport is shorter than
+   100vh, and the last flex child in this column — the mobile bottom nav —
+   renders below the visible fold until something scrolls it into view.
+   100dvh tracks the address bar live, same fix already used for the
+   feedback board's full-bleed canvas (.cv-fb). vh stays first as the
+   fallback for browsers without dvh support. */
+.cv-shell { height: 100vh; min-height: 100vh; height: 100dvh; min-height: 100dvh; display: flex; background: var(--cv-bg); overflow: hidden; }
 
 /* ---------- Side nav (desktop) ---------- */
 .cv-sidenav {
@@ -414,6 +422,15 @@
   border-radius: 999px; padding: 1px 5px; font-weight: 600;
 }
 
+/* CRE-441: CvCheckbox's visual box is 16px — right for a dense brief row,
+   wrong for a thumb. An invisible ::after pads the real tap area to 40px
+   without touching layout or the checkbox's own size. */
+.cv-checkbox-hit { position: relative; }
+.cv-checkbox-hit::after {
+  content: ""; position: absolute; top: 50%; left: 50%;
+  width: 40px; height: 40px; transform: translate(-50%, -50%);
+}
+
 /* ---------- Shared primitives ---------- */
 .cv-page-header { padding: 32px 32px 0; }
 @media (max-width: 640px) { .cv-page-header__row { flex-wrap: wrap; } }
@@ -494,6 +511,10 @@ button.cv-kpi:hover .cv-kpi__value { color: var(--cv-accent); }
 .cv-filter-tab {
   font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--cv-border);
   background: var(--cv-sunken); color: var(--cv-muted); cursor: pointer; font-family: var(--cv-font-sans);
+  /* CRE-441: these pills measured 29px tall — under the ~40px a thumb
+     reliably hits. min-height plus centered content keeps the pill's
+     compact look while giving it a real tap target. */
+  min-height: 40px; display: inline-flex; align-items: center; box-sizing: border-box;
 }
 .cv-filter-tab--active { background: var(--cv-accent-tint); color: var(--cv-accent); border-color: var(--cv-accent); font-weight: 500; }
 
@@ -1635,6 +1656,45 @@ a.ref:hover { color: var(--cv-accent); border-color: var(--cv-accent); }
    Mirrors the Cre8 CRM mockup: ink/charcoal background,
    bronze accent, Cormorant + Karla.
    ============================================================ */
+/* The dark theme's custom properties and base type, with none of the
+   page-shell structure (height, flex, overflow). CRE-441: NewClientDialog
+   and the Ventures "new venture" dialog put the plain .crm-shell class on
+   a DialogContent to borrow this theming, which also pulled in
+   `height: 100vh; display: flex; overflow: hidden` meant for a full-page
+   shell — on a mobile-width data-mobile-bottom-sheet dialog that fights
+   the sheet's own height/position rules and the dialog renders as a
+   broken sliver instead of a bottom sheet. Dialogs use .crm-vars instead;
+   every page-level .crm-shell usage is untouched. */
+.crm-vars {
+  --crm-cream:       hsl(30 18% 95%);
+  --crm-warm-white:  hsl(40 20% 97%);
+  --crm-stone:       hsl(30 10% 78%);
+  --crm-mist:        hsl(30 10% 89%);
+  --crm-taupe:       hsl(30 8% 62%);
+  --crm-charcoal:    hsl(36 5% 16%);
+  --crm-ink:         hsl(40 8% 10%);
+  --crm-accent:      hsl(30 25% 44%);
+  --crm-accent-hover: hsl(30 25% 38%);
+  --crm-border-dark: hsl(40 20% 97% / 0.08);
+  --crm-font-serif: 'Cormorant Garamond', 'EB Garamond', Georgia, serif;
+  --crm-font-sans:  'Karla', 'Inter', system-ui, -apple-system, sans-serif;
+  --crm-ease-soft:  cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --crm-ease-out:   cubic-bezier(0.16, 1, 0.3, 1);
+  --crm-dur-base:   300ms;
+  --crm-dur-slow:   500ms;
+
+  background: var(--crm-ink);
+  color: var(--crm-warm-white);
+  font-family: var(--crm-font-sans);
+  font-size: 19px;
+  line-height: 1.6;
+  font-weight: 300;
+}
+
+/* Every existing page-level .crm-shell usage keeps getting both the theme
+   (duplicated from .crm-vars above, not composed from it, so this block
+   has no dependency on class order in the markup) and the page-shell
+   structure, unchanged from before this split. */
 .crm-shell {
   --crm-cream:       hsl(30 18% 95%);
   --crm-warm-white:  hsl(40 20% 97%);
@@ -2895,66 +2955,6 @@ a.ref:hover { color: var(--cv-accent); border-color: var(--cv-accent); }
   font-family: var(--crm-font-serif);
 }
 
-.crm-shell .portal-access__upload {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-.crm-shell .portal-access__file {
-  color: var(--crm-warm-white);
-  font-size: 19px;
-  font-family: var(--crm-font-sans);
-}
-.crm-shell .portal-access__file::file-selector-button {
-  background: transparent;
-  color: var(--crm-warm-white);
-  border: 1px solid hsl(40 20% 97% / 0.25);
-  padding: 8px 14px;
-  border-radius: 3px;
-  font-family: var(--crm-font-sans);
-  font-size: 17px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  cursor: pointer;
-  margin-right: 12px;
-}
-.crm-shell .portal-access__file::file-selector-button:hover { border-color: var(--crm-accent); }
-.crm-shell .portal-access__upload-hint { font-size: 18px; color: var(--crm-stone); font-style: italic; font-family: var(--crm-font-serif); }
-
-.crm-shell .portal-access__files {
-  list-style: none;
-  padding: 0;
-  margin: 12px 0 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.crm-shell .portal-access__file-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 12px;
-  background: hsl(40 20% 97% / 0.04);
-  border: 1px solid hsl(40 20% 97% / 0.1);
-  border-radius: 3px;
-  font-size: 19px;
-  color: var(--crm-warm-white);
-}
-.crm-shell .portal-access__file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.crm-shell .portal-access__file-remove {
-  background: transparent;
-  border: 0;
-  color: var(--crm-stone);
-  font-size: 17px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  cursor: pointer;
-  font-family: var(--crm-font-sans);
-}
-.crm-shell .portal-access__file-remove:hover { color: var(--crm-accent); }
-
 .crm-shell .portal-access__footer {
   display: flex;
   align-items: center;
@@ -3511,7 +3511,19 @@ html { -webkit-text-size-adjust: 100%; }
   .roster__toolbar { flex-direction: column; align-items: stretch; gap: 10px; }
   .roster__actions { justify-content: flex-start; flex-wrap: wrap; }
 
-  /* Any element that wants to become a bottom sheet on mobile */
+  /* Any element that wants to become a bottom sheet on mobile.
+     CRE-441: shadcn's DialogContent also carries `left-[50%] top-[50%]
+     translate-x-[-50%] translate-y-[-50%]` for its default centered-modal
+     positioning. Overriding the inset properties here left that transform
+     in place, so the correctly-sized, correctly-inset sheet was then
+     shifted up and left by half its own box — on a phone-sized dialog
+     that is most of the screen, so it rendered as a small dark sliver in
+     the top-left corner instead of a bottom sheet. The sheetUp keyframe
+     masked it for its 240ms run (animated transform wins over the static
+     declaration while it plays) and then the moment it finished, nothing
+     held the override, so it snapped to the broken position right after
+     the open animation — every dialog with this attribute was affected,
+     not just the two that also happened to carry page-shell CSS. */
   [data-mobile-bottom-sheet="true"] {
     right: 0 !important;
     left: 0 !important;
@@ -3523,6 +3535,7 @@ html { -webkit-text-size-adjust: 100%; }
     max-height: 92dvh !important;
     border-top-left-radius: 20px !important;
     border-top-right-radius: 20px !important;
+    transform: none !important;
     animation: sheetUp 240ms cubic-bezier(0.32, 0.72, 0, 1) !important;
   }
 }
@@ -4762,4 +4775,994 @@ body:has(.ws__aside-grip.is-dragging) { user-select: none; cursor: col-resize; }
 @media (max-width: 720px) {
   .crm-shell .plist__row { grid-template-columns: minmax(0, 1fr) auto 26px 26px; }
   .crm-shell .plist__when { display: none; }
+}
+
+/* ===========================================================================
+   The client portal, mockups 13-16 (CRE-776)
+   ===========================================================================
+
+   A self-contained dark theme under one `.cp` root, with its own custom
+   properties rather than the `--cv-*` tokens the rest of the app uses. Those
+   describe a light admin surface; these four screens are the first dark
+   client-facing thing in this codebase, and redefining a shared token for one
+   subtree is how a change here turns a page over there grey.
+
+   Everything is prefixed `cp`. Nothing outside `.cp` is touched.
+
+   COLOURS come from the approved Blueprints language: #0e0e0e and #151515
+   surfaces, the violet #7c5cff accent, the teal #2fb8a5 for things that are
+   done. The gradient on the hero is the one flourish.
+   =========================================================================== */
+
+.cp {
+  --cp-bg: #0b0b0c;
+  --cp-surface: #151517;
+  --cp-surface-2: #1c1c20;
+  --cp-line: #26262b;
+  --cp-text: #f2f2f4;
+  /* Bree, 29 Oct (live-site review of the Files tab): body and helper text
+     read as too dim against #0b0b0c. Raised from #9a9aa4 to near-white --
+     still a shade under --cp-text so a label and a value stay tellable
+     apart, but no longer a contrast complaint. --cp-faint (timestamps,
+     counts, placeholders) is deliberately untouched -- that one is supposed
+     to recede. */
+  --cp-dim: #e4e4e8;
+  --cp-faint: #6f6f7a;
+  --cp-accent: #7c5cff;
+  --cp-accent-ink: #ffffff;
+  --cp-teal: #2fb8a5;
+  --cp-amber: #e9a23b;
+  --cp-danger: #e5484d;
+  --cp-radius: 16px;
+
+  min-height: 100vh;
+  background: var(--cp-bg);
+  color: var(--cp-text);
+  font-size: 15px;
+  line-height: 1.5;
+  /* The app sets Karla for body text and Cormorant Garamond for every
+     heading. The mockups are sans throughout -- a serif display face on a
+     dark client surface reads as a different product -- so the stack is
+     stated here and the heading rule is undone below for this subtree only.
+     Nothing outside `.cp` changes. */
+  font-family: "Karla", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.cp h1,
+.cp h2,
+.cp h3,
+.cp h4,
+.cp h5,
+.cp h6 {
+  font-family: inherit;
+}
+
+/* The admin preview strip, above everything. */
+.cp__preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+  background: #3a2d00;
+  color: #ffe9a8;
+  font-size: 13px;
+}
+.cp__preview span { flex: 1 1 240px; }
+.cp__preview a,
+.cp__preview button {
+  color: #ffe9a8;
+  background: none;
+  border: 0;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  /* 44px of target: this bar is used on a phone more often than not. */
+  min-height: 44px;
+}
+
+/* -- the top bar ---------------------------------------------------------- */
+
+.cp__bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--cp-line);
+  flex-wrap: wrap;
+}
+.cp__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+  flex: 0 0 auto;
+}
+.cp__mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--cp-accent-ink);
+  background: linear-gradient(135deg, var(--cp-accent), #4e8cff);
+}
+.cp__brandname { font-weight: 600; }
+.cp__brandnote { color: var(--cp-faint); font-size: 13px; }
+
+.cp__nav {
+  display: flex;
+  gap: 2px;
+  margin: 0 auto;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--cp-surface);
+  border: 1px solid var(--cp-line);
+  flex-wrap: wrap;
+}
+.cp__navitem {
+  padding: 7px 14px;
+  border-radius: 999px;
+  color: var(--cp-dim);
+  text-decoration: none;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.cp__navitem:hover { color: var(--cp-text); }
+.cp__navitem--on {
+  background: var(--cp-surface-2);
+  color: var(--cp-text);
+  font-weight: 500;
+}
+
+.cp__me { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+.cp__avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--cp-surface-2);
+  color: var(--cp-dim);
+}
+.cp__mename { font-size: 14px; }
+
+/* Seven items (Home through Feedback) in one pill. On a phone the pill
+   takes the full row under the brand so every item wraps inside the
+   viewport instead of widening the page. */
+@media (max-width: 720px) {
+  .cp__bar { padding: 10px 12px; gap: 10px; }
+  .cp__brand { min-width: 0; }
+  .cp__brandnote { display: none; }
+  .cp__mename {
+    max-width: 30vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cp__nav {
+    flex: 1 0 100%;
+    order: 5;
+    margin: 0;
+    max-width: 100%;
+    justify-content: flex-start;
+  }
+  .cp__navitem { padding: 8px 10px; font-size: 13px; }
+}
+
+.cp__main { max-width: 1140px; margin: 0 auto; padding: 32px 24px 64px; }
+
+/* -- states --------------------------------------------------------------- */
+
+.cp__state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 28px;
+  border: 1px solid var(--cp-line);
+  border-radius: var(--cp-radius);
+  background: var(--cp-surface);
+  color: var(--cp-dim);
+}
+.cp__state--bad { border-color: #58262a; color: #ffc9cb; }
+
+/* -- buttons -------------------------------------------------------------- */
+
+.cp__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--cp-line);
+  background: var(--cp-surface-2);
+  color: var(--cp-text);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cp__btn:hover:not(:disabled) { border-color: #3a3a42; }
+.cp__btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.cp__btn--primary {
+  background: var(--cp-accent);
+  border-color: var(--cp-accent);
+  color: var(--cp-accent-ink);
+  font-weight: 600;
+}
+.cp__btn--primary:hover:not(:disabled) { background: #6b4bf0; border-color: #6b4bf0; }
+.cp__btn--danger { border-color: #58262a; color: #ff9ea1; }
+.cp__btn--wide { width: 100%; margin-top: 10px; }
+
+/* -- the hero (mockup 13) ------------------------------------------------- */
+
+.cp-hero {
+  padding: 28px 32px 32px;
+  border-radius: 20px;
+  border: 1px solid var(--cp-line);
+  /* The violet-to-teal wash from the mockup. Low alpha so the text on it
+     keeps its contrast ratio without a scrim. */
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(124, 92, 255, 0.22), transparent 55%),
+    radial-gradient(120% 140% at 100% 0%, rgba(47, 184, 165, 0.16), transparent 55%),
+    var(--cp-surface);
+}
+.cp-hero__hello { color: var(--cp-dim); font-size: 14px; margin: 0 0 6px; }
+.cp-hero__head { font-size: 30px; line-height: 1.2; margin: 0 0 8px; font-weight: 600; }
+.cp-hero__step { color: var(--cp-dim); font-size: 14px; margin: 0 0 22px; }
+.cp-hero__step strong { color: var(--cp-text); }
+
+.cp-steps {
+  display: flex;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex-wrap: wrap;
+}
+.cp-step { flex: 1 1 110px; min-width: 90px; }
+.cp-step__bar {
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--cp-line);
+  margin-bottom: 10px;
+}
+.cp-step__label { font-size: 13px; color: var(--cp-faint); }
+.cp-step--done .cp-step__bar { background: var(--cp-teal); }
+.cp-step--now .cp-step__bar { background: var(--cp-accent); }
+.cp-step--now .cp-step__label { color: var(--cp-text); font-weight: 600; }
+
+/* -- cards ---------------------------------------------------------------- */
+
+.cp__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+  margin-top: 24px;
+}
+.cp-card {
+  padding: 22px;
+  border-radius: var(--cp-radius);
+  border: 1px solid var(--cp-line);
+  background: var(--cp-surface);
+}
+.cp-card__title {
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--cp-faint);
+  margin: 0 0 16px;
+  font-weight: 600;
+}
+.cp-card__sub { color: var(--cp-dim); font-size: 13px; margin: 4px 0 0; }
+.cp-card__calm { color: var(--cp-dim); font-size: 14px; margin: 0; }
+
+/* "Your projects", between the hero and the three cards. Full width because
+   it is a list that can run to several rows, and because `.cp__cards` fits
+   exactly three columns in a 1092px column -- a fourth card would sit alone
+   under the first with two empty columns beside it. */
+.cp-projects { margin-top: 24px; }
+.cp-projects__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.cp-projects__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+/* `min-width: 0` so a long project name wraps inside the row instead of
+   pushing Open off the right-hand edge -- the failure CRE-796 is open about
+   on two other screens, which is why it is spelled out on a new one. */
+.cp-projects__text { flex: 1 1 200px; min-width: 0; display: grid; gap: 2px; }
+.cp-projects__name { font-size: 14px; overflow-wrap: anywhere; }
+.cp-projects__meta { font-size: 13px; color: var(--cp-faint); }
+
+.cp-todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.cp-todo__row { display: flex; align-items: center; gap: 10px; }
+/* Emoji, as the mockup draws them. The width is fixed so the titles line up
+   whatever the client's emoji font makes of the glyph, and the font stack
+   names the emoji families explicitly rather than trusting the fallback
+   chain to reach one. `WAITING_ICONS` has the rest of the story. */
+.cp-todo__icon {
+  flex: 0 0 auto;
+  width: 18px;
+  font-size: 16px;
+  font-family:
+    "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Segoe UI Symbol", sans-serif;
+}
+.cp-todo__title { flex: 1 1 auto; font-size: 14px; }
+
+.cp-amount { font-size: 34px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+.cp-amount__pay { margin-top: 16px; }
+
+.cp-feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.cp-feed__row { display: flex; gap: 10px; align-items: flex-start; }
+.cp-feed__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-top: 6px;
+  flex: 0 0 auto;
+}
+.cp-feed__dot--accent { background: var(--cp-accent); }
+.cp-feed__dot--positive { background: var(--cp-teal); }
+.cp-feed__title { display: block; font-size: 14px; }
+.cp-feed__when { display: block; font-size: 13px; color: var(--cp-faint); }
+
+/* -- headings on the inner pages ------------------------------------------ */
+
+.cp-h1 { font-size: 26px; font-weight: 600; margin: 0 0 6px; }
+.cp-sub { color: var(--cp-dim); font-size: 14px; margin: 0 0 24px; }
+.cp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* -- sign (mockup 14) ----------------------------------------------------- */
+
+.cp-sign {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .cp-sign { grid-template-columns: 1fr; }
+}
+.cp-sign__side { display: grid; gap: 20px; }
+
+/* The document is light, because a contract is a document. */
+.cp-doc {
+  background: #f7f6f3;
+  color: #1a1a1a;
+  border-radius: var(--cp-radius);
+  padding: 32px 36px 36px;
+}
+.cp-doc__number {
+  color: #5b46c9;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 0 0 8px;
+}
+.cp-doc__title { font-size: 27px; font-weight: 600; margin: 0 0 8px; line-height: 1.2; }
+.cp-doc__meta { color: #6a6a6a; font-size: 14px; margin: 0; }
+.cp-doc__rule { border: 0; border-top: 1px solid #e0ded8; margin: 22px 0; }
+.cp-doc__h2 { font-size: 15px; font-weight: 700; margin: 0 0 8px; }
+.cp-doc__p { font-size: 15px; margin: 0 0 16px; }
+.cp-doc__table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border: 1px solid #e0ded8;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+.cp-doc__table td { padding: 13px 16px; border-bottom: 1px solid #ece9e3; font-size: 15px; }
+.cp-doc__table tr:last-child td { border-bottom: 0; }
+.cp-doc__num { text-align: right; white-space: nowrap; }
+.cp-doc__total td { font-weight: 600; }
+.cp-doc__terms { color: #6a6a6a; font-size: 14px; margin: 0; }
+.cp-doc__link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: #5b46c9;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.cp-doc__warn { display: block; color: #9a3a3f; font-size: 13px; margin-top: 6px; }
+.cp-doc__pdf-state { color: #6a6a6a; font-size: 14px; margin: 0 0 16px; }
+.cp-doc__pdf-wrap { margin: 0 0 16px; }
+.cp-doc__pdf {
+  display: block;
+  width: 100%;
+  height: min(78vh, 900px);
+  border: 1px solid #e0ded8;
+  border-radius: 10px;
+  background: #fff;
+}
+.cp-doc__pdf-fallback {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 13px;
+  color: #5b46c9;
+}
+
+.cp-panel {
+  padding: 22px;
+  border-radius: var(--cp-radius);
+  border: 1px solid var(--cp-line);
+  background: var(--cp-surface);
+}
+.cp-panel__title {
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--cp-faint);
+  margin: 0 0 14px;
+  font-weight: 600;
+}
+.cp-panel__body { color: var(--cp-dim); font-size: 14px; margin: 0 0 14px; }
+.cp-panel__hint { color: var(--cp-faint); font-size: 13px; margin: 10px 0 0; text-align: center; }
+.cp-panel__error { color: #ff9ea1; font-size: 13px; margin: 10px 0 0; }
+.cp-panel__row { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+
+.cp-field { display: block; margin-bottom: 14px; }
+.cp-field__label { display: block; font-size: 13px; color: var(--cp-dim); margin-bottom: 6px; }
+.cp-field__note { color: var(--cp-faint); }
+.cp-input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 42px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--cp-line);
+  background: var(--cp-surface-2);
+  color: var(--cp-text);
+  font: inherit;
+}
+.cp-input:focus {
+  outline: none;
+  border-color: var(--cp-accent);
+  box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.28);
+}
+.cp-input__wrap { position: relative; display: block; }
+.cp-input__eye {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  min-width: 34px;
+  border: 0;
+  background: none;
+  color: var(--cp-dim);
+  cursor: pointer;
+  font-size: 14px;
+}
+
+/* The mark, drawn as it will be recorded. */
+.cp-signature {
+  font-family: "Snell Roundhand", "Apple Chancery", "Segoe Script", cursive;
+  font-size: 30px;
+  line-height: 1.3;
+  margin: 2px 0 14px;
+  /* 44px, not 40: the empty state below adds 4px of padding and a 1px rule,
+     which under border-box is exactly what the reserved height is for --
+     but 40px was shorter than that, so the panel still dropped 4px the
+     moment a client typed their first character. A gap this small is easy
+     to miss in review and is the whole of what reserving the height was
+     meant to prevent, on the one panel where somebody is reading carefully.
+     Found with the QA harness, and only findable that way: this is a
+     measurement in a real browser, so the jsdom suite cannot pin it. Check
+     it by eye, or re-measure the panel empty and typed at /portal/demo. */
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+/* Empty, the reserved height needs a reason to exist or it reads as a gap
+   the page forgot to fill. A signing line and a ghost of the words give it
+   one, and both are gone as soon as there is a name to draw -- so the state
+   a client signs in is the one in mockup 14, unchanged. */
+.cp-signature--empty {
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--cp-line);
+}
+/* Faint enough that nobody reads it as a signature already made. */
+.cp-signature__ghost { color: var(--cp-faint); opacity: 0.32; }
+.cp-styles { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.cp-styles__one {
+  flex: 1 1 110px;
+  min-height: 48px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--cp-line);
+  background: var(--cp-surface-2);
+  color: var(--cp-text);
+  font-size: 18px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cp-styles__one--on { border-color: var(--cp-accent); }
+
+.cp-consent {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 13px;
+  color: var(--cp-dim);
+  margin-bottom: 4px;
+}
+.cp-consent input { margin-top: 3px; }
+
+.cp-picker { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cp-picker__item {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--cp-line);
+  background: var(--cp-surface-2);
+  color: var(--cp-text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.cp-picker__item--on { border-color: var(--cp-accent); }
+
+.cp-picker__toggle {
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: 10px 0 0;
+  margin-top: 4px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--cp-faint);
+  text-decoration: underline;
+  text-align: left;
+  cursor: pointer;
+}
+.cp-picker__toggle:hover { color: var(--cp-text); }
+
+.cp-decline { width: 100%; display: grid; gap: 10px; }
+
+/* -- payments (mockup 15) ------------------------------------------------- */
+
+.cp__cards--tiles { margin-top: 0; margin-bottom: 24px; }
+.cp-tile {
+  padding: 20px 22px;
+  border-radius: var(--cp-radius);
+  border: 1px solid var(--cp-line);
+  background: var(--cp-surface);
+}
+.cp-tile__label { color: var(--cp-dim); font-size: 13px; margin: 0 0 6px; }
+.cp-tile__value { font-size: 28px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+.cp-tile__value--positive { color: var(--cp-teal); }
+.cp-tile__value--due { color: var(--cp-amber); }
+.cp-tile__note { color: var(--cp-dim); font-size: 13px; margin: 4px 0 0; }
+
+.cp-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--cp-line);
+  border-radius: var(--cp-radius);
+  overflow: hidden;
+  background: var(--cp-surface);
+}
+.cp-table th {
+  text-align: left;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cp-faint);
+  font-weight: 600;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--cp-line);
+}
+.cp-table td {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--cp-line);
+  font-size: 14px;
+  color: var(--cp-dim);
+  vertical-align: middle;
+}
+.cp-table tr:last-child td { border-bottom: 0; }
+/* The name and its chip stay on one line. "Instagram" wrapping under its own
+   icon is the kind of thing that only shows up at one column width. */
+.cp-table__name { color: var(--cp-text); font-weight: 500; white-space: nowrap; }
+.cp-table__act { text-align: right; white-space: nowrap; }
+.cp-table__act > * + * { margin-left: 8px; }
+/* The project filter and the project groups on the payments table (CRE-831).
+   The heading row reuses the logins pattern -- a full-width cell inside the
+   table -- so one table stays one table and nothing is laid out twice. */
+.cp-pay__filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+}
+.cp-pay__filter-label { color: var(--cp-dim); font-size: 13px; flex: 0 0 auto; }
+/* Narrow, because a project name is short and a full-width select reads as
+   the page's primary control rather than a way of narrowing a table. */
+.cp-pay__select { width: auto; min-width: 12rem; max-width: 100%; }
+.cp-table tr.cp-pay__group td {
+  padding: 10px 18px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cp-faint);
+  font-weight: 600;
+  background: var(--cp-surface-2);
+}
+
+.cp-foot { color: var(--cp-faint); font-size: 13px; margin: 18px 0 0; }
+
+.cp-pill {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--cp-surface-2);
+  color: var(--cp-dim);
+}
+.cp-pill--paid { background: rgba(47, 184, 165, 0.16); color: #7ae0d1; }
+.cp-pill--ready { background: rgba(78, 140, 255, 0.16); color: #9cc0ff; }
+.cp-pill--overdue { background: rgba(233, 162, 59, 0.16); color: #f0c383; }
+.cp-pill--later { background: var(--cp-surface-2); color: var(--cp-faint); }
+.cp-pill--signed { background: rgba(47, 184, 165, 0.16); color: #7ae0d1; }
+.cp-pill--sent,
+.cp-pill--viewed { background: rgba(124, 92, 255, 0.18); color: #c3b4ff; }
+.cp-pill--declined,
+.cp-pill--void,
+.cp-pill--expired { background: var(--cp-surface-2); color: var(--cp-faint); }
+
+/* -- logins (mockup 16) --------------------------------------------------- */
+
+.cp-logins {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+  /* The page sits beside the portal sidebar, so 860px of viewport is far
+     less than 860px of column. Stack well before the table can be squeezed
+     into the share panel. */
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 1180px) {
+  .cp-logins { grid-template-columns: 1fr; }
+}
+/* The table's name/action cells are nowrap, so without this it overflowed
+   its grid column and painted over the share panel beside it. */
+/* position: relative keeps the visually-hidden Actions label, which is
+   absolute, inside this scroller. Without it that 1px box sits at the end
+   of a wide table and widens the page.
+   table-layout: fixed keeps the table at the column width. auto layout
+   grows the table to the longest username, which pushes Copy past the
+   share panel. */
+.cp-logins__list { position: relative; min-width: 0; overflow-x: auto; }
+.cp-table tr.cp-logins__group td {
+  display: block;
+  padding: 10px 18px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cp-faint);
+  font-weight: 600;
+  background: var(--cp-surface-2);
+}
+/* Column widths only while this is a real table. Below 769px the rows are
+   cards, and a percentage width on the cell would squash the card. */
+@media (min-width: 769px) {
+  .cp-logins__list .cp-table { table-layout: fixed; }
+  .cp-logins__list .cp-table__name { width: 20%; white-space: normal; overflow-wrap: anywhere; }
+  .cp-logins__list .cp-table th:nth-child(2),
+  .cp-logins__list .cp-table td:nth-child(2) { width: 30%; }
+  .cp-logins__list .cp-table th:nth-child(3),
+  .cp-logins__list .cp-table td:nth-child(3) { width: 26%; }
+  .cp-logins__list .cp-table th:nth-child(4),
+  .cp-logins__list .cp-table td:nth-child(4) { width: 12%; }
+  /* Two action buttons will not fit beside a username and a password in the
+     space left of the share panel. Stack them. */
+  .cp-logins__list .cp-table__act { width: 6.75rem; white-space: normal; }
+  .cp-logins__list .cp-table__act > * { display: flex; width: 100%; }
+  .cp-logins__list .cp-table__act > * + * { margin: 6px 0 0; }
+  .cp-logins__list .cp-copyable { max-width: 100%; flex-wrap: wrap; }
+  .cp-logins__list .cp-copyable__text {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .cp-logins__list .cp-mask .cp-copyable { flex-wrap: wrap; }
+  .cp-logins__list .cp-mask .cp-copyable__text { flex: 0 0 auto; white-space: nowrap; }
+}
+.cp-logins > .cp-share { min-width: 0; }
+.cp-copyable { display: inline-flex; align-items: center; gap: 8px; vertical-align: middle; }
+.cp-copyable__text { flex: 0 0 auto; white-space: nowrap; }
+.cp-copy { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; font-size: 12px; }
+/* The mask's letter-spacing is for the dots. It must not track the button. */
+.cp-mask .cp-copy { letter-spacing: normal; }
+.cp-mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; }
+.cp-mask { letter-spacing: 0.14em; }
+.cp-chip {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  margin-right: 10px;
+  background: var(--cp-surface-2);
+  color: var(--cp-dim);
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+.cp-share__what { font-size: 15px; font-weight: 600; margin: 0 0 2px; }
+.cp-share__why { color: var(--cp-dim); font-size: 13px; margin: 0 0 16px; }
+
+/* The striped lock banner from the mockup. */
+.cp-locked {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  margin: 4px 0 0;
+  border-radius: 12px;
+  font-size: 13px;
+  color: #d7cdff;
+  border: 1px solid rgba(124, 92, 255, 0.35);
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(124, 92, 255, 0.10) 0 10px,
+      rgba(124, 92, 255, 0.04) 10px 20px
+    );
+}
+.cp-locked__icon {
+  flex: 0 0 auto;
+  font-family:
+    "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Segoe UI Symbol", sans-serif;
+}
+
+@media (max-width: 768px) {
+  .cp-table { border: 0; border-radius: 0; background: none; display: block; }
+  .cp-table thead { display: none; }
+  .cp-table tbody { display: grid; gap: 12px; }
+  .cp-table tr {
+    display: block;
+    border: 1px solid var(--cp-line);
+    border-radius: var(--cp-radius);
+    background: var(--cp-surface);
+    padding: 16px;
+  }
+  .cp-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--cp-line);
+    font-size: 14px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .cp-table td:last-child { border-bottom: 0; }
+
+  /* Each row is a card and every card names its own project, so the group
+     heading would be a card containing one word. The filter stays. */
+  .cp-table tr.cp-pay__group { display: none; }
+  .cp-pay__filter { display: grid; gap: 6px; }
+  .cp-pay__select { width: 100%; }
+
+  /* Both of these must out-specify `.cp-table td` above, which is (0,1,1) to
+     a bare class's (0,1,0) -- so a bare `.cp-table__name` loses every property
+     the td rule also sets, which is most of them. Qualifying with `td` makes
+     it (0,2,1) and the card title is a title again. */
+  .cp-table td.cp-table__name {
+    order: -1;
+    padding: 0 0 12px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--cp-line);
+    font-size: 16px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    align-items: flex-start;
+    /* A title is one thing, not a label/value pair, so it opts out of the
+       space-between the other cells want -- otherwise the chip sits at one
+       edge and the name it belongs to at the other, which only a name long
+       enough to fill the line hides. Spacing is left to the chip's own
+       margin, the same 10px desktop uses. */
+    justify-content: flex-start;
+    gap: 0;
+  }
+  .cp-table__name .cp-chip { margin-top: 1px; flex: 0 0 auto; }
+
+  .cp-table td[data-label]::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cp-faint);
+    font-weight: 600;
+  }
+  .cp-table td[data-label] { text-align: right; max-width: 420px; }
+
+  .cp-table td.cp-table__act {
+    order: 99;
+    padding-top: 14px;
+    justify-content: stretch;
+    gap: 10px;
+    min-height: 0;
+  }
+  .cp-table__act > * + * { margin-left: 0; }
+  .cp-table__act .cp__btn { flex: 1 1 0; min-height: 44px; }
+  .cp-table td .cp-copyable { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+  .cp-table td .cp-copyable__text {
+    flex: 1 1 auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .cp-table td .cp-copy { min-height: 44px; }
+
+  .cp__main { padding: 24px 16px 48px; }
+  .cp-doc { padding: 24px 20px 28px; }
+  .cp-hero { padding: 22px 20px 26px; }
+  .cp-hero__head { font-size: 24px; }
+}
+
+/* -- project & files (mockups 17-18, CRE-784/CRE-808) ---------------------
+   Additive only: nothing below redefines a `.cp-*` class 13-16 already use.
+   `.cp-pill--amber` is the one new pill variant the mockups actually draw
+   (mockup 18 reuses `--sent`). The rest of this block is not all named on
+   the build card either, but the rendered mockup HTML -- the source the
+   PNGs came from, built against these real tokens -- defines every one of
+   them (`.cp-card-head`, `.cp-bar`, `.cp-todo__what`/`__sub`/`__title--done`,
+   `.cp-step__when`, `.cp-outlink*` among them), and the card's own CSS
+   summary did not list all of what it had already used. Copied verbatim
+   from the mockup rather than re-derived, so this matches the pixels Bree
+   approved rather than a second guess at them. */
+
+.cp-pill--amber { background: rgba(233, 162, 59, 0.16); color: #f0c383; }
+
+/* The header row inside a `.cp-card` -- a title on the left, a pill or a
+   date on the right. Mockups 13-16's cards never needed two things on that
+   line at once. */
+.cp-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+
+/* The to-do row grows a second line (mockup 17): what it is, then why it
+   matters or when it happened. Mockup 13's own to-do rows (home screen,
+   "waiting on you") are one line each and never needed `__what`/`__sub`. */
+.cp-todo__what { flex: 1 1 auto; }
+.cp-todo__sub { font-size: 13px; color: var(--cp-faint); display: block; margin-top: 2px; }
+.cp-todo__title--done { color: var(--cp-dim); }
+
+/* The thin fill bar under "Page reviews" -- the dark system's answer to the
+   old admin side's `.cv-bar`. */
+.cp-bar { display: block; height: 8px; border-radius: 999px; background: var(--cp-surface-2); overflow: hidden; }
+.cp-bar > i { display: block; height: 100%; background: var(--cp-accent); border-radius: 999px; }
+
+/* The phase ladder's second line (mockup 17 "Where things stand"). The
+   milestone ladder on the home screen (mockup 13) has no second line, which
+   is why this did not exist before this card. */
+.cp-step__when { font-size: 12px; color: var(--cp-faint); opacity: 0.8; display: block; margin-top: 2px; }
+.cp-steps__foot { color: var(--cp-dim); font-size: 14px; margin: 14px 0 0; }
+
+/* A card that points at a tool deliberately not rebuilt here -- the
+   feedback board and the delivery walkthrough. */
+.cp-outlink { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.cp-outlink__note { color: var(--cp-faint); font-size: 12px; margin-top: 6px; }
+
+/* The discovery chat transcript (mockup 17). One bubble style, two
+   alignments, the same idiom `.cp-chat__row--me`/`--them` names it with. */
+.cp-chat { display: grid; gap: 10px; margin-top: 4px; }
+.cp-chat__row { display: flex; }
+.cp-chat__row--me { justify-content: flex-end; }
+.cp-chat__bubble { max-width: 72%; padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.cp-chat__row--them .cp-chat__bubble { background: var(--cp-surface-2); color: var(--cp-text); border-bottom-left-radius: 4px; }
+.cp-chat__row--me .cp-chat__bubble { background: var(--cp-accent); color: var(--cp-accent-ink); border-bottom-right-radius: 4px; }
+.cp-chat__input { display: flex; gap: 8px; margin-top: 14px; }
+.cp-chat__input input {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--cp-line);
+  background: var(--cp-surface-2);
+  color: var(--cp-text);
+  font: inherit;
+}
+.cp-chat__input input::placeholder { color: var(--cp-faint); }
+.cp-chat__input input:focus {
+  outline: none;
+  border-color: var(--cp-accent);
+  box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.28);
+}
+
+/* The drop zone (mockup 18). */
+.cp-drop { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; border-style: dashed; border-color: #3a3a42; }
+.cp-drop[data-dragging="yes"] { border-color: var(--cp-accent); }
+.cp-drop__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--cp-surface-2);
+  color: var(--cp-dim);
+  flex: 0 0 auto;
+}
+.cp-drop__what { flex: 1 1 240px; min-width: 0; }
+.cp-drop__title { font-weight: 500; font-size: 14px; }
+.cp-drop__sub { font-size: 13px; color: var(--cp-faint); margin-top: 2px; }
+
+/* The two file lists (mockup 18) -- one row style for a shared or sent
+   file, reusing the `.cp-table` row idiom rather than a grid of cells. */
+.cp-files { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.cp-file { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--cp-line); flex-wrap: wrap; }
+.cp-files li:last-child .cp-file { border-bottom: 0; padding-bottom: 0; }
+.cp-files li:first-child .cp-file { padding-top: 0; }
+.cp-file__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: var(--cp-surface-2);
+  color: var(--cp-dim);
+  flex: 0 0 auto;
+}
+.cp-file__what { flex: 1 1 200px; min-width: 0; display: grid; }
+.cp-file__name {
+  font-size: 14px;
+  color: var(--cp-text);
+  font-weight: 500;
+  display: block;
+  background: none;
+  border: 0;
+  padding: 0;
+  font-family: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.cp-file__name--link { text-decoration: underline; text-decoration-color: var(--cp-line); cursor: pointer; }
+.cp-file__meta { font-size: 13px; color: var(--cp-faint); display: block; margin-top: 2px; overflow-wrap: anywhere; }
+.cp-file__actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+
+/* Neither screen may scroll the page sideways on a phone: the phase ladder
+   is seven columns and a file row carries up to three controls. */
+@media (max-width: 620px) {
+  .cp-file { gap: 10px; }
+  .cp-file__what { flex-basis: 160px; }
 }
