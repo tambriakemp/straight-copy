@@ -180,6 +180,11 @@ tbody tr:hover td{background:var(--cv-sunken)}
 .ptabs .cnt{font-size:11.5px;background:var(--cv-gray-bg);color:var(--cv-gray-fg);padding:1px 7px;
   border-radius:99px;margin-left:6px;font-weight:700}
 .wsplit{display:grid;grid-template-columns:1fr 352px;gap:22px;align-items:start}
+/* The board takes the whole width. Four columns of cards is the one thing
+   on this page that can always use more room, and the panel beside it --
+   client, siblings, billing -- answers none of the questions you have
+   while you are moving work along. It is there on every other tab. */
+.wsplit--wide{grid-template-columns:1fr}
 
 /* kanban */
 .kb{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
@@ -572,7 +577,7 @@ tbody tr:hover td{background:var(--cv-sunken)}
         </div>
 
         <!-- RIGHT PANEL -->
-        <aside style="display:flex;flex-direction:column;gap:14px;position:sticky;top:26px">
+        <aside id="wsRail" style="display:flex;flex-direction:column;gap:14px;position:sticky;top:26px">
           <div class="rc">
             <div class="rc__l"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M17 11a3 3 0 1 0 0-6"/></svg>Client</div>
             <div class="rc__r"><span class="rc__k">Client</span><span class="rc__v"><a>Menovia</a></span></div>
@@ -636,6 +641,9 @@ function go(v){
 const TABS={tasks:'Tasks',files:'Files',money:'Money',props:'Proposals',client:'Client',creds:'Credentials',portal:'Client portal'};
 const REAL=['tasks','client','creds'];
 function pt(t){
+  const wide = t==='tasks';
+  document.querySelector('.wsplit').classList.toggle('wsplit--wide', wide);
+  $('wsRail').classList.toggle('hide', wide);
   Object.keys(TABS).forEach(k=>{
     const b=$('pt'+({tasks:'Tasks',files:'Files',money:'Money',props:'Props',client:'Client',creds:'Creds',portal:'Portal'})[k]); if(b) b.classList.toggle('on',k===t);
   });
