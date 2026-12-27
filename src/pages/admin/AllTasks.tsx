@@ -16,7 +16,7 @@ export default function AllTasks() {
           </div>
         </div>
         <div style={{ marginTop: 24 }}>
-          <ProjectTasksPanel />
+          <ProjectTasksPanel syncUrl />
         </div>
       </div>
     </AdminLayout>

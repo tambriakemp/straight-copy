@@ -11,6 +11,7 @@ import {
   CreditCard,
   Megaphone,
   Grid2x2,
+  KanbanSquare,
   UserCircle,
   type LucideIcon,
 } from "lucide-react";
@@ -30,6 +31,10 @@ const cvToday: CvNavItem = { to: "/admin/today", label: "Today", icon: Sun };
 const cvPipeline: CvNavItem = { to: "/admin/pipeline", label: "Pipeline", icon: Workflow };
 const cvProspects: CvNavItem = { to: "/admin/prospects", label: "Prospects", icon: Target };
 const cvClients: CvNavItem = { to: "/admin/clients", label: "Clients", icon: Users };
+// The board. It was buried under More while an external board was the
+// place work actually lived; it is the place work lives now, so it sits
+// with Clients rather than two clicks away.
+const cvTasks: CvNavItem = { to: "/admin/tasks", label: "Tasks", icon: KanbanSquare };
 const cvProposals: CvNavItem = { to: "/admin/proposals", label: "Proposals", icon: FileText };
 const cvMoney: CvNavItem = { to: "/admin/money", label: "Money", icon: CreditCard };
 const cvMarketing: CvNavItem = { to: "/admin/marketing", label: "Marketing", icon: Megaphone };
@@ -68,7 +73,7 @@ export function isCvNavActive(pathname: string, to: string, search = ""): boolea
 /** Desktop side nav: Bree's three sections (Oct 7, 2026 decision). */
 export const CV_ADMIN_NAV: CvNavSection[] = [
   { title: "Daily", items: [cvToday, cvPipeline, cvProspects] },
-  { title: "Work", items: [cvClients, cvProposals, cvMoney, cvMarketing] },
+  { title: "Work", items: [cvClients, cvTasks, cvProposals, cvMoney, cvMarketing] },
   { title: "Workspace", items: [cvMore] },
 ];
 
@@ -76,4 +81,4 @@ export const CV_ADMIN_NAV: CvNavSection[] = [
 export const CV_MOBILE_BOTTOM_NAV: CvNavItem[] = [cvToday, cvPipeline, cvProspects, cvClients, cvMore];
 
 /** The rest, for the mobile ☰ drawer. */
-export const CV_MOBILE_DRAWER_NAV: CvNavItem[] = [cvProposals, cvMoney, cvMarketing, cvSettings];
+export const CV_MOBILE_DRAWER_NAV: CvNavItem[] = [cvTasks, cvProposals, cvMoney, cvMarketing, cvSettings];

@@ -5,6 +5,8 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { useSearchParams } from "react-router-dom";
+import { filtersFromSearch, searchFromFilters, type BoardFilters } from "@/lib/taskBoardUrl";
 import { LayoutGrid, List, Plus, Trash2, X, ExternalLink, Paperclip, Calendar, Tag, Flag, Copy, ChevronDown, Upload, CalendarDays, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,7 +38,17 @@ const ASSIGNEE_LABEL: Record<AssigneeKind, string> = {
 };
 const ASSIGNEE_OPTIONS: AssigneeKind[] = ["unassigned", "auto", "client", "agency", "admin", "claude"];
 
-interface Props { clientProjectId?: string }
+interface Props {
+  clientProjectId?: string;
+  /** Mirror the view and filters into the query string.
+   *
+   *  Opt-in, and off by default, because this panel is also embedded in the
+   *  agent Workspace rail and inside a project page. A panel that always
+   *  wrote to the URL would rewrite the address of whatever page it happened
+   *  to be sitting on, and two panels on one page would fight over it. Only
+   *  the standalone board at /admin/tasks owns its URL. */
+  syncUrl?: boolean;
+}
 
 type ViewMode = "kanban" | "list" | "calendar";
 
@@ -93,7 +105,7 @@ const taskSurfaceClass = "bg-ink border-warm-white/15 !text-warm-white [&_*]:!te
 const taskInputClass = "bg-transparent border-warm-white/20 !text-warm-white placeholder:!text-taupe";
 const taskSelectContentClass = "bg-ink border-warm-white/15 !text-warm-white [&_*]:!text-warm-white";
 
-export default function ProjectTasksPanel({ clientProjectId }: Props) {
+export default function ProjectTasksPanel({ clientProjectId, syncUrl = false }: Props) {
   const aggregated = !clientProjectId;
   const [tasks, setTasks] = useState<Task[]>([]);
   const [epics, setEpics] = useState<Epic[]>([]);
@@ -102,14 +114,23 @@ export default function ProjectTasksPanel({ clientProjectId }: Props) {
   // List is the default everywhere now, not just on a phone. The board is the
   // better view for moving work along a pipeline; the list is the better view
   // for "what is on my plate", which is what opening this is usually asking.
-  const [view, setView] = useState<ViewMode>("list");
+  const [searchParams, setSearchParams] = useSearchParams();
+  // Read once, at mount. The URL seeds the filters; after that the filters
+  // own the URL (the effect below). Reading it on every render instead
+  // would fight the user mid-interaction, because setSearchParams is not
+  // synchronous.
+  const [seed] = useState<BoardFilters>(() =>
+    filtersFromSearch(syncUrl ? `?${searchParams.toString()}` : ""),
+  );
+  const [view, setView] = useState<ViewMode>(seed.view);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [epicsOpen, setEpicsOpen] = useState(false);
-  const [filterEpic, setFilterEpic] = useState<string>("all");
-  const [filterAssignee, setFilterAssignee] = useState<string>("all");
-  const [filterTag, setFilterTag] = useState<string>("all");
-  const [filterClient, setFilterClient] = useState<string>("all");
+  const [filterEpic, setFilterEpic] = useState<string>(seed.epic);
+  const [filterAssignee, setFilterAssignee] = useState<string>(seed.assignee);
+  const [filterTag, setFilterTag] = useState<string>(seed.tag);
+  const [filterClient, setFilterClient] = useState<string>(seed.project);
+  const [filterStatus, setFilterStatus] = useState<string>(seed.status);
   const [dragId, setDragId] = useState<string | null>(null);
   const [projectType, setProjectType] = useState<string | null>(null);
   const [seeding, setSeeding] = useState(false);
@@ -214,9 +235,31 @@ export default function ProjectTasksPanel({ clientProjectId }: Props) {
       .filter((t) => filterEpic === "all" || t.epic_id === filterEpic || (filterEpic === "none" && !t.epic_id))
       .filter((t) => filterAssignee === "all" || t.assignee_kind === filterAssignee)
       .filter((t) => filterTag === "all" || (t.tags ?? []).includes(filterTag))
-      .filter((t) => !aggregated || filterClient === "all" || t.client_project_id === filterClient),
-    [tasks, filterEpic, filterAssignee, filterTag, filterClient, aggregated],
+      .filter((t) => filterStatus === "all" || t.status === filterStatus)
+      // Not gated on `aggregated`: the filter is on client_project_id, so on
+      // a single project's board it is already satisfied, and gating it
+      // meant a ?project= link silently did nothing when the panel happened
+      // to be scoped.
+      .filter((t) => filterClient === "all" || t.client_project_id === filterClient),
+    [tasks, filterEpic, filterAssignee, filterTag, filterStatus, filterClient],
   );
+
+  // Filters own the URL from here on. `replace` rather than a push: setting
+  // four dropdowns should not cost four presses of the back button to undo.
+  useEffect(() => {
+    if (!syncUrl) return;
+    const next = searchFromFilters({
+      view, project: filterClient, epic: filterEpic,
+      assignee: filterAssignee, tag: filterTag, status: filterStatus,
+    });
+    const current = searchParams.toString();
+    const wanted = next.replace(/^\?/, "");
+    if (current !== wanted) setSearchParams(wanted, { replace: true });
+    // searchParams is deliberately out of the deps: it changes as a RESULT
+    // of this effect, so including it would make the effect retrigger on
+    // its own write.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [syncUrl, view, filterClient, filterEpic, filterAssignee, filterTag, filterStatus, setSearchParams]);
 
   const subtasksByParent = useMemo(() => {
     const m = new Map<string, Task[]>();
@@ -445,6 +488,18 @@ export default function ProjectTasksPanel({ clientProjectId }: Props) {
             ) : (
               allTags.map((tag) => <SelectItem key={tag} value={tag}>{tag}</SelectItem>)
             )}
+          </SelectContent>
+        </Select>
+
+        <Select value={filterStatus} onValueChange={setFilterStatus}>
+          <SelectTrigger className="w-[calc(50%-5px)] md:w-[160px] bg-transparent border-warm-white/20 !text-warm-white [&_*]:!text-warm-white">
+            <SelectValue placeholder="Status" />
+          </SelectTrigger>
+          <SelectContent className={taskSelectContentClass}>
+            <SelectItem value="all">Any status</SelectItem>
+            {(Object.keys(TASK_STATUS_LABEL) as TaskStatus[]).map((st) => (
+              <SelectItem key={st} value={st}>{TASK_STATUS_LABEL[st]}</SelectItem>
+            ))}
           </SelectContent>
         </Select>
 

@@ -18,6 +18,7 @@
 // sense that one of their projects does.
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { boardLink } from "@/lib/taskBoardUrl";
 import { ExternalLink, Settings } from "lucide-react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import SidePanel from "@/components/admin/SidePanel";
@@ -80,8 +81,14 @@ export default function AppDevelopmentView({
   // Our own board, filtered to this project. It used to be a link out to
   // an external board, which is also why this page deliberately has no
   // board of its own — now that the board is ours, the two are the same
-  // place seen at different scopes.
-  const boardUrl = `/admin/tasks?project=${project?.id ?? ""}`;
+  // place seen at different scopes. Built through boardLink so the query
+  // string matches what the board actually reads; hand-writing it is how
+  // the first version came to carry a ?status= nothing honoured.
+  const boardUrl = useMemo(() => boardLink({ project: project?.id ?? "all" }), [project?.id]);
+  const blockedUrl = useMemo(
+    () => boardLink({ project: project?.id ?? "all", status: "blocked" }), [project?.id]);
+  const reviewUrl = useMemo(
+    () => boardLink({ project: project?.id ?? "all", status: "needs_review" }), [project?.id]);
 
   const Shell = ({ children }: { children: React.ReactNode }) =>
     embedded ? <>{children}</> : <AdminLayout topBar={false}>{children}</AdminLayout>;
@@ -234,7 +241,7 @@ export default function AppDevelopmentView({
                   : <>
                       <TaskList tasks={needsReview} dot="#2F5BEA" />
                       {needsReview.length > 4 && (
-                        <Link to={`${boardUrl}&status=needs_review`}
+                        <Link to={reviewUrl}
                           style={{ display: "inline-block", fontSize: 14, padding: "12px 0 0" }}>
                           See all {needsReview.length}
                         </Link>
@@ -252,7 +259,7 @@ export default function AppDevelopmentView({
                   : <>
                       <TaskList tasks={blocked} dot="#E8590C" />
                       {blocked.length > 4 && (
-                        <Link to={`${boardUrl}&status=blocked`}
+                        <Link to={blockedUrl}
                           style={{ display: "inline-block", fontSize: 14, padding: "12px 0 0" }}>
                           See all {blocked.length}
                         </Link>
