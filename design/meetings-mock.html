@@ -48,7 +48,7 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:var(--cv-body);-webkit-font-smoothing:antialiased;transition:background .2s,color .2s;padding-bottom:58px}
-.shell{display:grid;grid-template-columns:232px 1fr 340px;min-height:100vh}
+.shell{display:grid;grid-template-columns:232px 1fr 358px;min-height:100vh}
 .shell--wide{grid-template-columns:232px 1fr 318px}
 
 /* nav */
@@ -206,7 +206,14 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
 .sum__bar{display:flex;align-items:center;gap:9px;padding:14px 22px;border-bottom:1px solid var(--cv-border);flex-wrap:wrap}
 
 /* rail */
-.rail{background:var(--cv-card);border-left:1px solid var(--cv-border);padding:18px 16px;display:flex;flex-direction:column;gap:13px;position:sticky;top:0;height:100vh;overflow:hidden}
+/* A panel sitting ON the page, not welded to its edges: inset from the
+   top and the right, rounded, with the background showing round it. It
+   still holds its place while the list scrolls, but with a gap above it
+   rather than flush to the window. */
+.rail{background:var(--cv-card);border:1px solid var(--cv-border);border-radius:16px;
+  box-shadow:var(--shadow);padding:16px 14px;display:flex;flex-direction:column;gap:13px;
+  position:sticky;top:20px;height:calc(100vh - 40px);overflow:hidden;
+  margin:20px 20px 20px 0;align-self:start}
 .seg{display:flex;background:var(--cv-sunken);border:1px solid var(--cv-border);border-radius:9px;padding:2px;gap:2px}
 .seg button{flex:1;height:27px;border:0;background:transparent;border-radius:7px;font:inherit;font-size:12px;font-weight:600;color:var(--cv-muted);cursor:pointer}
 .seg button.on{background:var(--cv-card);color:var(--cv-ink);box-shadow:var(--shadow)}

@@ -52,7 +52,7 @@ body{
   font-family:'Poppins',system-ui,sans-serif; background:var(--cv-bg); color:var(--cv-body);
   -webkit-font-smoothing:antialiased; transition:background .2s,color .2s;
 }
-.shell{display:grid;grid-template-columns:232px 1fr 312px;min-height:100vh}
+.shell{display:grid;grid-template-columns:232px 1fr 330px;min-height:100vh}
 
 /* ---------- left nav ---------- */
 .nav{background:var(--cv-card);border-right:1px solid var(--cv-border);padding:20px 14px;display:flex;flex-direction:column;gap:4px}
@@ -153,7 +153,10 @@ tbody tr:hover td{background:var(--cv-sunken)}
 .feed__m{font-size:11px;color:var(--cv-faint);margin-top:2px}
 
 /* ---------- right rail ---------- */
-.rail{background:var(--cv-card);border-left:1px solid var(--cv-border);padding:20px 18px;display:flex;flex-direction:column;gap:15px}
+/* Floating panel, matching meetings: inset, rounded, background around it. */
+.rail{background:var(--cv-card);border:1px solid var(--cv-border);border-radius:16px;
+  box-shadow:var(--shadow);padding:18px 16px;display:flex;flex-direction:column;gap:15px;
+  margin:20px 20px 20px 0;position:sticky;top:20px;align-self:start}
 .orb-wrap{display:grid;place-items:center;padding:6px 0 2px}
 .orb{width:108px;height:108px;border-radius:50%;position:relative;
   background:radial-gradient(circle at 34% 30%, #8CA4FF 0%, #3B5BFF 42%, #1B2BA8 78%, #0D1540 100%);
