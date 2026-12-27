@@ -6291,3 +6291,35 @@ body:has(.ws__aside-grip.is-dragging) { user-select: none; cursor: col-resize; }
 .cv-dash__range:disabled { opacity: 0.55; cursor: not-allowed; }
 .cv-dash__range:disabled:hover { border-color: var(--cv-border-strong); color: var(--cv-body); }
 a.cv-dash__range { text-decoration: none; }
+
+/* ---------- Settings → Connections ---------- */
+.cv-conn__warn { border-color: var(--cv-tone-amber-fg); }
+.cv-conn__warn code { background: var(--cv-sunken); border: 1px solid var(--cv-border); padding: 1px 5px; border-radius: 5px; font-size: 12.5px; }
+.cv-conn__err {
+  margin: 0 0 14px; padding: 10px 12px; border-radius: var(--cv-r-sm);
+  background: var(--cv-tone-red-bg); color: var(--cv-tone-red-fg);
+  font-size: 13.5px; line-height: 1.5;
+}
+/* The steps are numbered because the order is load-bearing: the redirect
+   URI has to be registered at the provider before a client ID exists to
+   paste back here. */
+.cv-conn__steps { margin: 4px 0 16px; padding-left: 20px; display: flex; flex-direction: column; gap: 11px; }
+.cv-conn__steps li { font-size: 14px; color: var(--cv-body); line-height: 1.6; }
+.cv-conn__steps b { color: var(--cv-ink); font-weight: 600; }
+.cv-conn__steps a { color: var(--cv-accent); }
+.cv-conn__uri {
+  display: flex; align-items: center; gap: 8px; margin-top: 8px;
+  background: var(--cv-sunken); border: 1px solid var(--cv-border-strong);
+  border-radius: var(--cv-r-sm); padding: 7px 7px 7px 11px;
+}
+.cv-conn__uri code {
+  flex: 1; min-width: 0; font-size: 12.5px; color: var(--cv-ink);
+  font-family: var(--cv-font-mono); overflow-wrap: anywhere;
+}
+.cv-conn__copy {
+  width: 30px; height: 30px; flex: none; border-radius: 7px;
+  border: 1px solid var(--cv-border-strong); background: var(--cv-card);
+  display: grid; place-items: center; color: var(--cv-muted); cursor: pointer;
+}
+.cv-conn__copy:hover { border-color: var(--cv-accent); color: var(--cv-accent); }
+.cv-field__hint { font-size: 12.5px; color: var(--cv-faint); line-height: 1.5; }
