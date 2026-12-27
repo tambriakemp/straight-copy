@@ -684,7 +684,13 @@ button.cv-kpi:hover .cv-kpi__value { color: var(--cv-accent); }
   border: 0; border-radius: var(--cv-r-sm); background: transparent;
   color: var(--cv-muted); cursor: pointer; white-space: nowrap;
 }
-.cv-seg__btn--on { background: var(--cv-ink); color: #fff; font-weight: 500; }
+/* color is --cv-card, never #fff. On an --cv-ink fill the readable text
+   is whatever the CARD is: near-white in light, near-black in dark. A
+   literal #fff here is white on white the moment dark mode is on, which
+   is exactly what it was until this was caught in the harness. The same
+   fix applies to .cv-topline, .cv-decide__opt--primary and .cv-stat--dark
+   below, which all had it. */
+.cv-seg__btn--on { background: var(--cv-ink); color: var(--cv-card); font-weight: 500; }
 
 .cv-act {
   display: inline-flex; align-items: center; gap: 7px;
@@ -698,7 +704,7 @@ button.cv-kpi:hover .cv-kpi__value { color: var(--cv-accent); }
    the day, so it reads before the day rather than beside it. */
 .cv-topline {
   padding: 22px; border-radius: var(--cv-r);
-  background: var(--cv-ink); color: #fff;
+  background: var(--cv-ink); color: var(--cv-card);
   display: flex; flex-direction: column; gap: 12px;
 }
 .cv-topline__head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -707,9 +713,9 @@ button.cv-kpi:hover .cv-kpi__value { color: var(--cv-accent); }
   font-size: 12px; font-weight: 500; color: #fff; background: var(--cv-accent);
   border-radius: 999px; padding: 4px 10px;
 }
-.cv-topline__lede { font-size: 17px; line-height: 1.6; margin: 0; color: #fff; }
+.cv-topline__lede { font-size: 17px; line-height: 1.6; margin: 0; color: var(--cv-card); }
 .cv-topline__note { font-size: 13px; line-height: 1.6; margin: 0; color: #C9CFDB; }
-.cv-topline a { color: #fff; }
+.cv-topline a { color: var(--cv-card); }
 
 .cv-today-foot { font-size: 13px; color: var(--cv-muted); margin: 14px 0 0; }
 
@@ -733,7 +739,7 @@ button.cv-kpi:hover .cv-kpi__value { color: var(--cv-accent); }
   border: 1px solid var(--cv-border-strong); background: var(--cv-card);
   color: var(--cv-ink); cursor: pointer;
 }
-.cv-decide__opt--primary { background: var(--cv-ink); border-color: var(--cv-ink); color: #fff; }
+.cv-decide__opt--primary { background: var(--cv-ink); border-color: var(--cv-ink); color: var(--cv-card); }
 .cv-decide__opt:disabled { cursor: default; opacity: .55; }
 .cv-decide__opt:not(:disabled):hover { border-color: var(--cv-accent); }
 
@@ -872,7 +878,7 @@ button.cv-kpi:hover .cv-kpi__value { color: var(--cv-accent); }
 .cv-stat > span { font-size: 14px; color: var(--cv-muted); }
 .cv-stat > b { font-size: 26px; font-weight: 600; color: var(--cv-ink); line-height: 1; }
 .cv-stat--dark { background: var(--cv-ink); }
-.cv-stat--dark > span { color: #C9CFDB; }
+.cv-stat--dark > span { color: var(--cv-muted); }
 .cv-stat--dark > b { color: var(--cv-card); }
 .cv-ic { width: 46px; height: 46px; border-radius: var(--cv-r-sm); display: grid; place-items: center; flex-shrink: 0; }
 
@@ -1619,6 +1625,32 @@ button.cv-kpi:hover .cv-kpi__value { color: var(--cv-accent); }
   border: 0; border-radius: 14px; background: var(--cv-sunken); padding: 0 14px; min-height: 46px;
   font-family: inherit; font-size: 14px; color: var(--cv-ink); box-sizing: border-box; width: 100%;
 }
+/* The same control in a toolbar rather than stacked in a form. The base
+   is width:100% for a field in a column, which in a flex row makes four
+   filters each demand the whole bar. */
+.cv-select--inline { width: auto; flex: 0 0 auto; border: 1px solid var(--cv-border-strong); background: var(--cv-card); }
+
+/* ---------- Projects directory ----------
+   A client heading inside the table rather than above it, so the columns
+   stay aligned down the whole page. A separate table per client would
+   re-measure its own columns and the numbers would stop lining up. */
+.cv-dir__group td {
+  border-top: 0; padding: 22px 0 8px;
+  display: flex; align-items: center; gap: 10px;
+}
+.cv-dir__group:first-child td { padding-top: 4px; }
+.cv-dir__group a {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--cv-muted); text-decoration: none;
+}
+.cv-dir__group a:hover { color: var(--cv-accent); }
+.cv-dir__group span {
+  font-size: 11px; font-weight: 700; color: var(--cv-faint);
+  background: var(--cv-tone-gray-bg); border-radius: 999px; padding: 1px 8px;
+}
+/* The group row is a heading, not a destination. */
+.cv-table tbody tr.cv-dir__group { cursor: default; }
+.cv-table tbody tr.cv-dir__group:hover td { background: transparent; }
 
 /* ---------- Prospects (Admin Journeys canvas) ----------
    A queue down the left and one prospect at a time on the right. Measured

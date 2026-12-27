@@ -12,6 +12,7 @@ import {
   Megaphone,
   Grid2x2,
   KanbanSquare,
+  FolderKanban,
   UserCircle,
   type LucideIcon,
 } from "lucide-react";
@@ -30,6 +31,10 @@ export interface CvNavSection {
 const cvToday: CvNavItem = { to: "/admin/today", label: "Today", icon: Sun };
 const cvPipeline: CvNavItem = { to: "/admin/pipeline", label: "Pipeline", icon: Workflow };
 const cvProspects: CvNavItem = { to: "/admin/prospects", label: "Prospects", icon: Target };
+// The directory, and the path to work. Project-first: a project is where
+// the tasks, the files, the money and the client all hang off, so this is
+// the first thing under Work and Clients is what sits beside it.
+const cvProjects: CvNavItem = { to: "/admin/projects", label: "Projects", icon: FolderKanban };
 const cvClients: CvNavItem = { to: "/admin/clients", label: "Clients", icon: Users };
 // The board. It was buried under More while an external board was the
 // place work actually lived; it is the place work lives now, so it sits
@@ -73,12 +78,14 @@ export function isCvNavActive(pathname: string, to: string, search = ""): boolea
 /** Desktop side nav: Bree's three sections (Oct 7, 2026 decision). */
 export const CV_ADMIN_NAV: CvNavSection[] = [
   { title: "Daily", items: [cvToday, cvPipeline, cvProspects] },
-  { title: "Work", items: [cvClients, cvTasks, cvProposals, cvMoney, cvMarketing] },
+  { title: "Work", items: [cvProjects, cvClients, cvTasks, cvProposals, cvMoney, cvMarketing] },
   { title: "Workspace", items: [cvMore] },
 ];
 
-/** Mobile bottom bar: Today, Pipeline, Prospects, Clients, More — approved. */
-export const CV_MOBILE_BOTTOM_NAV: CvNavItem[] = [cvToday, cvPipeline, cvProspects, cvClients, cvMore];
+/** Mobile bottom bar. Projects takes Pipeline's slot: five is the most
+ *  that fits, and Pipeline is on its way out while Projects is the page
+ *  the whole admin is being reorganised around. */
+export const CV_MOBILE_BOTTOM_NAV: CvNavItem[] = [cvToday, cvProjects, cvProspects, cvClients, cvMore];
 
 /** The rest, for the mobile ☰ drawer. */
-export const CV_MOBILE_DRAWER_NAV: CvNavItem[] = [cvTasks, cvProposals, cvMoney, cvMarketing, cvSettings];
+export const CV_MOBILE_DRAWER_NAV: CvNavItem[] = [cvPipeline, cvTasks, cvProposals, cvMoney, cvMarketing, cvSettings];
