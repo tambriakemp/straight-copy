@@ -531,6 +531,23 @@ tbody tr:hover td{background:var(--cv-sunken)}
 .er-why b{color:var(--cv-ink);font-weight:600}
 .card__h--pad{padding:12px 14px 0}
 
+
+/* the three approval stops — the skill's own structure, not an invention */
+.er-stops{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--cv-border);border-radius:14px;overflow:hidden}
+.er-stop{background:var(--cv-card);padding:12px 14px}
+.er-stop b{display:block;font-size:13.5px;color:var(--cv-muted);font-weight:600}
+.er-stop span{display:block;font-size:12.5px;color:var(--cv-faint);line-height:1.4;margin-top:2px}
+.er-stop--now{background:var(--cv-accent-tint)}
+.er-stop--now b{color:var(--cv-accent-hover)}
+.er-stop--now span{color:var(--cv-accent-hover);opacity:.8}
+.er-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.er-tbl th{text-align:left;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--cv-faint);
+  font-weight:600;padding:0 9px 7px 0;border-bottom:1px solid var(--cv-border)}
+.er-tbl td{padding:8px 9px 8px 0;border-bottom:1px solid var(--cv-border);color:var(--cv-body);vertical-align:top}
+.er-tbl tr:last-child td{border-bottom:0}
+.er-tbl td:first-child{color:var(--cv-faint);font-variant-numeric:tabular-nums}
+.er-tbl td:last-child{font-variant-numeric:tabular-nums;color:var(--cv-muted)}
+
 /* card sub-parts, lifted from the dashboard mock so the two agree */
 .card__h{display:flex;align-items:center;gap:9px;padding:15px 16px 0}
 .card__t{font-size:15.5px;font-weight:600;color:var(--cv-ink)}
@@ -579,6 +596,7 @@ tbody tr:hover td{background:var(--cv-sunken)}
 
     <div class="er-tabs">
       <button class="er-tab" id="t0" onclick="go('queue')">Studio</button>
+      <button class="er-tab" id="t4" onclick="go('make')">Make</button>
       <button class="er-tab" id="t1" onclick="go('footage')">Footage</button>
       <button class="er-tab er-tab--on" id="t2" onclick="go('room')">Edit room</button>
       <button class="er-tab" id="t3" onclick="go('review')">Review &amp; notes</button>
@@ -899,12 +917,133 @@ tbody tr:hover td{background:var(--cv-sunken)}
   </div>
 </section>
 
+<!-- ============================ STATE 4: MAKE (script -> video) ============================ -->
+<section id="viewMake" class="hide">
+  <div class="head">
+    <div style="min-width:0"><h1>Make a video</h1>
+      <p>Claude for Everyday Business Owners &mdash; Lesson 3 &middot; <b>Skool lesson</b>
+      &nbsp;<span class="chip chip--violet">Cre8 Visions &middot; own content</span></p></div>
+    <div class="head__right">
+      <button class="ctl">View the script</button>
+      <button class="ctl ctl--p"><svg viewBox="0 0 24 24"><path d="M4 12l6 6L20 6"/></svg>Approve &mdash; spend 312 credits</button>
+    </div>
+  </div>
+
+  <!-- the three stops, which are the skill's own structure -->
+  <div class="card" style="margin-bottom:14px">
+    <div class="er-stops">
+      <div class="er-stop er-stop--now"><b>1 &middot; Approve the spend</b><span>script issues, the plan and the credit estimate, together</span></div>
+      <div class="er-stop"><b>2 &middot; Approve the first minute</b><span>one round of notes, applied to the whole video</span></div>
+      <div class="er-stop"><b>3 &middot; Approve posting</b><span>YouTube goes up private first, you make it public</span></div>
+    </div>
+  </div>
+
+  <div class="er-wrap">
+    <div class="er-col">
+
+      <div class="card">
+        <div class="card__h"><span class="card__t">Script check</span>
+          <span class="card__sub" style="padding:0">5 found &middot; nothing was rewritten</span></div>
+        <div class="card__b">
+          <div class="er-vo__i"><span class="er-vo__t" style="color:var(--cv-red-fg)">Price</span>
+            <div><b>Scene 4 says &ldquo;free to join on Skool&rdquo;</b><span>It is $47 a month with no free tier. The old name card is wrong too. Confirmed against OneDrive just now.</span></div></div>
+          <div class="er-vo__i"><span class="er-vo__t" style="color:var(--cv-red-fg)">Name</span>
+            <div><b>Scene 7 uses &ldquo;Marcus&rdquo;</b><span>Never Marcus. Suggest Jordan, the career coach, or Dana&rsquo;s Hair Studio.</span></div></div>
+          <div class="er-vo__i"><span class="er-vo__t" style="color:var(--cv-amber-fg)">Voice</span>
+            <div><b>Scene 9 closer is clipped</b><span>&ldquo;That&rsquo;s it. Go build.&rdquo; reads as AI. Flagged, not changed.</span></div></div>
+          <div class="er-vo__i"><span class="er-vo__t" style="color:var(--cv-amber-fg)">Says</span>
+            <div><b>&ldquo;ole&rdquo; will come out &ldquo;oh-lay&rdquo;</b><span>Sending <code>ol&rsquo;</code> to the voice. Script keeps your spelling.</span></div></div>
+          <div class="er-vo__i"><span class="er-vo__t" style="color:var(--cv-faint)">Length</span>
+            <div><b>Scene 6 is 5,840 characters</b><span>Over HeyGen&rsquo;s limit. Splitting at the pause after &ldquo;&hellip;and that is the whole trick.&rdquo;</span></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__h"><span class="card__t">Bree, are these true about you?</span>
+          <span class="chip chip--amber" style="margin-left:auto">3 unconfirmed</span></div>
+        <div class="card__sub">Nothing here was invented. These are claims in your own script that I cannot verify.</div>
+        <div class="card__b">
+          <div class="er-vo__i"><span class="er-vo__t">S2</span><div><b>&ldquo;I used to spend eleven hours a week on client reporting&rdquo;</b><span>Number not confirmed anywhere.</span></div></div>
+          <div class="er-vo__i"><span class="er-vo__t">S5</span><div><b>&ldquo;One of my clients cut their intake time in half&rdquo;</b><span>Real result? If so, whose &mdash; and can it be said without naming them?</span></div></div>
+          <div class="er-vo__i"><span class="er-vo__t">S8</span><div><b>&ldquo;I have been doing this since 2019&rdquo;</b><span>Brand guide says 2020.</span></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__h"><span class="card__t">Scene plan</span>
+          <span class="card__sub" style="padding:0">12 scenes &middot; layout changes every 5&ndash;8s, on a pause</span></div>
+        <div class="card__b">
+          <table class="er-tbl">
+            <thead><tr><th style="width:38px">#</th><th style="width:30%">Layout</th><th>On screen</th><th style="width:58px">Length</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>Bree full screen</td><td>Straight into the problem &mdash; no greeting</td><td>0:14</td></tr>
+              <tr><td>2</td><td>Light, graphic large, Bree bottom right</td><td>The eleven hours, as a bar</td><td>0:22</td></tr>
+              <tr><td>3</td><td>Plain dark, one statement</td><td>&ldquo;You already own the tool.&rdquo;</td><td>0:06</td></tr>
+              <tr><td>4</td><td>Light, content nearly full screen</td><td>Claude window &mdash; drawn from Claude Screens.md</td><td>0:48</td></tr>
+              <tr><td>5</td><td>Dark, Bree beside a list</td><td>The three things it needs from you</td><td>0:31</td></tr>
+              <tr><td>6</td><td>Light, graphic large, Bree bottom right</td><td>Dana&rsquo;s Hair Studio, intake form</td><td>0:44</td></tr>
+              <tr><td colspan="4" style="color:var(--cv-faint)">&hellip; 6 more</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="er-rail">
+
+      <div class="card">
+        <div class="card__h"><span class="card__t">What this costs</span></div>
+        <div class="er-nums" style="margin-top:11px">
+          <div class="er-num"><span>Spoken length</span><b>12:58</b><em>2,788 words at 215/min</em></div>
+          <div class="er-num"><span>Credits</span><b>312</b><em>21/min, +15% retakes</em></div>
+          <div class="er-num"><span>Balance now</span><b>1,480</b><em>after this: 1,168</em></div>
+          <div class="er-num"><span>Clips</span><b>12</b><em>3 rendering at once, max</em></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="er-wk"><span class="er-dot"></span><div><b>HeyGen &middot; connected</b><span>Avatar 6 Turbo &middot; 16:9 &middot; 1080p</span></div></div>
+        <div class="er-wk"><span class="er-dot"></span><div><b>Microsoft 365 &middot; connected</b><span>AGENTS.md and the brand guide read 2 min ago</span></div></div>
+        <div class="er-wk"><span class="er-dot" style="background:var(--cv-violet-fg);box-shadow:0 0 0 3px var(--cv-violet-bg)"></span><div><b>Bree warm studio</b><span>default look &middot; voice f0ce121b</span></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card__h"><span class="card__t">Checked before you see it</span></div>
+        <div class="card__b--tight" style="padding:6px 14px 12px">
+          <div class="er-steps">
+            <div class="er-step er-step--wait"><span class="er-step__i"></span><div><b>Eyes</b><span>5 frames a second, through every pause</span></div></div>
+            <div class="er-step er-step--wait"><span class="er-step__i"></span><div><b>Hands</b><span>no counting on fingers</span></div></div>
+            <div class="er-step er-step--wait"><span class="er-step__i"></span><div><b>Said word for word</b><span>names and prices above all</span></div></div>
+            <div class="er-step er-step--wait"><span class="er-step__i"></span><div><b>Graphics</b><span>frame by frame for flicker</span></div></div>
+            <div class="er-step er-step--wait"><span class="er-step__i"></span><div><b>Lip sync</b><span>within 0.02s after editing</span></div></div>
+            <div class="er-step er-step--wait"><span class="er-step__i"></span><div><b>Sound</b><span>&minus;14 LUFS, peaks under &minus;1.5 dB</span></div></div>
+            <div class="er-step er-step--wait"><span class="er-step__i"></span><div><b>Captions</b><span>match what was actually said</span></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__h"><span class="card__t">You get</span></div>
+        <div class="card__b">
+          <div class="er-vo__i"><span class="er-vo__t">MP4</span><div><b>Full video, 1080p</b><span>25 fps, bt709</span></div></div>
+          <div class="er-vo__i"><span class="er-vo__t">SRT</span><div><b>captions.srt</b><span>from the real audio, your spelling</span></div></div>
+          <div class="er-vo__i"><span class="er-vo__t">720p</span><div><b>Review copy under 30 MB</b><span>so it opens on your phone</span></div></div>
+          <div class="er-vo__i"><span class="er-vo__t">MD</span><div><b>The script as spoken</b><span>&rarr; Classrooms / Lesson 3</span></div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
   </main>
 </div>
 
 <div class="sw">
   <b>Mock states</b>
   <button id="s0" onclick="go('queue')">0 &middot; Studio</button>
+  <button id="s4" onclick="go('make')">M &middot; Make</button>
   <button id="s1" onclick="go('footage')">1 &middot; Footage</button>
   <button class="on" id="s2" onclick="go('room')">2 &middot; Edit room</button>
   <button id="s3" onclick="go('review')">3 &middot; Review</button>
@@ -934,7 +1073,17 @@ tbody tr:hover td{background:var(--cv-sunken)}
 
   <p style="margin-top:10px"><b>Nav: Studio is a ninth item, one day after we cut to eight.</b> That needs a reason, and the reason is that it has no honest parent. The board went under a project because a task <em>belongs</em> to one; Money is waiting on a project tab for the same reason. Your own content belongs to no client, so filing it under Marketing or More would bury a thing you would open daily. If it turns out you live in here, it earns the entry; if it turns out you open it twice a month, it drops to More and nothing else changes.</p>
 
-  <p style="margin-top:10px"><b>What I could not get and would need from you.</b> The caption and whatever she links to &mdash; if she has published the repo, reading it beats inferring from two frames. More importantly: <b>what your Claude plugin and skills already do today.</b> You said you have been using them, and this page should surface that flow rather than invent a second one next to it &mdash; the <code>script-to-video</code> skill in particular looks like it already owns part of this pipeline. Also: where the raw footage actually lives (OneDrive, a local drive, an SD card), and whether you want this to go all the way to a rendered 4K file or stop at the cut list and hand off to CapCut or Premiere. That last one changes how much of the worker we build.</p>
+  <p style="margin-top:10px"><b>Correction, after reading Bree&rsquo;s own <code>script-to-video</code> skill.</b> Two things said on the first pass were wrong.</p>
+
+  <p style="margin-top:6px">&nbsp;&nbsp;<b>One &mdash; there IS cloud compute in this stack.</b> Her skill edits inside <b>HeyGen&rsquo;s sandbox</b> (<code>sandbox_exec</code>), and that sandbox runs <code>ffmpeg</code> and <code>faster-whisper</code> today. &ldquo;Nothing here can transcode&rdquo; was true of Supabase and false of the whole toolkit. It stays true for the <em>Cut</em> lane, though, and for a dull reason: her synthesis flow works because HeyGen <em>generated</em> the clips, so they are already in the sandbox. Getting 98 GB of filmed 4K up there is the thing that does not work, so the local worker survives &mdash; for cutting, not for making.</p>
+
+  <p style="margin-top:6px">&nbsp;&nbsp;<b>Two &mdash; this is two tools, not one.</b> <code>script-to-video</code> takes a finished script and <em>synthesises</em> a video: HeyGen renders Bree as an avatar, HyperFrames draws the graphics, ffmpeg joins them. The TikTok tool does the opposite &mdash; it <em>cuts</em> footage a human already filmed. They share a queue, a destination and an approval habit, and nothing else. Pretending one page does both would produce a page that does neither, so Studio has two lanes: <b>Make</b> (script in, avatar out) and <b>Cut</b> (footage in, edit out).</p>
+
+  <p style="margin-top:10px"><b>The Make page is not designed, it is transcribed.</b> Everything on it is already written down in her skill, which is why it is the more finished of the two. The <b>three stops</b> are hers &mdash; approve the spend, approve the first minute, approve posting &mdash; and they are the real reason this belongs in the admin rather than in a chat: a gate you have to scroll a conversation to find is a gate you will start waving through. <b>What this costs</b> is her own arithmetic (215 spoken words a minute, 21 credits a minute, 15% for retakes, measured on Skool Lesson 1). <b>Script check</b> and <b>&ldquo;are these true about you?&rdquo;</b> are her rules verbatim, down to never using the name Marcus and sending <code>ol&rsquo;</code> so the voice does not say &ldquo;oh-lay&rdquo;. <b>Checked before you see it</b> is her nine-point pass. <b>You get</b> is her delivery list, including the under-30 MB review copy, which exists because a 98 MB file would not open on her phone.</p>
+
+  <p style="margin-top:10px"><b>Where the two lanes meet.</b> Three things, and they are all things this app already has. Both land on a <code>client_project</code>. Both save to OneDrive at a path the skill already names. Both end at a stop where Bree says yes before anything goes public &mdash; which is the same <code>canAutoExecute</code> gate the six agents already run on, so the Studio does not need an approval system of its own, it needs to be told it is outward work.</p>
+
+  <p style="margin-top:10px"><b>What I could not get and would need from you.</b> The caption and whatever she links to &mdash; if she has published the repo, reading it beats inferring from two frames. Answered since: the skill is <code>script-to-video</code>, she wrote it on 23 December, and the Make lane above is it. What is still open: where the raw footage actually lives (OneDrive, a local drive, an SD card), and &mdash; settled: all the way to a rendered file, so the worker is in scope.</p>
 </div>
 
 <script>
@@ -1068,10 +1217,10 @@ function drawSteps(){
 /* ---------------------------------------------------------------
    States
    --------------------------------------------------------------- */
-const VIEWS={queue:'viewQueue',footage:'viewFootage',room:'viewRoom',review:'viewReview'};
-const TABS={queue:'t0',footage:'t1',room:'t2',review:'t3'};
-const SWS ={queue:'s0',footage:'s1',room:'s2',review:'s3'};
-const CRUMB={queue:'All videos',footage:'Wig install &mdash; footage',
+const VIEWS={queue:'viewQueue',make:'viewMake',footage:'viewFootage',room:'viewRoom',review:'viewReview'};
+const TABS={queue:'t0',make:'t4',footage:'t1',room:'t2',review:'t3'};
+const SWS ={queue:'s0',make:'s4',footage:'s1',room:'s2',review:'s3'};
+const CRUMB={queue:'All videos',make:'Lesson 3 &mdash; make',footage:'Wig install &mdash; footage',
   room:'Wig install &mdash; start to finish',review:'Harvest day &mdash; reel'};
 
 function go(v){
