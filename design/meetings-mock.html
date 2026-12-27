@@ -196,6 +196,17 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
 .tabs button.on{color:var(--cv-accent);border-bottom-color:var(--cv-accent)}
 .tabs .cnt{font-size:10.5px;background:var(--cv-gray-bg);color:var(--cv-gray-fg);padding:1px 6px;border-radius:99px;margin-left:5px;font-weight:700}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+/* The meeting body is two columns under one header. The header is the
+   thing that must not move: Ask about this and End & summarise keep their
+   place while the summary widens underneath them. */
+.mtsplit{display:grid;grid-template-columns:1fr 318px;gap:20px;align-items:start}
+.mtsplit--wide{grid-template-columns:1fr}
+.mtmain{min-width:0}
+.ctxrail{background:var(--cv-card);border:1px solid var(--cv-border);border-radius:16px;
+  box-shadow:var(--shadow);padding:16px 14px;display:flex;flex-direction:column;gap:13px;
+  position:sticky;top:26px;min-width:0}
+.ctxrail ::-webkit-scrollbar{width:0;height:0;display:none}
+.ctxrail *{scrollbar-width:none;-ms-overflow-style:none}
 .pane__h{display:flex;align-items:center;gap:8px;padding:13px 15px 0}
 .pane__t{font-size:12.5px;font-weight:600;color:var(--cv-ink)}
 .pane__hint{font-size:11px;color:var(--cv-faint);margin-left:auto}
@@ -518,6 +529,10 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
         </div>
       </header>
 
+      <!-- Header above BOTH columns, so Ask about this and End & summarise
+           keep their place when the summary widens underneath them. -->
+      <div class="mtsplit" id="mtsplit">
+      <div class="mtmain">
       <div class="mt">
         <div class="mt__b">
           <div class="mt__t" id="mtTitle">Dr. Khadra Kahin, Bree Kemp</div>
@@ -781,6 +796,28 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
       </div>
       </div>
       </div>
+      </div>
+
+      <aside class="ctxrail" id="ctxRail">
+    <div class="ctx">
+    <div class="ctx__l">Menovia · at a glance</div>
+    <div class="ctx__i"><i></i><span><b>2 tasks blocked 9 days</b> — booking-system API key</span></div>
+    <div class="ctx__i"><i></i><span><b>$2,400 outstanding</b> — sent 3 Dec, not overdue</span></div>
+    <div class="ctx__i"><i></i><span><b>18 / 26 tasks done</b> · 69%</span></div>
+    <div class="ctx__i"><i></i><span><b>2 unanswered comments</b> on the homepage preview</span></div>
+    </div>
+    <div class="ctx">
+    <div class="ctx__l">You promised, 28 Nov</div>
+    <div class="ctx__i"><i></i><span>Booking flow live "before the holidays"</span></div>
+    <div class="ctx__i"><i></i><span>A price for a second practitioner</span></div>
+    </div>
+    <div style="font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--cv-faint);font-weight:700;margin-top:4px">Ask mid-call</div>
+    <button class="ask">What exactly did we agree last time?</button>
+    <button class="ask">What would a second practitioner cost?</button>
+    <button class="ask">Is anything else of hers overdue?</button>
+    <div class="askbox"><span>Ask about this meeting…</span><div class="send"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div></div>
+      </aside>
+      </div>
     </div>
 
   </main>
@@ -864,27 +901,6 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
 
     <button class="ctl" style="justify-content:center;flex:none"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add another calendar</button>
   </aside>
-
-  <!-- rail while in a meeting: the prep stays reachable, because you need it mid-sentence -->
-  <aside class="rail hide" id="railCtx">
-    <div class="ctx">
-      <div class="ctx__l">Menovia · at a glance</div>
-      <div class="ctx__i"><i></i><span><b>2 tasks blocked 9 days</b> — booking-system API key</span></div>
-      <div class="ctx__i"><i></i><span><b>$2,400 outstanding</b> — sent 3 Dec, not overdue</span></div>
-      <div class="ctx__i"><i></i><span><b>18 / 26 tasks done</b> · 69%</span></div>
-      <div class="ctx__i"><i></i><span><b>2 unanswered comments</b> on the homepage preview</span></div>
-    </div>
-    <div class="ctx">
-      <div class="ctx__l">You promised, 28 Nov</div>
-      <div class="ctx__i"><i></i><span>Booking flow live "before the holidays"</span></div>
-      <div class="ctx__i"><i></i><span>A price for a second practitioner</span></div>
-    </div>
-    <div style="font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--cv-faint);font-weight:700;margin-top:4px">Ask mid-call</div>
-    <button class="ask">What exactly did we agree last time?</button>
-    <button class="ask">What would a second practitioner cost?</button>
-    <button class="ask">Is anything else of hers overdue?</button>
-    <div class="askbox"><span>Ask about this meeting…</span><div class="send"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div></div>
-  </aside>
 </div>
 
 <!-- STATE SWITCHER (mock only) -->
@@ -923,8 +939,9 @@ function go(v,opts){
   $('viewList').classList.toggle('hide',v!=='list');
   $('viewMeeting').classList.toggle('hide',v!=='meeting');
   $('railCal').classList.toggle('hide',v==='meeting');
-  $('railCtx').classList.toggle('hide',v!=='meeting');
-  if(v!=='meeting') document.querySelector('.main').style.gridColumn='2';
+  // The meeting view takes the whole width and carries its own rail; the
+  // list keeps the calendar in the shell's own column.
+  document.querySelector('.main').style.gridColumn = v==='meeting' ? '2 / 4' : '2';
   if(v==='meeting'){ ended(!!opts.ended); tab(opts.tab||'live'); }
   ['s1','s2','s3','s4'].forEach(i=>$(i)&&$(i).classList.remove('on'));
   if(v==='meeting') $(opts.ended?'s4':'s3').classList.add('on');
@@ -939,9 +956,11 @@ function tab(t){
   // The summary takes the whole width. The rail beside it is "ask mid-call"
   // context for a call that has ended, so it is both empty and wrong there
   // -- and a bento grid in a 580px column is a single stack of cards.
+  // Only the body below the header changes. The header spans both columns
+  // either way, so nothing in it moves when you switch tabs.
   const wide = t==='summary';
-  $('railCtx').classList.toggle('hide', wide);
-  document.querySelector('.main').style.gridColumn = wide ? '2 / 4' : '2';
+  $('ctxRail').classList.toggle('hide', wide);
+  $('mtsplit').classList.toggle('mtsplit--wide', wide);
   ['live','summary'].forEach(k=>{
     $('pane'+k[0].toUpperCase()+k.slice(1)).classList.toggle('hide',k!==t);
     $('tab' +k[0].toUpperCase()+k.slice(1)).classList.toggle('on',k===t);
