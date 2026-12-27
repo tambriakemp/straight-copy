@@ -8,17 +8,25 @@
 // you wanted them or not, and the answer to "where is this up to" was
 // somewhere in the middle of it.
 //
-// What is NOT here, on purpose: a task board. This page shows the counts,
-// the two lists waiting on a person, and a link to the board. The board
-// itself is one page, cross-client, at /admin/tasks — a second copy of it
-// per project is a second place for the same task to look different.
+// The board IS here now, and it is the tab this page opens on. That
+// reverses what this comment used to say, so here is why rather than a
+// silent contradiction: the old argument was that a per-project board
+// would be "a second place for the same task to look different". It is
+// not a second place — it is the same ProjectTasksPanel, with a project
+// id passed in, reading the same rows. And the reason it moved is that
+// the admin is project-first now (Bree, 27 Dec): the route to work is
+// Projects -> a project -> its board, so a cross-client board sitting
+// above all of them was a second answer to "where is my work".
+//
+// /admin/tasks keeps working and keeps its More entry. It is the right
+// view for "what is on my plate across everything"; this tab is the
+// right view for "what is left on this one".
 //
 // Intake moved here from the client page, along with Proposals, Payments
 // and Files. All four describe a project; a client only has them in the
 // sense that one of their projects does.
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { boardLink } from "@/lib/taskBoardUrl";
 import { ExternalLink, Settings } from "lucide-react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import SidePanel from "@/components/admin/SidePanel";
@@ -33,13 +41,14 @@ import ProjectSecretsPanel from "@/components/admin/ProjectSecretsPanel";
 import ArchiveProjectCard from "@/components/admin/project/ArchiveProjectCard";
 import ProjectFilesPanel from "@/components/admin/project/ProjectFilesPanel";
 import ProjectNotesTab from "@/components/admin/project/ProjectNotesTab";
+import ProjectTasksPanel from "@/components/admin/tasks/ProjectTasksPanel";
 import IntakeTab from "@/components/admin/client/IntakeTab";
 import { useProjectRecord, type ProjectTask } from "@/components/admin/project/useProjectRecord";
 import { projectTypeStyle } from "@/lib/projectType";
 import { headingFor } from "@/lib/clientRows";
 import { PROJECT_PHASES, phaseStateAt } from "@/lib/projectPhases";
 
-type Tab = "overview" | "intake" | "proposals" | "payments" | "files" | "notes" | "social";
+type Tab = "tasks" | "overview" | "intake" | "proposals" | "money" | "files" | "client" | "credentials" | "notes" | "social";
 
 function Stat({ label, value, dark = false }: { label: string; value: number; dark?: boolean }) {
   return (
@@ -71,24 +80,18 @@ export default function AppDevelopmentView({
   const params = useParams<{ id: string; projectId: string }>();
   const projectId = projectIdProp ?? params.projectId;
   const navigate = useNavigate();
-  const [tab, setTab] = useState<Tab>("overview");
+  // Tasks, not Overview. Project-first means you land on the work.
+  const [tab, setTab] = useState<Tab>("tasks");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const {
     project, client, counts, needsReview, blocked, links, notes, loading, notFound, reload,
   } = useProjectRecord(projectId);
 
   const clientId = clientIdProp ?? project?.client_id;
-  // Our own board, filtered to this project. It used to be a link out to
-  // an external board, which is also why this page deliberately has no
-  // board of its own — now that the board is ours, the two are the same
-  // place seen at different scopes. Built through boardLink so the query
-  // string matches what the board actually reads; hand-writing it is how
-  // the first version came to carry a ?status= nothing honoured.
-  const boardUrl = useMemo(() => boardLink({ project: project?.id ?? "all" }), [project?.id]);
-  const blockedUrl = useMemo(
-    () => boardLink({ project: project?.id ?? "all", status: "blocked" }), [project?.id]);
-  const reviewUrl = useMemo(
-    () => boardLink({ project: project?.id ?? "all", status: "needs_review" }), [project?.id]);
+  // The three boardLink() URLs that used to live here are gone with the
+  // "Open board" button and the two "See all" links. All three pointed at
+  // /admin/tasks filtered to this project, which is now simply this
+  // page's first tab.
 
   const Shell = ({ children }: { children: React.ReactNode }) =>
     embedded ? <>{children}</> : <AdminLayout>{children}</AdminLayout>;
@@ -118,13 +121,22 @@ export default function AppDevelopmentView({
   const isMarketing = project.type === "marketing";
   const portalUrl = `${window.location.origin}/portal/${clientId}`;
 
+  // Bree's six are Tasks, Files, Money, Proposals, Client, Credentials.
+  // Overview, Notes and Intake are here as well, and deliberately: each is
+  // the ONLY door to its data, and dropping a tab whose rows nothing else
+  // can reach is how the Money page nearly got cut out from under
+  // project_invoices. Worth a decision later about folding them together;
+  // not worth stranding them now.
   const TABS: Array<{ key: Tab; label: string }> = [
-    { key: "overview", label: "Overview" },
-    { key: "intake", label: "Intake" },
-    { key: "proposals", label: "Proposals" },
-    { key: "payments", label: "Payments" },
+    { key: "tasks", label: "Tasks" },
     { key: "files", label: "Files" },
+    { key: "money", label: "Money" },
+    { key: "proposals", label: "Proposals" },
+    { key: "client", label: "Client" },
+    { key: "credentials", label: "Credentials" },
+    { key: "overview", label: "Overview" },
     { key: "notes", label: "Notes" },
+    { key: "intake", label: "Intake" },
     ...(isMarketing ? [{ key: "social" as const, label: "Social" }] : []),
   ];
 
@@ -141,7 +153,9 @@ export default function AppDevelopmentView({
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: 14 }}>
           <div style={{ flex: "1 1 320px", minWidth: 0 }}>
             <div className="cv-crumbs">
-              <a href="/admin/clients">All clients</a>
+              {/* Projects, not All clients: that is the directory this
+                  page is reached from now. */}
+              <a href="/admin/projects">Projects</a>
               {" / "}
               <a
                 href={`/admin/clients/${clientId}`}
@@ -156,15 +170,23 @@ export default function AppDevelopmentView({
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
               <h1 className="cv-page-title">{project.name}</h1>
-              <span className="cv-chip" style={{ background: type.bg, color: type.fg }}>{type.label}</span>
+              <span className={`cv-chip cv-chip--${type.tone}`}>{type.label}</span>
               <span className={`cv-chip cv-chip--${project.status === "archived" ? "gray" : "green"}`}>
                 {project.status === "archived" ? "Archived" : "Active"}
               </span>
             </div>
           </div>
-          <Link className="cv-open cv-open--dark" style={{ padding: "0 18px" }} to={boardUrl}>
-            Open board <ExternalLink size={15} style={{ marginLeft: 7 }} />
-          </Link>
+          {/* No "Open board" any more — the board is the first tab, and
+              two buttons for one destination is the thing this page keeps
+              being cleaned up to remove. */}
+          <button
+            type="button"
+            className="cv-open"
+            style={{ padding: "0 18px" }}
+            onClick={() => navigate(`/admin/clients/${clientId}/projects/${project.id}/feedback`)}
+          >
+            Feedback board <ExternalLink size={15} style={{ marginLeft: 7 }} />
+          </button>
           <button type="button" className="cv-open" style={{ padding: "0 18px" }} onClick={() => setSettingsOpen(true)}>
             <Settings size={15} style={{ marginRight: 7 }} /> Settings
           </button>
@@ -188,16 +210,8 @@ export default function AppDevelopmentView({
               {t.label}
             </button>
           ))}
-          {/* The board is a page of this admin, not a view of the portal —
-              it needs the whole window, so it is a route rather than a tab
-              panel. */}
-          <button
-            type="button"
-            className="cv-tabpill"
-            onClick={() => navigate(`/admin/clients/${clientId}/projects/${project.id}/feedback`)}
-          >
-            Feedback board
-          </button>
+          {/* The feedback board is a route of its own, so it is a button
+              in the header rather than a pill pretending to be a tab. */}
         </div>
 
         {tab === "overview" && (
@@ -241,10 +255,11 @@ export default function AppDevelopmentView({
                   : <>
                       <TaskList tasks={needsReview} dot="#2F5BEA" />
                       {needsReview.length > 4 && (
-                        <Link to={reviewUrl}
-                          style={{ display: "inline-block", fontSize: 14, padding: "12px 0 0" }}>
-                          See all {needsReview.length}
-                        </Link>
+                        <button type="button" onClick={() => setTab("tasks")}
+                          style={{ background: "none", border: 0, padding: "12px 0 0", cursor: "pointer",
+                                   font: "inherit", fontSize: 14, color: "var(--cv-accent)", textAlign: "left" }}>
+                          See all {needsReview.length} on the board
+                        </button>
                       )}
                     </>}
               </section>
@@ -259,10 +274,11 @@ export default function AppDevelopmentView({
                   : <>
                       <TaskList tasks={blocked} dot="#E8590C" />
                       {blocked.length > 4 && (
-                        <Link to={blockedUrl}
-                          style={{ display: "inline-block", fontSize: 14, padding: "12px 0 0" }}>
-                          See all {blocked.length}
-                        </Link>
+                        <button type="button" onClick={() => setTab("tasks")}
+                          style={{ background: "none", border: 0, padding: "12px 0 0", cursor: "pointer",
+                                   font: "inherit", fontSize: 14, color: "var(--cv-accent)", textAlign: "left" }}>
+                          See all {blocked.length} on the board
+                        </button>
                       )}
                     </>}
               </section>
@@ -289,6 +305,78 @@ export default function AppDevelopmentView({
           </div>
         )}
 
+        {/* The board, scoped to this project. Full width: four lanes of
+            cards is the one thing on this page that can always use more
+            room, and there is no rail here to give up. */}
+        {tab === "tasks" && (
+          // On the dark ground the board was built for. Its 2,685 lines
+          // still style themselves from the legacy --warm-white tokens
+          // rather than --cv-*, so on a light page it would be a dark
+          // slab in the middle of a pale one. Given that ground it reads
+          // as a deliberate dark surface, which is what it is on
+          // /admin/tasks today. Restyling it onto --cv-* is a PR of its
+          // own and does not block using it.
+          <div className="crm-shell crm-shell--embedded crm-shell--dark"
+            style={{ borderRadius: "var(--cv-r)", padding: 18 }}>
+            <ProjectTasksPanel clientProjectId={project.id} />
+          </div>
+        )}
+
+        {tab === "client" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+            <section className="cv-card cv-card-pad" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              <div className="cv-card-head">
+                <h2 className="cv-card-title">{clientName}</h2>
+                <Link className="cv-open" style={{ padding: "0 16px", marginLeft: "auto" }}
+                  to={`/admin/clients/${clientId}`}>
+                  Open the client
+                </Link>
+              </div>
+              {/* The one place the one-to-many needs explaining: these
+                  details belong to the client, not to this project, and
+                  editing them here would change them for every project
+                  they have. So this tab reads, and sends you there to
+                  write. */}
+              <p style={{ margin: 0, fontSize: 13, color: "var(--cv-muted)" }}>
+                These details belong to the client and are shared by every project of theirs.
+                Change them on the client page.
+              </p>
+              <dl className="cv-kv">
+                <div><dt>Contact</dt><dd>{client?.contact_name || "—"}</dd></div>
+                <div><dt>Business</dt><dd>{client?.business_name || "—"}</dd></div>
+                <div>
+                  <dt>Email</dt>
+                  <dd>
+                    {client?.contact_email
+                      ? <a href={`mailto:${client.contact_email}`}>{client.contact_email}</a>
+                      : "—"}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            <section className="cv-card cv-card-pad" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              <h2 className="cv-card-title">Client portal</h2>
+              <p style={{ margin: 0, fontSize: 13, color: "var(--cv-muted)" }}>
+                The same work, as {client?.contact_name || "the client"} sees it. A door out, not another
+                view of this page.
+              </p>
+              <a className="cv-proj" href={portalUrl} target="_blank" rel="noreferrer">
+                <span style={{ flex: "1 1 200px", minWidth: 0 }}>
+                  <span className="cv-proj__name">View the portal</span>
+                  <span className="cv-proj__type">{portalUrl}</span>
+                </span>
+                <ExternalLink size={16} />
+              </a>
+            </section>
+          </div>
+        )}
+
+        {/* Out of the settings drawer and onto a tab. A MISSING credential
+            is a blocker on the work, which makes it something you look for
+            while working rather than something you set up once. */}
+        {tab === "credentials" && <ProjectSecretsPanel clientProjectId={project.id} />}
+
         {tab === "intake" && <IntakeTab clientId={clientId} />}
 
         {tab === "proposals" && (
@@ -300,7 +388,7 @@ export default function AppDevelopmentView({
           </div>
         )}
 
-        {tab === "payments" && <ProjectInvoicesCard clientId={clientId} clientProjectId={project.id} />}
+        {tab === "money" && <ProjectInvoicesCard clientId={clientId} clientProjectId={project.id} />}
 
         {tab === "files" && (
           <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
@@ -350,7 +438,7 @@ export default function AppDevelopmentView({
         >
           <DeliveryTargetsCard clientProjectId={project.id} />
           <ProgressReportSettingsCard clientId={clientId} clientProjectId={project.id} />
-          <ProjectSecretsPanel clientProjectId={project.id} />
+          {/* ProjectSecretsPanel used to be here as well. One home. */}
           <ArchiveProjectCard
             clientProjectId={project.id}
             projectName={project.name}
