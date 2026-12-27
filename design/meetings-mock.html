@@ -231,6 +231,12 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
 .btn--sm{height:31px;padding:0 12px;font-size:12px}
 .btn--w{background:var(--cv-ink);color:var(--cv-card)}
 .btn--o{background:transparent;color:var(--cv-body);border-color:var(--cv-border-strong)}
+/* The panel scrolls, but without a visible bar. A track running down the
+   edge of a floating card cuts into the rounded corner and reads as part
+   of the frame; the content still moves with wheel, trackpad and keys. */
+.rail ::-webkit-scrollbar{width:0;height:0;display:none}
+.rail *{scrollbar-width:none;-ms-overflow-style:none}
+
 /* ---- day: every hour, scrolled to now ---- */
 .tl{position:relative;flex:1;overflow-y:auto;border-top:1px solid var(--cv-border);min-height:220px}
 .tl__in{position:relative;padding:6px 0 10px}
