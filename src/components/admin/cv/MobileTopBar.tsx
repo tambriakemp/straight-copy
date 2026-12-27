@@ -5,12 +5,16 @@ import { toast } from "sonner";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { CV_MOBILE_DRAWER_NAV, CV_ADMIN_NAV, isCvNavActive } from "@/lib/adminNav";
+import { useAdminTheme } from "@/lib/adminTheme";
 
 export default function MobileTopBar() {
   const [open, setOpen] = useState(false);
   const loc = useLocation();
   const navigate = useNavigate();
   const { signOut } = useAdminAuth();
+  // The drawer renders through a React portal, outside the shell's
+  // .cv-admin, so it is its own theme root and has to be told.
+  const theme = useAdminTheme();
 
   const isActive = (to: string) => isCvNavActive(loc.pathname, to, loc.search);
 
@@ -37,7 +41,7 @@ export default function MobileTopBar() {
       </span>
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="left" className="cv-admin" style={{ background: "var(--cv-card)", width: 260 }}>
+        <SheetContent side="left" className="cv-admin" data-theme={theme} style={{ background: "var(--cv-card)", width: 260 }}>
           <SheetHeader>
             <SheetTitle className="cv-sidenav__brand-name">Cre8 Visions</SheetTitle>
           </SheetHeader>

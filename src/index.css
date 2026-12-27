@@ -333,6 +333,48 @@
   color-scheme: dark;
 }
 
+/* ============================================================
+   A NESTED .cv-admin must not restart the theme.
+   ============================================================
+   AdminShell renders <div class="cv-admin" data-theme="dark|light">, and
+   then twenty-two pages render ANOTHER <div class="cv-admin cv-page"> of
+   their own inside it. That inner div matches the plain `.cv-admin` block
+   above, which declares the LIGHT values — and a declaration on an element
+   always beats a value inherited from its parent, whatever the
+   specificity. So in dark mode the nav and the app bar went dark (they sit
+   outside the inner div) while every page's content stayed light, lit by
+   the dark theme's much stronger glow. That is the purple band and the
+   white cards in Bree's screenshot on 27 Dec.
+
+   Fixing it by deleting the redundant class from twenty-two files would
+   work and would come straight back the next time someone copies a page.
+   This cannot: a .cv-admin inside a .cv-admin explicitly inherits every
+   token, so only the OUTERMOST one — the one AdminShell gives a
+   data-theme — decides the theme.
+
+   The standalone roots are deliberately untouched, because they are real
+   roots and not nested in anything: PortalShell, Portal, PortalProject and
+   PortalProposal (the client-facing portal, which stays light whatever
+   Bree has chosen for her own admin) and the mobile drawer's SheetContent,
+   which renders through a React portal outside this DOM.
+   ============================================================ */
+.cv-admin .cv-admin {
+  --cv-bg: inherit; --cv-card: inherit; --cv-sunken: inherit;
+  --cv-border: inherit; --cv-border-strong: inherit;
+  --cv-ink: inherit; --cv-body: inherit; --cv-muted: inherit; --cv-faint: inherit;
+  --cv-accent: inherit; --cv-accent-hover: inherit; --cv-accent-tint: inherit;
+  --cv-tone-amber-bg: inherit;  --cv-tone-amber-fg: inherit;
+  --cv-tone-green-bg: inherit;  --cv-tone-green-fg: inherit;
+  --cv-tone-red-bg: inherit;    --cv-tone-red-fg: inherit;
+  --cv-tone-blue-bg: inherit;   --cv-tone-blue-fg: inherit;
+  --cv-tone-violet-bg: inherit; --cv-tone-violet-fg: inherit;
+  --cv-tone-gray-bg: inherit;   --cv-tone-gray-fg: inherit;
+  --cv-tone-bronze-bg: inherit; --cv-tone-bronze-fg: inherit;
+  --cv-rule: inherit; --cv-live: inherit; --cv-glow: inherit;
+  --cv-hero-bg: inherit; --cv-hero-ink: inherit; --cv-hero-muted: inherit;
+  --cv-shadow-sm: inherit; --cv-shadow-md: inherit;
+}
+
 .cv-admin *::-webkit-scrollbar { width: 8px; height: 8px; }
 .cv-admin *::-webkit-scrollbar-track { background: transparent; }
 .cv-admin *::-webkit-scrollbar-thumb { background: var(--cv-border-strong); border-radius: 8px; }
