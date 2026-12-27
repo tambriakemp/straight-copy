@@ -12,6 +12,9 @@ import {
   Grid2x2,
   KanbanSquare,
   FolderKanban,
+  Video,
+  Clapperboard,
+  BookOpen,
   UserCircle,
   type LucideIcon,
 } from "lucide-react";
@@ -28,6 +31,7 @@ export interface CvNavSection {
 }
 
 const cvToday: CvNavItem = { to: "/admin/today", label: "Today", icon: Sun };
+const cvMeetings: CvNavItem = { to: "/admin/meetings", label: "Meetings", icon: Video };
 const cvProspects: CvNavItem = { to: "/admin/prospects", label: "Prospects", icon: Target };
 // The directory, and the path to work. Project-first: a project is where
 // the tasks, the files, the money and the client all hang off, so this is
@@ -41,6 +45,8 @@ const cvTasks: CvNavItem = { to: "/admin/tasks", label: "Tasks", icon: KanbanSqu
 const cvProposals: CvNavItem = { to: "/admin/proposals", label: "Proposals", icon: FileText };
 const cvMoney: CvNavItem = { to: "/admin/money", label: "Money", icon: CreditCard };
 const cvMarketing: CvNavItem = { to: "/admin/marketing", label: "Marketing", icon: Megaphone };
+const cvStudio: CvNavItem = { to: "/admin/studio", label: "Studio", icon: Clapperboard };
+const cvKnowledge: CvNavItem = { to: "/admin/knowledge", label: "Knowledge", icon: BookOpen };
 const cvMore: CvNavItem = { to: "/admin/more", label: "More", icon: Grid2x2 };
 
 // One page, one entry. The desktop side nav does not carry it at all —
@@ -97,9 +103,9 @@ export function isCvNavActive(pathname: string, to: string, search = ""): boolea
  *     made every invoice unreachable from the admin.
  */
 export const CV_ADMIN_NAV: CvNavSection[] = [
-  { title: "Daily", items: [cvToday, cvProspects] },
-  { title: "Work", items: [cvProjects, cvClients, cvProposals, cvMarketing] },
-  { title: "Workspace", items: [cvMore] },
+  { title: "Daily", items: [cvToday, cvMeetings, cvProspects] },
+  { title: "Work", items: [cvProjects, cvClients, cvProposals, cvMarketing, cvStudio] },
+  { title: "Workspace", items: [cvKnowledge, cvMore] },
 ];
 
 /** Mobile bottom bar: the five that fit. */
@@ -108,4 +114,6 @@ export const CV_MOBILE_BOTTOM_NAV: CvNavItem[] = [cvToday, cvProjects, cvProspec
 /** The rest, for the mobile ☰ drawer. Tasks and Money are here rather
  *  than in the bar for the same reason they left the desktop side nav —
  *  see the note on CV_ADMIN_NAV above. */
-export const CV_MOBILE_DRAWER_NAV: CvNavItem[] = [cvTasks, cvProposals, cvMoney, cvMarketing, cvSettings];
+export const CV_MOBILE_DRAWER_NAV: CvNavItem[] = [
+  cvMeetings, cvStudio, cvKnowledge, cvTasks, cvProposals, cvMoney, cvMarketing, cvSettings,
+];

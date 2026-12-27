@@ -6226,3 +6226,68 @@ body:has(.ws__aside-grip.is-dragging) { user-select: none; cursor: col-resize; }
   width: 30px; height: 30px; border-radius: 8px; background: var(--cv-accent);
   display: grid; place-items: center; color: #fff; flex: none;
 }
+
+/* ============================================================
+   Pages that are built and have nothing to read yet
+   ============================================================
+   Meetings, Knowledge and Studio. The design is settled and the layout
+   is real; no table behind any of them exists. What goes in that space
+   is what the page will show and what has to happen first — never
+   invented rows, which look like a working feature and leave nobody able
+   to tell the real numbers from the demo ones on the day it goes live.
+   ============================================================ */
+.cv-await { padding: 22px 24px 24px; }
+.cv-await__what { margin: 0 0 18px; font-size: 16px; line-height: 1.6; color: var(--cv-ink); max-width: 72ch; }
+.cv-await__steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.cv-await__steps > li { display: flex; gap: 13px; padding: 13px 0; border-top: 1px solid var(--cv-border); }
+.cv-await__steps > li:first-child { border-top: 0; }
+.cv-await__n {
+  width: 23px; height: 23px; border-radius: 999px; flex: none; margin-top: 1px;
+  background: var(--cv-sunken); border: 1px solid var(--cv-border-strong);
+  display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--cv-muted);
+}
+.cv-await__b { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cv-await__t { font-size: 15px; font-weight: 600; color: var(--cv-ink); display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.cv-await__who { font-size: 11px; font-weight: 700; }
+.cv-await__d { font-size: 14px; color: var(--cv-muted); line-height: 1.6; max-width: 76ch; }
+.cv-await__note {
+  margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--cv-border);
+  font-size: 13.5px; color: var(--cv-muted); line-height: 1.65; max-width: 76ch;
+}
+.cv-await__note code, .cv-tree__foot code {
+  background: var(--cv-sunken); border: 1px solid var(--cv-border);
+  padding: 1px 5px; border-radius: 5px; font-size: 12.5px;
+}
+
+/* ---------- Meetings ---------- */
+.cv-cals { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+.cv-cals__l { font-size: 12px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--cv-faint); font-weight: 600; }
+.cv-cals__none {
+  font-size: 13.5px; color: var(--cv-muted);
+  border: 1px dashed var(--cv-border-strong); border-radius: 999px; padding: 4px 12px;
+}
+/* The day, with a line where "now" is. Empty, but the line is true. */
+.cv-day { position: relative; margin-top: 14px; }
+.cv-day__h { display: flex; align-items: center; gap: 9px; height: 34px; }
+.cv-day__lab { flex: none; width: 42px; font-size: 11.5px; color: var(--cv-faint); font-variant-numeric: tabular-nums; }
+.cv-day__line { flex: 1; height: 1px; background: var(--cv-border); }
+.cv-day__now { position: absolute; left: 42px; right: 0; height: 2px; background: var(--cv-live); border-radius: 2px; }
+.cv-day__now::before {
+  content: ""; position: absolute; left: -4px; top: -3px;
+  width: 8px; height: 8px; border-radius: 50%; background: var(--cv-live);
+}
+
+/* ---------- Knowledge ---------- */
+.cv-tree { display: flex; flex-direction: column; }
+.cv-tree__r { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--cv-border); }
+.cv-tree__r:first-child { border-top: 0; }
+.cv-tree__n { font-size: 14px; color: var(--cv-ink); font-family: var(--cv-font-mono); min-width: 0; overflow-wrap: anywhere; }
+.cv-tree__note { font-size: 11px; flex: none; }
+.cv-tree__s { margin-left: auto; flex: none; font-size: 13px; color: var(--cv-faint); font-variant-numeric: tabular-nums; }
+.cv-tree__foot { margin: 14px 0 0; padding-top: 13px; border-top: 1px solid var(--cv-border); font-size: 13.5px; color: var(--cv-muted); line-height: 1.6; }
+.cv-tree__foot b { color: var(--cv-body); }
+
+/* A disabled control still has to read as a control, not as broken. */
+.cv-dash__range:disabled { opacity: 0.55; cursor: not-allowed; }
+.cv-dash__range:disabled:hover { border-color: var(--cv-border-strong); color: var(--cv-body); }
+a.cv-dash__range { text-decoration: none; }

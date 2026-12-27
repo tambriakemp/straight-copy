@@ -45,6 +45,9 @@ const ResetPassword = lazy(() => import("./pages/admin/ResetPassword.tsx"));
 const Settings = lazy(() => import("./pages/admin/Settings.tsx"));
 const Projects = lazy(() => import("./pages/admin/Projects.tsx"));
 const Brief = lazy(() => import("./pages/admin/Brief.tsx"));
+const Meetings = lazy(() => import("./pages/admin/Meetings.tsx"));
+const Knowledge = lazy(() => import("./pages/admin/Knowledge.tsx"));
+const Studio = lazy(() => import("./pages/admin/Studio.tsx"));
 const ClientsList = lazy(() => import("./pages/admin/ClientsList.tsx"));
 const Today = lazy(() => import("./pages/admin/Today.tsx"));
 const Portfolio = lazy(() => import("./pages/admin/Portfolio.tsx"));
@@ -179,6 +182,9 @@ const App = () => (
             <Route path="/admin/brief" element={<RequireAdmin><Brief /></RequireAdmin>} />
             <Route path="/admin/briefs" element={<Navigate to="/admin/brief" replace />} />
             <Route path="/admin/projects" element={<RequireAdmin><Projects /></RequireAdmin>} />
+            <Route path="/admin/meetings" element={<RequireAdmin><Meetings /></RequireAdmin>} />
+            <Route path="/admin/knowledge" element={<RequireAdmin><Knowledge /></RequireAdmin>} />
+            <Route path="/admin/studio" element={<RequireAdmin><Studio /></RequireAdmin>} />
             <Route path="/admin/clients" element={<RequireAdmin><ClientsList /></RequireAdmin>} />
             <Route path="/admin/proposals" element={<RequireAdmin><Proposals /></RequireAdmin>} />
             {/* /new before /:id -- otherwise "new" is read as a proposal id. */}
