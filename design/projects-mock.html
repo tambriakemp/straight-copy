@@ -271,7 +271,21 @@ tbody tr:hover td{background:var(--cv-sunken)}
 .wsplit--wide{grid-template-columns:1fr}
 
 /* kanban */
-.kb{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
+/* Lanes collapse to save the width for the ones carrying work. Rules, per
+   Bree: a lane with nothing in it is closed; Done is closed whatever its
+   count, because finished work is the one thing you never need to see to
+   decide what to do next; and there is no Monitoring or Cancelled. */
+.kb{display:flex;gap:13px;align-items:stretch}
+.kbc{flex:1 1 0;min-width:0}
+.kbc--sm{flex:0 0 46px;background:var(--cv-sunken);border:1px solid var(--cv-border);border-radius:12px;
+  display:flex;flex-direction:column;align-items:center;padding:12px 0;cursor:pointer;position:relative}
+.kbc--sm:hover{border-color:var(--cv-accent)}
+.kbc--sm .kbs__t{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--cv-faint);margin-top:9px}
+.kbc--sm .kbs__n{position:absolute;bottom:11px;font-size:12px;font-weight:700;color:var(--cv-faint)}
+.kbs__i{width:15px;height:15px;stroke:var(--cv-faint);fill:none;stroke-width:2;flex:none}
+.kbc--done .kbs__t,.kbc--done .kbs__n{color:var(--cv-green-fg)}
+.kbc--done .kbs__i{stroke:var(--cv-green-fg)}
 .kbc{background:var(--cv-sunken);border:1px solid var(--cv-border);border-radius:12px;padding:10px;min-width:0}
 .kbc__h{display:flex;align-items:center;gap:7px;margin-bottom:9px;padding:0 2px}
 .kbc__t{font-size:12.5px;font-weight:700;color:var(--cv-body);letter-spacing:.03em;text-transform:uppercase}
@@ -562,7 +576,13 @@ tbody tr:hover td{background:var(--cv-sunken)}
               <select class="sel"><option>All epics</option></select>
               <button class="ctl ctl--p" style="margin-left:auto"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New task</button>
             </div>
-            <div class="kb">
+            <div class="kb" id="kb">
+
+              <div class="kbc kbc--sm" onclick="lane(this)" title="Ready for Claude · empty">
+                <svg class="kbs__i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9l5 3-5 3z"/></svg>
+                <span class="kbs__t">Ready</span><span class="kbs__n">0</span>
+              </div>
+
               <div class="kbc">
                 <div class="kbc__h"><span class="kbc__t">Backlog</span><span class="kbc__n">9</span></div>
                 <div class="tk"><div class="tk__t">Second practitioner — scope &amp; quote</div>
@@ -573,6 +593,7 @@ tbody tr:hover td{background:var(--cv-sunken)}
                   <div class="tk__m"><span class="tk__d">—</span></div></div>
                 <button class="addtk">+ Add</button>
               </div>
+
               <div class="kbc">
                 <div class="kbc__h"><span class="kbc__t">In progress</span><span class="kbc__n">4</span></div>
                 <div class="tk"><div class="tk__t">Booking flow — wire the confirmation email</div>
@@ -581,6 +602,7 @@ tbody tr:hover td{background:var(--cv-sunken)}
                   <div class="tk__m"><i class="tk__who" style="background:#9B5BFF">CL</i><span class="chip chip--violet">2 comments</span></div></div>
                 <button class="addtk">+ Add</button>
               </div>
+
               <div class="kbc">
                 <div class="kbc__h"><span class="kbc__t">Blocked</span><span class="kbc__n">2</span></div>
                 <div class="tk" style="border-color:var(--cv-red-fg)" onclick="go('task')"><div class="tk__t">Connect the booking system</div>
@@ -589,6 +611,7 @@ tbody tr:hover td{background:var(--cv-sunken)}
                   <div class="tk__m"><span class="chip chip--red">9 days</span><span class="tk__d">Blocked by ↑</span></div></div>
                 <button class="addtk">+ Add</button>
               </div>
+
               <div class="kbc">
                 <div class="kbc__h"><span class="kbc__t">Needs review</span><span class="kbc__n">3</span></div>
                 <div class="tk"><div class="tk__t">Patient-facing copy pass</div>
@@ -596,6 +619,11 @@ tbody tr:hover td{background:var(--cv-sunken)}
                 <div class="tk"><div class="tk__t">Mobile nav behaviour</div>
                   <div class="tk__m"><i class="tk__who" style="background:#1F6B3A">NC</i><span class="tk__d">2 days</span></div></div>
                 <button class="addtk">+ Add</button>
+              </div>
+
+              <div class="kbc kbc--sm kbc--done" onclick="lane(this)" title="Done · 8">
+                <svg class="kbs__i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>
+                <span class="kbs__t">Done</span><span class="kbs__n">8</span>
               </div>
             </div>
           </div>
@@ -889,6 +917,8 @@ tbody tr:hover td{background:var(--cv-sunken)}
   <p style="margin-top:10px"><b>Custom fields, as Bree specified them: optional, and scoped.</b> Two tables. <code>task_field_defs</code> (label, type, options, <code>scope</code>, <code>client_project_id</code>, order, archived) where scope is <em>all projects</em> or <em>this project</em>; and <code>task_field_values</code> (task, field, value). The scope shows on every row as a chip, because a field you set on one task and expected everywhere is the mistake this design has to prevent. Nothing is required to create a task — the section can be empty, and empty fields collapse behind a "hide" link as in the reference.</p>
   <p style="margin-top:10px"><b>Acceptance criteria instead of a generic checklist.</b> <code>project_tasks.acceptance_criteria</code> already exists and is a better thing than "subtask 1, subtask 2": it is what <em>done</em> means, written before the work starts. Subtasks sit below it for the cases where the work really does break into pieces.</p>
   <p style="margin-top:10px"><b>Agents comment in the same thread as people.</b> Not a separate feed — a tint and an <b>Agent</b> chip, so you can tell who said it without losing the order it was said in. The last comment on this task is Nicole picking up a date change from the Menovia call and saying what she did with it, which is the behaviour worth designing for: an agent that reports a decision in the place the decision lives.</p>
+  <p style="margin-top:10px"><b>The board's default view.</b> A lane with nothing in it is collapsed to a strip. <b>Done is collapsed whatever its count</b> — finished work is the one thing you never need to see to decide what to do next. No Monitoring, no Cancelled. Clicking a strip opens it and a chevron shuts it again; nothing remembers the choice, because the default <em>is</em> the useful state and you should get it back every time you open the board. On this project that gives the four lanes carrying work 273px each instead of 180.</p>
+  <p style="margin-top:10px"><b>Flagged for later, not designed here: @mention dispatches the agent.</b> Bree wants <code>@claude</code> on her own Claude subscription, and her Grok Bot agents alongside the six already in <code>_shared/agents/</code>. The comment composer hints at it and the mock goes no further on purpose — it is an auth and billing problem before it is a design one (an account-linked key per agent, a per-agent spend ceiling, and a record on <code>project_task_comments</code> of which mention dispatched which run). Worth settling as its own piece of work rather than inside a layout.</p>
   <p style="margin-top:10px"><b>One consequence to decide on:</b> the panel is hidden on the Tasks tab, so the portal link is not reachable from the board. Switching tabs is the current answer. If that is one step too many, the obvious home for it is the ⋯ menu in the project header, where it would be on every tab. Credentials is mocked properly because it has a real job here: a <em>missing</em> credential is a blocker, and the booking API key on this project is exactly that, which is why it shows in red and matches the two blocked tasks on the board.</p>
 </div>
 
@@ -908,6 +938,33 @@ function go(v){
 }
 const TABS={tasks:'Tasks',files:'Files',money:'Money',props:'Proposals',client:'Client',creds:'Credentials'};
 const REAL=['tasks','client','creds'];
+/* A collapsed lane opens on click and keeps its place. Nothing here
+   remembers the choice -- reopening the board gives you the default back,
+   which is the point: the default is the useful state. */
+function lane(el){
+  const open = el.classList.toggle('kbc--open');
+  el.classList.toggle('kbc--sm', !open);
+  if(open){
+    const t = el.querySelector('.kbs__t').textContent, n = el.querySelector('.kbs__n').textContent;
+    el.dataset.t=t; el.dataset.n=n; el.onclick=null;
+    el.innerHTML = `<div class="kbc__h"><span class="kbc__t">${t}</span><span class="kbc__n">${n}</span>`+
+      `<button class="icb" style="width:24px;height:24px;margin-left:4px" onclick="shut(this.closest('.kbc'))">`+
+      `<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>`+
+      (n==='0' ? '<p style="font-size:13px;color:var(--cv-faint);padding:8px 2px">Nothing here.</p>' :
+       '<div class="tk"><div class="tk__t">Booking widget renders on the practitioner page</div><div class="tk__m"><i class="tk__who" style="background:#1F6B3A">NC</i><span class="tk__d">18 Dec</span></div></div>'+
+       '<div class="tk"><div class="tk__t">Practice calendar read access</div><div class="tk__m"><i class="tk__who" style="background:#3B5BFF">BK</i><span class="tk__d">12 Dec</span></div></div>')+
+      '<button class="addtk">+ Add</button>';
+  }
+}
+function shut(el){
+  const t=el.dataset.t, n=el.dataset.n, done=el.classList.contains('kbc--done');
+  el.classList.remove('kbc--open'); el.classList.add('kbc--sm');
+  el.innerHTML = `<svg class="kbs__i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/>`+
+    (done?'<path d="M8.5 12.5l2.5 2.5 4.5-5"/>':'<path d="M10 9l5 3-5 3z"/>')+`</svg>`+
+    `<span class="kbs__t">${t}</span><span class="kbs__n">${n}</span>`;
+  el.onclick=()=>lane(el);
+}
+
 function pt(t){
   const wide = t==='tasks';
   document.querySelector('.wsplit').classList.toggle('wsplit--wide', wide);
