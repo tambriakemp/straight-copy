@@ -35,7 +35,7 @@
   --cv-violet-bg:#F3E8FF;--cv-violet-fg:#6B2FB8;--cv-gray-bg:#EEF0F5;--cv-gray-fg:#3D4556;
   --hero-bg:#0E1116;--hero-ink:#FFF;--hero-muted:#9AA3B5;
   --shadow:0 1px 2px rgba(14,17,22,.04),0 8px 24px rgba(14,17,22,.05);
-  --glow:radial-gradient(1500px 560px at 44% -200px, rgba(59,91,255,.16), transparent 66%),radial-gradient(1000px 440px at 82% -150px, rgba(140,100,255,.11), transparent 70%),linear-gradient(180deg, rgba(59,91,255,.04), transparent 220px);--live:#E5484D;
+  --glow:radial-gradient(1150px 1000px at 46% -340px, rgba(59,91,255,.18), transparent 68%),radial-gradient(820px 760px at 84% -250px, rgba(140,100,255,.12), transparent 72%),linear-gradient(180deg, rgba(59,91,255,.035), transparent 300px);--live:#E5484D;
 }
 :root[data-theme="dark"]{
   --cv-bg:#0A0D13;--cv-card:#141922;--cv-sunken:#0F141C;--cv-border:#202733;--cv-border-strong:#2C3542;
@@ -46,7 +46,7 @@
   --cv-violet-bg:#271A3C;--cv-violet-fg:#C099F0;--cv-gray-bg:#202733;--cv-gray-fg:#B8C0CE;
   --hero-bg:linear-gradient(148deg,#27336E 0%,#1A2142 58%,#141A30 100%);--hero-ink:#FFF;--hero-muted:#9AA3B5;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
-  --glow:radial-gradient(1500px 560px at 44% -170px, rgba(96,128,255,.42), transparent 64%),radial-gradient(1000px 440px at 82% -120px, rgba(156,116,255,.26), transparent 68%),radial-gradient(800px 380px at 6% -110px, rgba(58,176,255,.18), transparent 70%),linear-gradient(180deg, rgba(120,150,255,.08), transparent 240px);--live:#FF5A5F;
+  --glow:radial-gradient(1150px 1000px at 46% -330px, rgba(96,128,255,.46), transparent 66%),radial-gradient(820px 760px at 84% -230px, rgba(156,116,255,.28), transparent 70%),radial-gradient(700px 660px at 4% -200px, rgba(58,176,255,.20), transparent 72%),linear-gradient(180deg, rgba(120,150,255,.07), transparent 320px);--live:#FF5A5F;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 /* The ambient top light. A dark page with no light in it reads as flat
@@ -57,13 +57,29 @@
    the content area between them. */
 body{position:relative}
 body::before{
-  content:"";position:absolute;top:0;left:0;right:0;height:640px;
+  content:"";position:absolute;top:0;left:0;right:0;height:900px;
   background:var(--glow);pointer-events:none;z-index:0;
 }
 .shell{position:relative;z-index:1}
+/* The app bar. Only two things live here, and they are the two that are
+   the same on every page: search, and you. Anything page-specific (a date
+   range, a connect button) belongs in the page's own header below it, or
+   it stops being a constant and starts being clutter. */
+.appbar{grid-column:2 / 4;display:flex;align-items:center;gap:8px;
+  padding:14px 26px 0;min-height:54px}
+.appbar__r{margin-left:auto;display:flex;align-items:center;gap:8px}
+.iconbtn{width:36px;height:36px;border-radius:10px;border:1px solid var(--cv-border-strong);
+  background:var(--cv-card);display:grid;place-items:center;cursor:pointer;color:var(--cv-muted);
+  padding:0;flex:none}
+.iconbtn:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+.iconbtn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8}
+
 
 body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:var(--cv-body);-webkit-font-smoothing:antialiased;transition:background .2s,color .2s;padding-bottom:58px}
-.shell{display:grid;grid-template-columns:232px 1fr 358px;min-height:100vh}
+.shell{display:grid;grid-template-columns:232px 1fr 358px;grid-template-rows:auto 1fr;min-height:100vh}
+.nav{grid-row:1 / 3}
+.main{grid-column:2}
+.rail{grid-column:3}
 .shell--wide{grid-template-columns:232px 1fr 318px}
 
 /* nav */
@@ -83,7 +99,7 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
 .nav__kb span{font-size:11.5px;color:var(--cv-muted);line-height:1.45}
 
 /* main */
-.main{padding:22px 26px 40px;min-width:0}
+.main{padding:6px 26px 40px;min-width:0}
 .head{display:flex;align-items:flex-start;gap:16px;margin-bottom:16px}
 .head h1{font-size:23px;color:var(--cv-ink);font-weight:600;letter-spacing:-.02em}
 .head p{font-size:13px;color:var(--cv-muted);margin-top:3px}
@@ -228,7 +244,7 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
 .rail{background:var(--cv-card);border:1px solid var(--cv-border);border-radius:16px;
   box-shadow:var(--shadow);padding:16px 14px;display:flex;flex-direction:column;gap:13px;
   position:sticky;top:20px;height:calc(100vh - 40px);overflow:hidden;
-  margin:20px 20px 20px 0;align-self:start}
+  margin:6px 20px 20px 0;align-self:start}
 .seg{display:flex;background:var(--cv-sunken);border:1px solid var(--cv-border);border-radius:9px;padding:2px;gap:2px}
 .seg button{flex:1;height:27px;border:0;background:transparent;border-radius:7px;font:inherit;font-size:12px;font-weight:600;color:var(--cv-muted);cursor:pointer}
 .seg button.on{background:var(--cv-card);color:var(--cv-ink);box-shadow:var(--shadow)}
@@ -343,6 +359,16 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
     <div class="nav__kb"><b>Knowledge base</b><span>412 documents indexed from OneDrive · synced 14 min ago</span></div>
   </nav>
 
+  <!-- app bar -->
+  <header class="appbar">
+    <div class="appbar__r">
+      <button class="iconbtn" title="Search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      </button>
+      <div class="avatar" title="Bree Kemp">BK</div>
+    </div>
+  </header>
+
   <!-- ===================== MAIN ===================== -->
   <main class="main">
 
@@ -350,12 +376,7 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
     <div id="viewList">
       <header class="head">
         <div><h1>Meetings</h1><p id="listSub">Saturday, 26 December · 1 happening now</p></div>
-        <div class="head__right">
-          <button class="ctl"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search</button>
-          <button class="ctl ctl--p"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Connect a calendar</button>
-          <button class="ctl" id="themeBtn"><svg id="themeIco" viewBox="0 0 24 24"></svg><span id="themeTxt">Light</span></button>
-          <div class="avatar">BK</div>
-        </div>
+
       </header>
 
       <div class="cals">
@@ -412,7 +433,6 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
         <div class="head__right">
           <button class="ctl"><svg viewBox="0 0 24 24"><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="3.4"/></svg>Ask about this</button>
           <button class="ctl ctl--stop" id="endBtn" onclick="endCall()"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>End &amp; summarise</button>
-          <div class="avatar">BK</div>
         </div>
       </header>
 
@@ -686,12 +706,9 @@ body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:va
 <script>
 const root=document.documentElement;
 root.setAttribute('data-theme','dark');
-const btn=document.getElementById('themeBtn'),txt=document.getElementById('themeTxt'),ico=document.getElementById('themeIco');
-const MOON='<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
-const SUN='<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19"/>';
-function paint(){const d=root.getAttribute('data-theme')==='dark';txt.textContent=d?'Light':'Dark';ico.innerHTML=d?SUN:MOON;}
-function toggleTheme(){root.setAttribute('data-theme',root.getAttribute('data-theme')==='dark'?'light':'dark');paint();}
-paint(); btn.addEventListener('click',toggleTheme);
+// Theme belongs in settings, not on every page header. The switch at the
+// foot of this mock is mock chrome, not app chrome.
+function toggleTheme(){root.setAttribute('data-theme',root.getAttribute('data-theme')==='dark'?'light':'dark');}
 
 const $=id=>document.getElementById(id);
 function rec(on){ $('recOn').classList.toggle('hide',!on); $('recIdle').classList.toggle('hide',on); }

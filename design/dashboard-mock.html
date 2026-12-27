@@ -32,7 +32,7 @@
   --cv-gray-bg:#EEF0F5;  --cv-gray-fg:#3D4556;
   --hero-bg:#0E1116; --hero-ink:#FFFFFF; --hero-muted:#9AA3B5; --hero-line:#4E6BFF;
   --shadow:0 1px 2px rgba(14,17,22,.04), 0 8px 24px rgba(14,17,22,.05);
-  --glow:radial-gradient(1500px 560px at 44% -200px, rgba(59,91,255,.16), transparent 66%),radial-gradient(1000px 440px at 82% -150px, rgba(140,100,255,.11), transparent 70%),linear-gradient(180deg, rgba(59,91,255,.04), transparent 220px);
+  --glow:radial-gradient(1150px 1000px at 46% -340px, rgba(59,91,255,.18), transparent 68%),radial-gradient(820px 760px at 84% -250px, rgba(140,100,255,.12), transparent 72%),linear-gradient(180deg, rgba(59,91,255,.035), transparent 300px);
 }
 :root[data-theme="dark"] {
   --cv-bg:#0A0D13; --cv-card:#141922; --cv-sunken:#0F141C;
@@ -47,7 +47,7 @@
   --cv-gray-bg:#202733;  --cv-gray-fg:#B8C0CE;
   --hero-bg:linear-gradient(148deg,#27336E 0%,#1A2142 58%,#141A30 100%); --hero-ink:#FFFFFF; --hero-muted:#9AA3B5; --hero-line:#8CA4FF;
   --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
-  --glow:radial-gradient(1500px 560px at 44% -170px, rgba(96,128,255,.42), transparent 64%),radial-gradient(1000px 440px at 82% -120px, rgba(156,116,255,.26), transparent 68%),radial-gradient(800px 380px at 6% -110px, rgba(58,176,255,.18), transparent 70%),linear-gradient(180deg, rgba(120,150,255,.08), transparent 240px);
+  --glow:radial-gradient(1150px 1000px at 46% -330px, rgba(96,128,255,.46), transparent 66%),radial-gradient(820px 760px at 84% -230px, rgba(156,116,255,.28), transparent 70%),radial-gradient(700px 660px at 4% -200px, rgba(58,176,255,.20), transparent 72%),linear-gradient(180deg, rgba(120,150,255,.07), transparent 320px);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 /* The ambient top light. A dark page with no light in it reads as flat
@@ -58,16 +58,40 @@
    the content area between them. */
 body{position:relative}
 body::before{
-  content:"";position:absolute;top:0;left:0;right:0;height:640px;
+  content:"";position:absolute;top:0;left:0;right:0;height:900px;
   background:var(--glow);pointer-events:none;z-index:0;
 }
 .shell{position:relative;z-index:1}
+/* The app bar. Only two things live here, and they are the two that are
+   the same on every page: search, and you. Anything page-specific (a date
+   range, a connect button) belongs in the page's own header below it, or
+   it stops being a constant and starts being clutter. */
+.appbar{grid-column:2 / 4;display:flex;align-items:center;gap:8px;
+  padding:14px 26px 0;min-height:54px}
+.appbar__r{margin-left:auto;display:flex;align-items:center;gap:8px}
+.iconbtn{width:36px;height:36px;border-radius:10px;border:1px solid var(--cv-border-strong);
+  background:var(--cv-card);display:grid;place-items:center;cursor:pointer;color:var(--cv-muted);
+  padding:0;flex:none}
+.iconbtn:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+.iconbtn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8}
 
+
+.sw{position:fixed;bottom:0;left:0;right:0;background:var(--cv-card);border-top:1px solid var(--cv-border-strong);
+  padding:9px 18px;display:flex;align-items:center;gap:10px;z-index:50}
+.sw b{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--cv-faint)}
+.sw .right{margin-left:auto}
+.sw button{border:1px solid var(--cv-border-strong);background:transparent;border-radius:8px;font:inherit;
+  font-size:12px;font-weight:500;color:var(--cv-body);padding:6px 11px;cursor:pointer}
+.sw button:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
 body{
+  padding-bottom:58px;
   font-family:'Poppins',system-ui,sans-serif; background:var(--cv-bg); color:var(--cv-body);
   -webkit-font-smoothing:antialiased; transition:background .2s,color .2s;
 }
-.shell{display:grid;grid-template-columns:232px 1fr 330px;min-height:100vh}
+.shell{display:grid;grid-template-columns:232px 1fr 330px;grid-template-rows:auto 1fr;min-height:100vh}
+.nav{grid-row:1 / 3}
+.main{grid-column:2}
+.rail{grid-column:3}
 
 /* ---------- left nav ---------- */
 .nav{background:var(--cv-card);border-right:1px solid var(--cv-border);padding:20px 14px;display:flex;flex-direction:column;gap:4px}
@@ -86,7 +110,7 @@ body{
 .nav__kb span{font-size:11.5px;color:var(--cv-muted);line-height:1.45}
 
 /* ---------- main ---------- */
-.main{padding:22px 26px 40px;min-width:0}
+.main{padding:6px 26px 40px;min-width:0}
 .head{display:flex;align-items:flex-start;gap:16px;margin-bottom:22px}
 .head h1{font-size:23px;color:var(--cv-ink);font-weight:600;letter-spacing:-.02em}
 .head p{font-size:13px;color:var(--cv-muted);margin-top:3px}
@@ -171,7 +195,7 @@ tbody tr:hover td{background:var(--cv-sunken)}
 /* Floating panel, matching meetings: inset, rounded, background around it. */
 .rail{background:var(--cv-card);border:1px solid var(--cv-border);border-radius:16px;
   box-shadow:var(--shadow);padding:18px 16px;display:flex;flex-direction:column;gap:15px;
-  margin:20px 20px 20px 0;position:sticky;top:20px;align-self:start}
+  margin:6px 20px 20px 0;position:sticky;top:20px;align-self:start}
 .orb-wrap{display:grid;place-items:center;padding:6px 0 2px}
 .orb{width:108px;height:108px;border-radius:50%;position:relative;
   background:radial-gradient(circle at 34% 30%, #8CA4FF 0%, #3B5BFF 42%, #1B2BA8 78%, #0D1540 100%);
@@ -229,6 +253,16 @@ tbody tr:hover td{background:var(--cv-sunken)}
   </nav>
 
   <!-- ============ MAIN ============ -->
+  <!-- app bar -->
+  <header class="appbar">
+    <div class="appbar__r">
+      <button class="iconbtn" title="Search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      </button>
+      <div class="avatar" title="Bree Kemp">BK</div>
+    </div>
+  </header>
+
   <main class="main">
     <header class="head">
       <div>
@@ -236,9 +270,9 @@ tbody tr:hover td{background:var(--cv-sunken)}
         <p>Friday, 26 December · 4 clients active, 1 proposal waiting on a signature</p>
       </div>
       <div class="head__right">
+        <!-- Stays on the page, not in the app bar: a date range is this
+             page's question, not a constant of the app. -->
         <button class="ctl"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>Last 30 days</button>
-        <button class="ctl" id="themeBtn"><svg id="themeIco" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span id="themeTxt">Light</span></button>
-        <div class="avatar">BK</div>
       </div>
     </header>
 
@@ -473,6 +507,12 @@ tbody tr:hover td{background:var(--cv-sunken)}
   </aside>
 </div>
 
+<div class="sw">
+  <b>Mock only</b>
+  <span style="font-size:12px;color:var(--cv-muted)">Theme lives in settings in the real app, not on the header.</span>
+  <div class="right"><button onclick="toggleTheme()">Light / dark</button></div>
+</div>
+
 <div class="note">
   <p><b>Every element names the table it would read</b>, so none of it is decorative:
   Money this month → <code>project_invoices</code> + <code>revenue_entries</code> ·
@@ -490,23 +530,13 @@ tbody tr:hover td{background:var(--cv-sunken)}
 
 <script>
   const root = document.documentElement;
-  const btn = document.getElementById('themeBtn');
-  const txt = document.getElementById('themeTxt');
-  const ico = document.getElementById('themeIco');
-  const MOON = '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
-  const SUN  = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19"/>';
-  // Dark is the default, per Bree's choice; the button offers the other one.
+  // Dark is the default, per Bree's choice. The switch at the foot of this
+  // page is mock chrome, not app chrome -- in the app this lives in
+  // settings, which is why it is no longer on the header.
   root.setAttribute('data-theme', 'dark');
-  const paint = () => {
-    const dark = root.getAttribute('data-theme') === 'dark';
-    txt.textContent = dark ? 'Light' : 'Dark';
-    ico.innerHTML = dark ? SUN : MOON;
-  };
-  paint();
-  btn.addEventListener('click', () => {
-    root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-    paint();
-  });
+  function toggleTheme(){
+    root.setAttribute('data-theme', root.getAttribute('data-theme')==='dark'?'light':'dark');
+  }
 </script>
 </body>
 </html>
