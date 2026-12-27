@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<!--
+  Studio / Edit room mock — not shipped code. Page 4 of the site mock.
+
+  Reverse-engineered from TWO SCREENSHOTS of a TikTok by @builtxzero, not
+  from the video — the video itself could not be read (TikTok serves an
+  empty app shell to anything that is not a browser). So everything here
+  that is structure comes off those two frames; everything that is
+  judgement is marked in the note at the foot of the page.
+
+  What the screenshots actually show, for the record:
+    - Her app is called "Daily Drop", served at 127.0.0.1:8766 — LOCAL.
+    - Its own left nav: Today / Your footage / Edit room (LIVE) /
+      Calendar / Posts & Reels / Library / Covers / Sorting rules /
+      Settings.
+    - Edit room: a live preview ("Cutting C9847 — keeping your talking
+      at 1x — piece 38 of 120"), a 5-lane timeline (video, speed, VO,
+      music, steps), a 7-step pipeline checklist, a numbers card
+      (2:21:59 raw -> 19:36 cut, 68% kept) and a 32-clip footage grid.
+    - Two different meanings of "step", which the design has to keep
+      apart: 7 EDIT steps (the pipeline) and 13 TUTORIAL steps (the
+      chapters of the video itself). Her timeline's bottom lane is the
+      13; her right-hand checklist is the 7.
+
+  The one architectural fact that drives this whole page: the render
+  cannot happen in this stack. See the note.
+
+  Client and project names are real. Every number is invented.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cre8 Visions — edit room mock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root[data-theme="light"]{
+  --cv-bg:#F1F3F8;--cv-card:#FFFFFF;--cv-sunken:#F7F8FB;--cv-border:#EEF0F5;--cv-border-strong:#DDE1EA;
+  --cv-ink:#0E1116;--cv-body:#3D4556;--cv-muted:#5B6478;--cv-faint:#8B93A5;
+  --cv-accent:#3B5BFF;--cv-accent-hover:#2447C0;--cv-accent-tint:#E7EEFF;
+  --cv-amber-bg:#FFF1E3;--cv-amber-fg:#A8440A;--cv-green-bg:#E3F3E8;--cv-green-fg:#1F6B3A;
+  --cv-red-bg:#FBE9E7;--cv-red-fg:#A32A1C;--cv-blue-bg:#E7EEFF;--cv-blue-fg:#2447C0;
+  --cv-violet-bg:#F3E8FF;--cv-violet-fg:#6B2FB8;--cv-gray-bg:#EEF0F5;--cv-gray-fg:#3D4556;
+  --hero-bg:#0E1116;--hero-ink:#FFF;--hero-muted:#9AA3B5;
+  --shadow:0 1px 2px rgba(14,17,22,.04),0 8px 24px rgba(14,17,22,.05);
+  --rule:rgba(14,17,22,.10);
+  --glow:radial-gradient(1150px 1000px at 46% -340px, rgba(59,91,255,.18), transparent 68%),radial-gradient(820px 760px at 84% -250px, rgba(140,100,255,.12), transparent 72%),linear-gradient(180deg, rgba(59,91,255,.035), transparent 300px);--live:#E5484D;
+}
+:root[data-theme="dark"]{
+  --cv-bg:#0A0D13;--cv-card:#141922;--cv-sunken:#0F141C;--cv-border:#202733;--cv-border-strong:#2C3542;
+  --cv-ink:#F3F5F9;--cv-body:#B8C0CE;--cv-muted:#8B93A5;--cv-faint:#646D80;
+  --cv-accent:#4E6BFF;--cv-accent-hover:#6B83FF;--cv-accent-tint:#1A2340;
+  --cv-amber-bg:#3A2410;--cv-amber-fg:#F2A866;--cv-green-bg:#11301D;--cv-green-fg:#6FD494;
+  --cv-red-bg:#3A1714;--cv-red-fg:#F08C7C;--cv-blue-bg:#1A2340;--cv-blue-fg:#8CA4FF;
+  --cv-violet-bg:#271A3C;--cv-violet-fg:#C099F0;--cv-gray-bg:#202733;--cv-gray-fg:#B8C0CE;
+  --hero-bg:linear-gradient(148deg,#27336E 0%,#1A2142 58%,#141A30 100%);--hero-ink:#FFF;--hero-muted:#9AA3B5;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+  --rule:rgba(255,255,255,.10);
+  --glow:radial-gradient(1150px 1000px at 46% -330px, rgba(96,128,255,.46), transparent 66%),radial-gradient(820px 760px at 84% -230px, rgba(156,116,255,.28), transparent 70%),radial-gradient(700px 660px at 4% -200px, rgba(58,176,255,.20), transparent 72%),linear-gradient(180deg, rgba(120,150,255,.07), transparent 320px);--live:#FF5A5F;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+/* The ambient top light. A dark page with no light in it reads as flat
+   grey; this is what gives it a top and a bottom. Sits behind everything
+   in the document rather than fixed to the viewport, so it belongs to the
+   top of the page and scrolls away like the reference. The nav and the
+   right panel have their own solid backgrounds, so it only shows through
+   the content area between them. */
+body{position:relative}
+body::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:900px;
+  background:var(--glow);pointer-events:none;z-index:0;
+}
+.shell{position:relative;z-index:1}
+/* The app bar. Only two things live here, and they are the two that are
+   the same on every page: search, and you. Anything page-specific (a date
+   range, a connect button) belongs in the page's own header below it, or
+   it stops being a constant and starts being clutter. */
+.appbar{grid-column:2;display:flex;align-items:center;gap:8px;
+  padding:0 26px;height:58px;border-bottom:1px solid var(--rule)}
+.appbar__r{margin-left:auto;display:flex;align-items:center;gap:4px}
+/* No box. A bordered button next to a round avatar reads as two kinds of
+   control; the icon on its own is quieter and the hover still answers. */
+.iconbtn{width:34px;height:34px;border-radius:9px;border:0;background:transparent;
+  display:grid;place-items:center;cursor:pointer;color:var(--cv-muted);padding:0;flex:none}
+.iconbtn:hover{background:var(--cv-sunken);color:var(--cv-ink)}
+.iconbtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8}
+
+
+body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--cv-bg);color:var(--cv-body);-webkit-font-smoothing:antialiased;transition:background .2s,color .2s;padding-bottom:58px}
+/* Two columns, not three. This page carries its own panel inside the
+   content (the project's client/billing rail), so the shell's third
+   column would be 372px of dead space on the right -- which is exactly
+   what made everything look cramped into the left two-thirds. */
+.shell{display:grid;grid-template-columns:244px 1fr;grid-template-rows:auto 1fr;min-height:100vh}
+.nav{grid-row:1 / 3}
+.main{grid-column:2}
+.shell--wide{grid-template-columns:232px 1fr 318px}
+
+/* nav */
+.nav{background:var(--cv-card);border-right:1px solid var(--cv-border);padding:20px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 22px}
+.brand__mark{width:30px;height:30px;border-radius:9px;background:var(--cv-accent);display:grid;place-items:center;color:#fff;font-weight:700;font-size:15.5px;flex:none}
+.brand__name{font-weight:600;font-size:16px;color:var(--cv-ink);line-height:1.15}
+.brand__sub{font-size:13px;color:var(--cv-faint)}
+.nav__title{font-size:12.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--cv-faint);padding:16px 8px 6px;font-weight:600}
+.nav__item{display:flex;align-items:center;gap:10px;padding:8.5px 10px;border-radius:9px;font-size:15px;color:var(--cv-body);text-decoration:none;font-weight:500}
+.nav__item:hover{background:var(--cv-sunken);color:var(--cv-ink)}
+.nav__item--on{background:var(--cv-accent-tint);color:var(--cv-accent-hover);font-weight:600}
+.nav__ico{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7}
+.nav__badge{margin-left:auto;font-size:12.5px;font-weight:700;background:var(--cv-red-bg);color:var(--cv-red-fg);padding:1px 7px;border-radius:99px}
+.nav__kb{margin-top:auto;border:1px dashed var(--cv-border-strong);border-radius:11px;padding:13px;display:flex;flex-direction:column;gap:7px}
+.nav__kb b{font-size:15px;color:var(--cv-ink);font-weight:600}
+.nav__kb span{font-size:13.5px;color:var(--cv-muted);line-height:1.45}
+
+/* main */
+.main{padding:26px 26px 44px;min-width:0}
+.head{display:flex;align-items:flex-start;gap:16px;margin-bottom:16px}
+.head h1{font-size:24px;color:var(--cv-ink);font-weight:600;letter-spacing:-.02em}
+.head p{font-size:14.5px;color:var(--cv-muted);margin-top:3px}
+.head__right{margin-left:auto;display:flex;align-items:center;gap:9px}
+.ctl{display:flex;align-items:center;gap:7px;height:35px;padding:0 13px;border:1px solid var(--cv-border-strong);background:var(--cv-card);border-radius:9px;font:inherit;font-size:15px;font-weight:500;color:var(--cv-body);cursor:pointer}
+.ctl:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+.ctl svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8}
+.ctl--p{background:var(--cv-accent);border-color:var(--cv-accent);color:#fff}
+.ctl--p:hover{background:var(--cv-accent-hover);border-color:var(--cv-accent-hover);color:#fff}
+.ctl--stop{background:var(--live);border-color:var(--live);color:#fff}
+.avatar{width:35px;height:35px;border-radius:50%;background:linear-gradient(135deg,#3B5BFF,#9B5BFF);color:#fff;display:grid;place-items:center;font-size:15px;font-weight:600;cursor:pointer}
+
+
+
+.sec{margin-bottom:18px}
+.sec__h{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.sec__t{font-size:14.5px;font-weight:600;color:var(--cv-ink)}
+.more{margin-left:auto;font-size:14px;color:var(--cv-accent);text-decoration:none;font-weight:500}
+.card{background:var(--cv-card);border:1px solid var(--cv-border);border-radius:14px;box-shadow:var(--shadow)}
+.chip{font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap;display:inline-block}
+.chip--amber{background:var(--cv-amber-bg);color:var(--cv-amber-fg)}
+.chip--green{background:var(--cv-green-bg);color:var(--cv-green-fg)}
+.chip--blue{background:var(--cv-blue-bg);color:var(--cv-blue-fg)}
+.chip--red{background:var(--cv-red-bg);color:var(--cv-red-fg)}
+.chip--violet{background:var(--cv-violet-bg);color:var(--cv-violet-fg)}
+.chip--gray{background:var(--cv-gray-bg);color:var(--cv-gray-fg)}
+
+.lnk{font-size:13px;color:var(--cv-accent);font-weight:500;text-decoration:none;white-space:nowrap}
+
+/* ---------- a task ---------- */
+.tsplit{display:grid;grid-template-columns:1fr 400px;gap:0;align-items:start;
+  border:1px solid var(--cv-border);border-radius:16px;background:var(--cv-card);box-shadow:var(--shadow);overflow:hidden}
+.tmain{padding:22px 26px 26px;min-width:0}
+.tkind{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--cv-muted);
+  background:var(--cv-sunken);border:1px solid var(--cv-border-strong);border-radius:99px;padding:4px 12px}
+.ttitle{font-size:27px;font-weight:600;color:var(--cv-ink);letter-spacing:-.025em;line-height:1.2;margin:14px 0 16px}
+.props{display:grid;grid-template-columns:1fr 1fr;gap:1px 36px}
+.prop{display:flex;align-items:center;gap:10px;padding:7px 0;min-width:0}
+.prop__l{width:132px;flex:none;display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--cv-muted)}
+.prop__l svg{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8}
+.prop__v{font-size:13.5px;color:var(--cv-ink);min-width:0;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.prop__e{color:var(--cv-faint)}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--cv-border-strong);background:var(--cv-sunken);
+  border-radius:7px;padding:3px 9px;font-size:12.5px;font-weight:600;color:var(--cv-body);cursor:pointer}
+.pill:hover{border-color:var(--cv-accent)}
+.who{width:23px;height:23px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;color:#fff}
+
+.tsec{border-top:1px solid var(--cv-border);margin-top:20px;padding-top:16px}
+.tsec__h{display:flex;align-items:center;gap:9px;margin-bottom:11px}
+.tsec__t{font-size:14px;font-weight:600;color:var(--cv-ink)}
+.tsec__n{font-size:12px;font-weight:700;color:var(--cv-faint)}
+.tsec__a{margin-left:auto;display:flex;gap:6px}
+.desc{font-size:14px;color:var(--cv-body);line-height:1.65}
+.desc .ph{color:var(--cv-faint)}
+
+/* acceptance criteria — hers, and better than a generic checklist */
+.ac{display:flex;gap:11px;align-items:flex-start;padding:8px 0}
+.ac__box{width:17px;height:17px;border-radius:5px;border:1.6px solid var(--cv-border-strong);flex:none;margin-top:1px}
+.ac__box--on{background:var(--cv-green-fg);border-color:var(--cv-green-fg);display:grid;place-items:center}
+.ac__box--on svg{width:11px;height:11px;stroke:var(--cv-card);fill:none;stroke-width:3}
+.ac__t{font-size:13.5px;color:var(--cv-body);line-height:1.5}
+.ac__box--on + .ac__t{color:var(--cv-faint);text-decoration:line-through}
+
+/* custom fields */
+.fld{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:8px;min-width:0}
+.fld:hover{background:var(--cv-sunken)}
+.fld__l{width:210px;flex:none;display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--cv-body)}
+.fld__l svg{width:13px;height:13px;flex:none;stroke:var(--cv-faint);fill:none;stroke-width:1.8}
+.fld__scope{font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:99px;white-space:nowrap}
+.fld__scope--all{background:var(--cv-violet-bg);color:var(--cv-violet-fg)}
+.fld__scope--proj{background:var(--cv-blue-bg);color:var(--cv-blue-fg)}
+.fld__v{flex:1;min-width:0;font-size:13.5px;color:var(--cv-ink)}
+.fld__v .ph{color:var(--cv-faint)}
+.fldprog{height:6px;background:var(--cv-border);border-radius:99px;overflow:hidden;flex:1;max-width:260px}
+.fldprog i{display:block;height:100%;background:var(--cv-accent)}
+.ghost{border:1px dashed var(--cv-border-strong);background:transparent;border-radius:8px;padding:7px 12px;
+  font:inherit;font-size:13px;color:var(--cv-faint);cursor:pointer}
+.ghost:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+.tact{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid var(--cv-border)}
+
+/* comments */
+.cmts{border-left:1px solid var(--cv-border);background:var(--cv-sunken);display:flex;flex-direction:column;
+  min-height:620px;align-self:stretch}
+.cmts__h{display:flex;align-items:center;gap:9px;padding:18px 18px 13px;border-bottom:1px solid var(--cv-border)}
+.cmts__t{font-size:15px;font-weight:600;color:var(--cv-ink)}
+.cmts__m{font-size:12.5px;color:var(--cv-faint)}
+.cmts__b{flex:1;overflow:auto;padding:14px 18px}
+.cmt{display:flex;gap:11px;padding:11px 0}
+.cmt__av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;flex:none}
+.cmt__b{min-width:0;flex:1}
+.cmt__h{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.cmt__n{font-size:13.5px;font-weight:600;color:var(--cv-ink)}
+.cmt__w{font-size:11.5px;color:var(--cv-faint);margin-left:auto}
+.cmt__t{font-size:13.5px;color:var(--cv-body);line-height:1.6;margin-top:4px}
+.cmt__t b{color:var(--cv-ink);font-weight:600}
+.cmt--agent{background:var(--cv-accent-tint);border:1px solid color-mix(in srgb,var(--cv-accent) 20%,transparent);
+  border-radius:11px;padding:11px 12px;margin:6px -4px}
+.agchip{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+  background:var(--cv-accent);color:#fff;padding:1px 7px;border-radius:99px}
+.mention{color:var(--cv-accent);font-weight:600}
+.cmts__f{border-top:1px solid var(--cv-border);padding:13px 18px}
+.cbox{border:1px solid var(--cv-border-strong);background:var(--cv-card);border-radius:10px;padding:10px 12px}
+.cbox span{font-size:13.5px;color:var(--cv-faint)}
+.cbox__r{display:flex;align-items:center;gap:9px;margin-top:11px}
+.cbox__r .icb{width:28px;height:28px}
+.csend{margin-left:auto;width:30px;height:30px;border-radius:8px;background:var(--cv-accent);display:grid;place-items:center}
+.csend svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2}
+.ctabs{display:flex;gap:3px;margin-bottom:10px}
+.ctabs button{border:0;background:transparent;font:inherit;font-size:13px;font-weight:600;color:var(--cv-muted);
+  padding:4px 9px;border-radius:7px;cursor:pointer}
+.ctabs button.on{background:var(--cv-card);color:var(--cv-ink);box-shadow:var(--shadow)}
+@media(max-width:1400px){.tsplit{grid-template-columns:1fr}.props{grid-template-columns:1fr}}
+
+/* ---------- projects directory ---------- */
+.toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:16px}
+.seg2{display:flex;background:var(--cv-sunken);border:1px solid var(--cv-border-strong);border-radius:9px;padding:2px;gap:2px}
+.seg2 button{height:30px;padding:0 12px;border:0;background:transparent;border-radius:7px;font:inherit;
+  font-size:13px;font-weight:600;color:var(--cv-muted);cursor:pointer}
+.seg2 button.on{background:var(--cv-card);color:var(--cv-ink);box-shadow:var(--shadow)}
+.sel{height:34px;padding:0 11px;border:1px solid var(--cv-border-strong);background:var(--cv-card);
+  border-radius:9px;font:inherit;font-size:13px;color:var(--cv-body);cursor:pointer}
+.srch{flex:1;min-width:180px;max-width:300px;height:34px;display:flex;align-items:center;gap:8px;
+  padding:0 11px;border:1px solid var(--cv-border-strong);background:var(--cv-card);border-radius:9px}
+.srch svg{width:15px;height:15px;stroke:var(--cv-faint);fill:none;stroke-width:1.8;flex:none}
+.srch span{font-size:13px;color:var(--cv-faint)}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{text-align:left;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--cv-faint);
+  font-weight:600;padding:0 10px 10px;white-space:nowrap}
+td{padding:12px 10px;border-top:1px solid var(--cv-border);font-size:14px;color:var(--cv-body);vertical-align:middle}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--cv-sunken)}
+.pn{font-weight:600;color:var(--cv-ink);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc{font-size:12.5px;color:var(--cv-faint);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:5px;background:var(--cv-border);border-radius:99px;overflow:hidden;min-width:56px}
+.bar i{display:block;height:100%;background:var(--cv-accent);border-radius:99px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.grp{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--cv-faint);font-weight:700;
+  padding:16px 10px 6px}
+.muted-row td{opacity:.5}
+
+/* ---------- project workspace ---------- */
+.crumb{font-size:12.5px;color:var(--cv-faint);margin-bottom:6px;display:flex;align-items:center;gap:7px}
+.crumb a{color:var(--cv-accent);text-decoration:none;cursor:pointer}
+.phead{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.pmark{width:38px;height:38px;border-radius:11px;background:var(--cv-accent-tint);color:var(--cv-accent-hover);
+  display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.ptitle{font-size:23px;font-weight:600;color:var(--cv-ink);letter-spacing:-.02em}
+.ptabs{display:flex;gap:3px;border-bottom:1px solid var(--cv-border);margin-bottom:18px;overflow-x:auto;
+  scrollbar-width:none;-ms-overflow-style:none}
+.ptabs::-webkit-scrollbar{width:0;height:0;display:none}
+.ptabs button{border:0;background:transparent;font:inherit;font-size:14px;font-weight:600;color:var(--cv-muted);
+  padding:10px 13px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.ptabs button.on{color:var(--cv-accent);border-bottom-color:var(--cv-accent)}
+.ptabs .cnt{font-size:11.5px;background:var(--cv-gray-bg);color:var(--cv-gray-fg);padding:1px 7px;
+  border-radius:99px;margin-left:6px;font-weight:700}
+.wsplit{display:grid;grid-template-columns:1fr 352px;gap:22px;align-items:start}
+/* The board takes the whole width. Four columns of cards is the one thing
+   on this page that can always use more room, and the panel beside it --
+   client, siblings, billing -- answers none of the questions you have
+   while you are moving work along. It is there on every other tab. */
+.wsplit--wide{grid-template-columns:1fr}
+
+/* kanban */
+/* Lanes collapse to save the width for the ones carrying work. Rules, per
+   Bree: a lane with nothing in it is closed; Done is closed whatever its
+   count, because finished work is the one thing you never need to see to
+   decide what to do next; and there is no Monitoring or Cancelled. */
+.kb{display:flex;gap:13px;align-items:stretch}
+.kbc{flex:1 1 0;min-width:0}
+.kbc--sm{flex:0 0 46px;background:var(--cv-sunken);border:1px solid var(--cv-border);border-radius:12px;
+  display:flex;flex-direction:column;align-items:center;padding:12px 0;cursor:pointer;position:relative}
+.kbc--sm:hover{border-color:var(--cv-accent)}
+.kbc--sm .kbs__t{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--cv-faint);margin-top:9px}
+.kbc--sm .kbs__n{position:absolute;bottom:11px;font-size:12px;font-weight:700;color:var(--cv-faint)}
+.kbs__i{width:15px;height:15px;stroke:var(--cv-faint);fill:none;stroke-width:2;flex:none}
+.kbc--done .kbs__t,.kbc--done .kbs__n{color:var(--cv-green-fg)}
+.kbc--done .kbs__i{stroke:var(--cv-green-fg)}
+.kbc{background:var(--cv-sunken);border:1px solid var(--cv-border);border-radius:12px;padding:10px;min-width:0}
+.kbc__h{display:flex;align-items:center;gap:7px;margin-bottom:9px;padding:0 2px}
+.kbc__t{font-size:12.5px;font-weight:700;color:var(--cv-body);letter-spacing:.03em;text-transform:uppercase}
+.kbc__n{font-size:11.5px;font-weight:700;color:var(--cv-faint);margin-left:auto}
+.tk{background:var(--cv-card);border:1px solid var(--cv-border-strong);border-radius:10px;padding:10px 11px;margin-bottom:8px;cursor:pointer}
+.tk:hover{border-color:var(--cv-accent)}
+.tk__t{font-size:13px;color:var(--cv-ink);line-height:1.4;font-weight:500}
+.tk__m{display:flex;align-items:center;gap:7px;margin-top:7px;flex-wrap:wrap}
+.tk__who{width:21px;height:21px;border-radius:50%;display:grid;place-items:center;font-size:9.5px;font-weight:700;color:#fff}
+.tk__d{font-size:11.5px;color:var(--cv-faint);margin-left:auto}
+.addtk{width:100%;border:1px dashed var(--cv-border-strong);background:transparent;border-radius:10px;
+  padding:8px;font:inherit;font-size:12.5px;color:var(--cv-faint);cursor:pointer}
+.addtk:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+
+/* credentials */
+.cred{display:flex;align-items:center;gap:13px;padding:13px 15px;border-top:1px solid var(--cv-border)}
+.cred:first-child{border-top:0}
+.cred__i{width:34px;height:34px;border-radius:9px;background:var(--cv-sunken);border:1px solid var(--cv-border-strong);
+  display:grid;place-items:center;flex:none;font-size:13px;font-weight:700;color:var(--cv-muted)}
+.cred__b{flex:1;min-width:0}
+.cred__t{font-size:14px;font-weight:600;color:var(--cv-ink)}
+.cred__m{font-size:12.5px;color:var(--cv-faint);margin-top:2px;font-family:ui-monospace,monospace}
+.cred__a{display:flex;gap:6px;flex:none}
+.icb{width:30px;height:30px;border-radius:8px;border:1px solid var(--cv-border-strong);background:transparent;
+  display:grid;place-items:center;cursor:pointer;color:var(--cv-muted)}
+.icb:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+.icb svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8}
+
+/* rail cards */
+.rc{background:var(--cv-sunken);border:1px solid var(--cv-border-strong);border-radius:12px;padding:13px}
+.rc__l{display:flex;align-items:center;gap:7px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--cv-faint);font-weight:700;margin-bottom:10px}
+.rc__l svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.9;flex:none}
+.rc__r{display:flex;align-items:center;gap:9px;font-size:13.5px;padding:5px 0}
+.rc__k{color:var(--cv-muted)}
+.rc__v{margin-left:auto;color:var(--cv-ink);font-weight:500;text-align:right}
+.rc__v a{color:var(--cv-accent);text-decoration:none}
+.sib{display:flex;align-items:center;gap:9px;padding:7px 0;font-size:13.5px;cursor:pointer}
+.sib:hover .sib__n{color:var(--cv-accent)}
+.sib__n{color:var(--cv-ink);font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sib--this .sib__n{color:var(--cv-accent-hover)}
+.rc__add{width:100%;border:1px dashed var(--cv-border-strong);background:transparent;border-radius:9px;
+  padding:8px;font:inherit;font-size:12.5px;color:var(--cv-faint);cursor:pointer;margin-top:8px}
+.rc__add:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+.rc--portal{background:var(--cv-accent-tint);border-color:color-mix(in srgb,var(--cv-accent) 26%,transparent)}
+.rc--portal .rc__l{color:var(--cv-accent-hover)}
+.portal__go{display:flex;align-items:center;gap:8px;width:100%;background:var(--cv-card);
+  border:1px solid color-mix(in srgb,var(--cv-accent) 22%,transparent);border-radius:9px;
+  padding:9px 11px;font-size:13.5px;font-weight:600;color:var(--cv-ink);text-decoration:none;cursor:pointer}
+.portal__go:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+.portal__go svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;flex:none}
+.portal__ext{margin-left:auto;opacity:.55;width:12px!important;height:12px!important}
+.rc--note{background:transparent;border-style:dashed}
+.rc--note p{font-size:12.5px;color:var(--cv-muted);line-height:1.6}
+.rc--note b{color:var(--cv-body)}
+.mono{font-family:ui-monospace,SFMono-Regular,monospace;font-size:12.5px}
+
+.sw{position:fixed;bottom:0;left:0;right:0;background:var(--cv-card);border-top:1px solid var(--cv-border-strong);
+  padding:9px 18px;display:flex;align-items:center;gap:9px;z-index:50;flex-wrap:wrap}
+.sw b{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--cv-faint)}
+.sw button{border:1px solid var(--cv-border-strong);background:transparent;border-radius:8px;font:inherit;
+  font-size:13px;font-weight:500;color:var(--cv-body);padding:6px 11px;cursor:pointer}
+.sw button.on{background:var(--cv-accent);border-color:var(--cv-accent);color:#fff;font-weight:600}
+.sw .right{margin-left:auto}
+.hide{display:none!important}
+.note{max-width:1600px;margin:0 auto;padding:26px;font-size:13.5px;color:var(--cv-muted);line-height:1.65}
+.note b{color:var(--cv-ink)}
+.note code{background:var(--cv-sunken);border:1px solid var(--cv-border);padding:1px 5px;border-radius:5px;font-size:12.5px}
+@media(max-width:1400px){.wsplit{grid-template-columns:1fr}.kb{grid-template-columns:repeat(2,1fr)}}
+
+
+/* ===================== STUDIO / EDIT ROOM ===================== */
+/* Namespaced .er-* so none of it collides with the shared chrome above. */
+
+.er-wrap{display:grid;grid-template-columns:1fr 332px;gap:16px;align-items:start}
+.er-col{min-width:0;display:flex;flex-direction:column;gap:14px}
+.er-rail{display:flex;flex-direction:column;gap:14px;position:sticky;top:16px}
+
+/* --- breadcrumb + header --- */
+.er-crumb{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--cv-muted);margin-bottom:7px}
+.er-crumb a{color:var(--cv-muted);text-decoration:none}
+.er-crumb a:hover{color:var(--cv-accent)}
+.er-crumb svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;opacity:.6}
+.er-ring{position:relative;width:46px;height:46px;flex:none}
+.er-ring svg{transform:rotate(-90deg)}
+.er-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:12.5px;font-weight:700;color:var(--cv-ink);font-variant-numeric:tabular-nums}
+
+/* --- the stage --- */
+.er-stage{border:1px solid var(--cv-border);border-radius:14px;overflow:hidden;position:relative;box-shadow:var(--shadow);background:#0B0E14}
+.er-stage__v{aspect-ratio:16/9;position:relative;display:grid;place-items:center;
+  background:
+    radial-gradient(130% 90% at 72% 18%, rgba(255,214,170,.20), transparent 62%),
+    linear-gradient(152deg,#2A2118 0%,#15171E 56%,#0B0E14 100%)}
+.er-stage__ph{text-align:center;color:rgba(255,255,255,.26);font-size:13px;line-height:1.6;padding:0 20px}
+.er-stage__ph b{display:block;color:rgba(255,255,255,.5);font-size:14.5px;font-weight:600;margin-bottom:3px}
+.er-live{position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:6px;background:var(--live);color:#fff;
+  font-size:11.5px;font-weight:700;letter-spacing:.07em;padding:4px 9px;border-radius:7px}
+.er-live i{width:6px;height:6px;border-radius:50%;background:#fff;animation:erpulse 1.5s ease-in-out infinite}
+@keyframes erpulse{0%,100%{opacity:1}50%{opacity:.22}}
+.er-cut{position:absolute;top:12px;right:12px;background:rgba(0,0,0,.52);color:#fff;font-size:12.5px;font-weight:600;
+  padding:4px 10px;border-radius:7px;font-variant-numeric:tabular-nums;backdrop-filter:blur(4px)}
+.er-nowbar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:9px;padding:22px 12px 10px;
+  background:linear-gradient(180deg,transparent,rgba(0,0,0,.82));color:#fff;font-size:13.5px}
+.er-nowbar i.d{width:7px;height:7px;border-radius:50%;background:var(--live);flex:none;animation:erpulse 1.5s ease-in-out infinite}
+.er-nowbar code{font-family:inherit;font-weight:600}
+.er-badge{margin-left:auto;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.2);padding:2px 9px;
+  border-radius:6px;font-size:12px;font-weight:600;white-space:nowrap}
+
+/* --- transport --- */
+.er-trans{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.er-trans__meta{margin-left:auto;font-size:13.5px;color:var(--cv-muted)}
+
+/* --- timeline --- */
+.er-tl{background:var(--cv-card);border:1px solid var(--cv-border);border-radius:14px;padding:14px 15px 13px;box-shadow:var(--shadow)}
+.er-ruler{position:relative;height:15px;margin:0 0 7px 60px}
+.er-ruler span{position:absolute;top:0;transform:translateX(-50%);font-size:11.5px;color:var(--cv-faint);font-variant-numeric:tabular-nums}
+.er-ruler span.a{transform:none}
+.er-ruler span.z{transform:translateX(-100%)}
+.er-row{display:grid;grid-template-columns:60px 1fr;align-items:center;margin-bottom:4px}
+.er-row__l{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--cv-faint);font-weight:600}
+.er-track{position:relative;height:26px;background:var(--cv-sunken);border:1px solid var(--cv-border);border-radius:6px;overflow:hidden}
+.er-track--film{height:34px}
+.er-track--steps{height:21px}
+.er-track--music{height:17px}
+.er-seg{position:absolute;top:0;bottom:0}
+
+/* lane: video filmstrip */
+.er-film{background-size:cover;background-position:center;opacity:.92;border-right:1px solid rgba(0,0,0,.25)}
+/* lane: speed */
+.er-talk{background:var(--cv-ink);opacity:.72}
+.er-hands{background:repeating-linear-gradient(135deg,var(--live) 0 5px,rgba(229,72,77,.45) 5px 10px)}
+.er-sx{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:10px;font-weight:700;color:#fff;
+  background:rgba(0,0,0,.45);padding:0 4px;border-radius:3px;pointer-events:none;letter-spacing:.02em}
+/* lane: voiceover */
+.er-vopill{background:var(--cv-violet-fg);border-radius:4px;top:4px;bottom:4px;display:grid;place-items:center;
+  font-size:9.5px;font-weight:700;color:#fff;overflow:hidden;white-space:nowrap}
+/* lane: music */
+.er-mus{background:linear-gradient(180deg,var(--cv-blue-fg),var(--cv-accent));opacity:.6;top:0;bottom:0}
+.er-mus--dip{opacity:.26}
+/* lane: the 13 tutorial steps */
+.er-stepcell{border-right:1px solid var(--cv-border-strong);display:grid;place-items:center;font-size:10.5px;
+  font-weight:600;color:var(--cv-muted);background:var(--cv-card)}
+.er-stepcell:last-child{border-right:0}
+/* playhead */
+.er-head{position:absolute;top:0;bottom:0;width:2px;background:var(--live);z-index:6;pointer-events:none;
+  box-shadow:0 0 7px rgba(229,72,77,.75)}
+
+.er-leg{display:flex;flex-wrap:wrap;gap:7px 18px;margin-top:11px;padding-top:10px;border-top:1px solid var(--cv-border);
+  font-size:12.5px;color:var(--cv-muted)}
+.er-leg i{width:11px;height:11px;border-radius:3px;display:inline-block;vertical-align:-1px;margin-right:6px}
+
+/* --- footage grid --- */
+.er-clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:9px}
+.er-clip{border:1px solid var(--cv-border);border-radius:9px;overflow:hidden;background:var(--cv-sunken);cursor:pointer}
+.er-clip:hover{border-color:var(--cv-accent)}
+.er-clip--out{opacity:.42}
+.er-clip__t{aspect-ratio:16/10;position:relative;background:linear-gradient(145deg,#3A2E24,#171A21)}
+.er-clip__d{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.62);color:#fff;font-size:10.5px;
+  padding:1px 5px;border-radius:4px;font-variant-numeric:tabular-nums}
+.er-clip__m{padding:6px 7px 7px}
+.er-clip__n{font-size:11.5px;color:var(--cv-body);font-weight:600;display:flex;justify-content:space-between;gap:5px}
+.er-clip__n em{font-style:normal;color:var(--cv-faint);font-weight:500}
+.er-clip__bar{height:4px;border-radius:99px;background:var(--cv-border-strong);overflow:hidden;margin-top:5px}
+.er-clip__bar i{display:block;height:100%;background:var(--cv-accent);border-radius:99px}
+
+/* --- pipeline checklist --- */
+.er-steps{display:flex;flex-direction:column}
+.er-step{display:grid;grid-template-columns:19px 1fr;gap:10px;padding:8px 2px;align-items:start}
+.er-step__i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;margin-top:1px;flex:none}
+.er-step__i svg{width:10px;height:10px;stroke:currentColor;fill:none;stroke-width:3}
+.er-step b{font-size:13.5px;color:var(--cv-ink);font-weight:600;display:block;line-height:1.3}
+.er-step span{font-size:12.5px;color:var(--cv-muted);line-height:1.4;display:block;margin-top:1px}
+.er-step--done .er-step__i{background:var(--cv-green-bg);color:var(--cv-green-fg)}
+.er-step--now .er-step__i{background:var(--live);color:#fff}
+.er-step--now b{color:var(--live)}
+.er-step--wait .er-step__i{border:1.5px solid var(--cv-border-strong)}
+.er-step--wait b{color:var(--cv-muted);font-weight:500}
+.er-sprog{height:3px;background:var(--cv-border);border-radius:99px;margin-top:6px;overflow:hidden}
+.er-sprog i{display:block;height:100%;background:var(--live);border-radius:99px}
+
+/* --- numbers --- */
+.er-nums{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--cv-border);border-radius:0 0 13px 13px;overflow:hidden}
+.er-num{background:var(--cv-card);padding:11px 13px 12px}
+.er-num b{display:block;font-size:19px;color:var(--cv-ink);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.015em;line-height:1.2}
+.er-num>span{font-size:11px;color:var(--cv-faint);letter-spacing:.06em;text-transform:uppercase;font-weight:600}
+.er-num em{font-style:normal;font-size:12px;color:var(--cv-muted);display:block;margin-top:2px}
+
+/* --- voiceover spots --- */
+.er-vo__i{display:grid;grid-template-columns:42px 1fr;gap:10px;padding:9px 0;border-top:1px solid var(--cv-border)}
+.er-vo__i:first-child{border-top:0;padding-top:2px}
+.er-vo__t{color:var(--cv-accent);font-weight:600;font-variant-numeric:tabular-nums;font-size:12.5px}
+.er-vo__i b{color:var(--cv-ink);font-weight:600;display:block;font-size:12.5px;line-height:1.35}
+.er-vo__i span{color:var(--cv-muted);line-height:1.45;font-size:12.5px;display:block;margin-top:1px}
+
+/* --- worker / agent strip --- */
+.er-wk{display:flex;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid var(--cv-border)}
+.er-wk:last-child{border-bottom:0}
+.er-dot{width:8px;height:8px;border-radius:50%;background:var(--cv-green-fg);flex:none;box-shadow:0 0 0 3px var(--cv-green-bg)}
+.er-dot--off{background:var(--cv-faint);box-shadow:0 0 0 3px var(--cv-gray-bg)}
+.er-wk b{font-size:13px;color:var(--cv-ink);font-weight:600;display:block;line-height:1.3}
+.er-wk span{font-size:12px;color:var(--cv-muted);display:block}
+.er-wk__r{margin-left:auto;font-size:12px;color:var(--cv-faint);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+
+/* --- tabs --- */
+.er-tabs{display:flex;gap:2px;border-bottom:1px solid var(--cv-border);margin-bottom:16px;overflow-x:auto;scrollbar-width:none}
+.er-tabs::-webkit-scrollbar{display:none}
+.er-tab{padding:9px 13px;font-size:14.5px;font-weight:500;color:var(--cv-muted);border:0;border-bottom:2px solid transparent;
+  cursor:pointer;white-space:nowrap;background:none;font-family:inherit}
+.er-tab:hover{color:var(--cv-ink)}
+.er-tab--on{color:var(--cv-accent);border-bottom-color:var(--cv-accent);font-weight:600}
+
+/* --- queue rows (studio home) --- */
+.er-q{display:grid;grid-template-columns:62px 1fr auto;gap:13px;align-items:center;padding:12px 14px;border-top:1px solid var(--cv-border)}
+.er-q:first-child{border-top:0}
+.er-q:hover{background:var(--cv-sunken)}
+.er-q__t{width:62px;height:38px;border-radius:7px;background:linear-gradient(145deg,#3A2E24,#171A21);flex:none}
+.er-q b{font-size:14.5px;color:var(--cv-ink);font-weight:600;display:block}
+.er-q span{font-size:12.5px;color:var(--cv-muted);display:block;margin-top:1px}
+
+/* --- review notes --- */
+.er-nt{display:grid;grid-template-columns:48px 1fr;gap:12px;padding:11px 0;border-top:1px solid var(--cv-border);align-items:start}
+.er-nt:first-child{border-top:0}
+.er-nt__t{color:var(--cv-accent);font-weight:600;font-size:12.5px;font-variant-numeric:tabular-nums;padding-top:1px}
+.er-nt p{font-size:13.5px;color:var(--cv-body);line-height:1.5}
+.er-nt small{font-size:12px;color:var(--cv-faint);display:block;margin-top:3px}
+.er-box{display:flex;gap:9px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--cv-border)}
+.er-box input{flex:1;height:36px;border:1px solid var(--cv-border-strong);background:var(--cv-sunken);border-radius:9px;
+  padding:0 12px;font:inherit;font-size:14px;color:var(--cv-ink)}
+.er-box input::placeholder{color:var(--cv-faint)}
+.er-box input:focus{outline:none;border-color:var(--cv-accent)}
+
+/* --- misc --- */
+.er-why{background:var(--cv-sunken);border:1px dashed var(--cv-border-strong);border-radius:11px;padding:11px 13px;
+  font-size:12.5px;color:var(--cv-muted);line-height:1.55}
+.er-why b{color:var(--cv-ink);font-weight:600}
+.card__h--pad{padding:12px 14px 0}
+
+/* card sub-parts, lifted from the dashboard mock so the two agree */
+.card__h{display:flex;align-items:center;gap:9px;padding:15px 16px 0}
+.card__t{font-size:15.5px;font-weight:600;color:var(--cv-ink)}
+.card__sub{font-size:13.5px;color:var(--cv-faint);padding:2px 16px 0}
+.card__b{padding:13px 16px 16px}
+.card__b--tight{padding:10px 14px 14px}
+</style>
+</head>
+<body>
+<div class="shell" id="shell">
+
+  <nav class="nav">
+    <div class="brand"><div class="brand__mark">C8</div><div><div class="brand__name">Cre8 Visions</div><div class="brand__sub">Agency</div></div></div>
+    <div class="nav__title">Daily</div>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>Today</a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>Meetings<span class="nav__badge">1</span></a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>Prospects</a>
+
+    <div class="nav__title">Work</div>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Projects<span class="nav__badge" style="background:var(--cv-gray-bg);color:var(--cv-gray-fg)">15</span></a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 11a3 3 0 1 0 0-6"/><path d="M18 20a5.6 5.6 0 0 0-2-4.3"/></svg>Clients</a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><path d="M14 2H6.5A1.5 1.5 0 0 0 5 3.5v17A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 2v5h5"/></svg>Proposals</a>
+    <a class="nav__item nav__item--on" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 9.3h5M17 9.3h5M2 14.6h5M17 14.6h5"/></svg>Studio<span class="nav__badge">2</span></a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 8a5 5 0 0 1 0 8"/></svg>Marketing</a>
+
+    <div class="nav__title">Workspace</div>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>More</a>
+
+    <div class="nav__kb"><b>Knowledge base</b><span>412 documents indexed from OneDrive &middot; synced 14 min ago</span></div>
+  </nav>
+
+  <div class="appbar">
+    <div class="appbar__r">
+      <button class="iconbtn" title="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <div class="avatar">BK</div>
+    </div>
+  </div>
+
+  <main class="main">
+
+    <div class="er-crumb">
+      <a href="#">Studio</a>
+      <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+      <span id="crumbNow">Wig install &mdash; start to finish</span>
+    </div>
+
+    <div class="er-tabs">
+      <button class="er-tab" id="t0" onclick="go('queue')">Studio</button>
+      <button class="er-tab" id="t1" onclick="go('footage')">Footage</button>
+      <button class="er-tab er-tab--on" id="t2" onclick="go('room')">Edit room</button>
+      <button class="er-tab" id="t3" onclick="go('review')">Review &amp; notes</button>
+      <button class="er-tab" style="opacity:.42;cursor:default" title="Not mocked">Covers</button>
+      <button class="er-tab" style="opacity:.42;cursor:default" title="Not mocked">Posts &amp; Reels</button>
+      <button class="er-tab" style="opacity:.42;cursor:default" title="Not mocked">Rules</button>
+    </div>
+
+<!-- ============================ STATE 1: EDIT ROOM ============================ -->
+<section id="viewRoom">
+
+  <div class="head">
+    <div style="min-width:0">
+      <h1>Edit room</h1>
+      <p>Wig install &mdash; start to finish &middot; <b id="nClips">32</b> clips &middot; filmed Nov 18&ndash;20
+        &nbsp;<span class="chip chip--violet">Cre8 Visions &middot; own content</span></p>
+    </div>
+    <div class="head__right">
+      <div class="er-ring" title="Overall progress">
+        <svg width="46" height="46" viewBox="0 0 46 46">
+          <circle cx="23" cy="23" r="19" fill="none" stroke="var(--cv-border-strong)" stroke-width="4"/>
+          <circle cx="23" cy="23" r="19" fill="none" stroke="var(--live)" stroke-width="4" stroke-linecap="round"
+                  stroke-dasharray="119.4" stroke-dashoffset="85.9"/>
+        </svg>
+        <b>28%</b>
+      </div>
+    </div>
+  </div>
+
+  <div class="er-wrap">
+
+    <!-- ---------------- left column ---------------- -->
+    <div class="er-col">
+
+      <div class="er-stage">
+        <div class="er-stage__v">
+          <div class="er-stage__ph"><b>Live edit preview</b>the frame it is cutting right now</div>
+          <div class="er-live"><i></i>LIVE EDIT</div>
+          <div class="er-cut">Cut 4:40 of 19:36</div>
+          <div class="er-nowbar">
+            <i class="d"></i>
+            <span>Cutting <code>C9847</code> &mdash; keeping your talking at 1&times; &middot; piece <b id="pieceNow">38</b> of <b id="pieceAll">120</b></span>
+            <span class="er-badge">4&times; &nbsp;|&nbsp; VO 7</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="er-trans">
+        <button class="ctl ctl--stop"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>Pause</button>
+        <button class="ctl"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>Re-render rough cut</button>
+        <button class="ctl"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>Render final 4K</button>
+        <span class="er-trans__meta"><b id="mPieces">120</b> pieces &middot; 13 steps &middot; music: placeholder bed</span>
+      </div>
+
+      <!-- ---- the timeline ---- -->
+      <div class="er-tl">
+        <div class="er-ruler" id="ruler"></div>
+
+        <div class="er-row"><span class="er-row__l">Video</span><div class="er-track er-track--film" id="laneFilm"></div></div>
+        <div class="er-row"><span class="er-row__l">Speed</span><div class="er-track" id="laneSpeed"></div></div>
+        <div class="er-row"><span class="er-row__l">Voiceover</span><div class="er-track" id="laneVo"></div></div>
+        <div class="er-row"><span class="er-row__l">Music</span><div class="er-track er-track--music" id="laneMus"></div></div>
+        <div class="er-row"><span class="er-row__l">Steps</span><div class="er-track er-track--steps" id="laneStep"></div></div>
+
+        <div class="er-leg">
+          <span><i style="background:var(--cv-ink);opacity:.82"></i>Talking &middot; kept at 1&times;</span>
+          <span><i style="background:repeating-linear-gradient(135deg,var(--live) 0 4px,rgba(229,72,77,.45) 4px 8px)"></i>Hands-on &middot; sped up 4&ndash;8&times; under music</span>
+          <span><i style="background:var(--cv-violet-fg)"></i>Your voiceover spot</span>
+          <span><i style="background:var(--cv-accent);opacity:.55"></i>Music &middot; dips under talking</span>
+        </div>
+      </div>
+
+      <!-- ---- footage ---- -->
+      <div class="card">
+        <div class="card__h"><span class="card__t">Clips in this video</span>
+          <span class="card__sub" style="padding:0">32 clips &middot; 2:21:59 of raw footage</span>
+          <a class="lnk" style="margin-left:auto" href="#" onclick="go('footage');return false">Open footage &rarr;</a></div>
+        <div class="card__b"><div class="er-clips" id="clipGrid"></div></div>
+      </div>
+
+    </div>
+
+    <!-- ---------------- right rail ---------------- -->
+    <div class="er-rail">
+
+      <!-- This card is the one thing the reference does not have, and the
+           one thing this stack cannot do without. -->
+      <div class="card">
+        <div class="er-wk">
+          <span class="er-dot"></span>
+          <div><b>Bree&rsquo;s Mac &middot; connected</b><span>ffmpeg 7.1 &middot; whisper.cpp &middot; 14 min idle before this</span></div>
+          <span class="er-wk__r">rendering</span>
+        </div>
+        <div class="er-wk">
+          <span class="er-dot" style="background:var(--cv-violet-fg);box-shadow:0 0 0 3px var(--cv-violet-bg)"></span>
+          <div><b>Nicole &middot; social media</b><span>made the cut list &middot; 4,118 words of transcript read</span></div>
+          <span class="er-wk__r">$0.74</span>
+        </div>
+        <div class="er-wk">
+          <span class="er-dot er-dot--off"></span>
+          <div><b>Footage folder</b><span>OneDrive / Footage / 2026-11 wig install</span></div>
+          <span class="er-wk__r">98 GB</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__h"><span class="card__t">Edit steps</span></div>
+        <div class="card__b--tight" style="padding:6px 14px 12px">
+          <div class="er-steps">
+            <div class="er-step er-step--done"><span class="er-step__i"><svg viewBox="0 0 24 24"><path d="M4 12l6 6L20 6"/></svg></span><div><b>Make editing copies</b><span>Small fast copies of every clip</span></div></div>
+            <div class="er-step er-step--done"><span class="er-step__i"><svg viewBox="0 0 24 24"><path d="M4 12l6 6L20 6"/></svg></span><div><b>Listen &amp; watch</b><span>Find talking vs hands-on parts</span></div></div>
+            <div class="er-step er-step--done"><span class="er-step__i"><svg viewBox="0 0 24 24"><path d="M4 12l6 6L20 6"/></svg></span><div><b>Build the cut list</b><span>Talk at 1&times;, hands-on sped up, intro before &amp; after</span></div></div>
+            <div class="er-step er-step--now"><span class="er-step__i"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/></svg></span><div><b>Render rough cut</b><span>Proxy quality, for your review</span><div class="er-sprog"><i style="width:32%"></i></div></div></div>
+            <div class="er-step er-step--wait"><span class="er-step__i"></span><div><b>Music &amp; mix</b><span>Placeholder music, ducked under your voice</span></div></div>
+            <div class="er-step er-step--wait"><span class="er-step__i"></span><div><b>Your notes</b><span>Watch it and leave notes</span></div></div>
+            <div class="er-step er-step--wait"><span class="er-step__i"></span><div><b>Final 4K</b><span>From the original clips</span></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__h"><span class="card__t">The numbers</span></div>
+        <div style="padding:11px 0 0"></div>
+        <div class="er-nums">
+          <div class="er-num"><span>Raw footage</span><b>2:21:59</b><em>32 clips</em></div>
+          <div class="er-num"><span>Rough cut</span><b style="color:var(--live)">19:36</b><em>down from 2:21:59</em></div>
+          <div class="er-num"><span>Footage kept</span><b>68%</b><em>1:36:35 of 2:21:59</em></div>
+          <div class="er-num"><span>Time saved</span><b>6:40</b><em>vs. cutting it yourself</em></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__h"><span class="card__t">Voiceover spots</span><span class="chip chip--violet" style="margin-left:auto">18</span></div>
+        <div class="card__b">
+          <div id="voList"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============================ STATE 0: STUDIO QUEUE ============================ -->
+<section id="viewQueue" class="hide">
+  <div class="head">
+    <div><h1>Studio</h1><p>Everything being cut right now, yours and your clients&rsquo;</p></div>
+    <div class="head__right">
+      <button class="ctl"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New video</button>
+      <button class="ctl ctl--p"><svg viewBox="0 0 24 24"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/></svg>Drop footage</button>
+    </div>
+  </div>
+
+  <div class="er-wrap">
+    <div class="er-col">
+      <div class="card">
+        <div class="card__h"><span class="card__t">In the room</span></div>
+        <div style="padding:8px 0 4px">
+          <div class="er-q" onclick="go('room')">
+            <div class="er-q__t"></div>
+            <div><b>Wig install &mdash; start to finish</b><span>Cre8 Visions &middot; own content &middot; 32 clips &middot; rough cut 4:40 of 19:36</span></div>
+            <div style="text-align:right"><span class="chip chip--red">Rendering &middot; 28%</span></div>
+          </div>
+          <div class="er-q" onclick="go('review')">
+            <div class="er-q__t" style="background:linear-gradient(145deg,#1F3A2A,#141A21)"></div>
+            <div><b>Harvest day &mdash; reel</b><span>Metro Atlanta Urban Farm &middot; Brand &amp; site refresh &middot; 11 clips &middot; rough cut 0:48</span></div>
+            <div style="text-align:right"><span class="chip chip--amber">Waiting on your notes</span></div>
+          </div>
+          <div class="er-q">
+            <div class="er-q__t" style="background:linear-gradient(145deg,#3A2438,#141A21)"></div>
+            <div><b>Poppn Wings &mdash; launch teaser</b><span>Cre8 Visions &middot; own content &middot; 6 clips &middot; not started</span></div>
+            <div style="text-align:right"><span class="chip chip--gray">Queued</span></div>
+          </div>
+          <div class="er-q" style="opacity:.6">
+            <div class="er-q__t" style="background:linear-gradient(145deg,#243A3A,#141A21)"></div>
+            <div><b>Dr. Kahin &mdash; menopause myths, part 2</b><span>Menovia &middot; Web development &middot; 19 clips &middot; final 4K delivered</span></div>
+            <div style="text-align:right"><span class="chip chip--green">Done &middot; 2 days ago</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="er-why">
+        <b>Why a video belongs to a project.</b> Three of these four are client work, and client work in this app already hangs off <code>client_projects</code>. Giving a video the same parent means the finished cut lands on the project&rsquo;s Files tab, the time shows against that project, and the social agent that posts it already knows whose account it goes to. A studio that sits outside the CRM would have to be told all three.
+      </div>
+    </div>
+
+    <div class="er-rail">
+      <div class="card">
+        <div class="er-wk"><span class="er-dot"></span><div><b>Bree&rsquo;s Mac &middot; connected</b><span>last heartbeat 4 seconds ago</span></div></div>
+        <div class="er-wk"><span class="er-dot er-dot--off"></span><div><b>Queue</b><span>1 rendering &middot; 1 waiting on you &middot; 1 queued</span></div></div>
+      </div>
+      <div class="card">
+        <div class="card__h"><span class="card__t">This month</span></div>
+        <div class="er-nums" style="margin-top:11px">
+          <div class="er-num"><span>Videos cut</span><b>14</b><em>9 yours, 5 client</em></div>
+          <div class="er-num"><span>Raw in</span><b>31:08:12</b><em>across 14 videos</em></div>
+          <div class="er-num"><span>Published</span><b>11</b><em>3 still in review</em></div>
+          <div class="er-num"><span>Claude spend</span><b>$18.40</b><em>$1.31 a video</em></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ STATE 2: FOOTAGE ============================ -->
+<section id="viewFootage" class="hide">
+  <div class="head">
+    <div><h1>Footage</h1><p>Wig install &mdash; start to finish &middot; what it found before it cut anything</p></div>
+    <div class="head__right">
+      <button class="ctl"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>Re-scan folder</button>
+      <button class="ctl ctl--p"><svg viewBox="0 0 24 24"><path d="M4 12l6 6L20 6"/></svg>Build the cut list</button>
+    </div>
+  </div>
+
+  <div class="er-wrap">
+    <div class="er-col">
+
+      <div class="card">
+        <div class="card__h"><span class="card__t">Where it looked</span></div>
+        <div class="card__b">
+          <div class="er-wk" style="border:0;padding:0 0 10px">
+            <span class="er-dot"></span>
+            <div><b>OneDrive / Footage / 2026-11 wig install</b><span>98 GB &middot; 32 files &middot; last added Nov 20, 6:14 PM</span></div>
+            <span class="er-wk__r">scanned in 1m 52s</span>
+          </div>
+          <div class="er-why" style="margin-top:4px">
+            <b>Nothing was uploaded anywhere.</b> The clips never leave the drive they are already on. What travels is a list: filename, length, what was said, and which seconds matter. That list is a few hundred kilobytes, and it is the only thing this app stores.
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__h"><span class="card__t">Clips</span><span class="card__sub" style="padding:0">filmed over 3 days</span></div>
+        <div class="card__b"><div class="er-clips" id="clipGrid2"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card__h"><span class="card__t">The 13 steps it heard</span>
+          <span class="card__sub" style="padding:0">from your own words, not a template</span></div>
+        <div class="card__b"><div id="stepList"></div></div>
+      </div>
+
+    </div>
+
+    <div class="er-rail">
+      <div class="card">
+        <div class="card__h"><span class="card__t">What it worked out</span></div>
+        <div class="er-nums" style="margin-top:11px">
+          <div class="er-num"><span>Talking</span><b>42:18</b><em>stays at 1&times;</em></div>
+          <div class="er-num"><span>Hands-on</span><b>54:17</b><em>4&ndash;8&times; under music</em></div>
+          <div class="er-num"><span>Dead air</span><b>45:24</b><em>cut entirely</em></div>
+          <div class="er-num"><span>Usable</span><b>68%</b><em>1:36:35</em></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card__h"><span class="card__t">Flags</span></div>
+        <div class="card__b">
+          <div class="er-vo__i"><span class="er-vo__t">C9839</span><div><b>Phone rings at 2:14</b><span>Cut around it. 6 seconds lost.</span></div></div>
+          <div class="er-vo__i"><span class="er-vo__t">C9844</span><div><b>You said &ldquo;we&rsquo;ll come back to this&rdquo;</b><span>You never came back to it. Left in, flagged.</span></div></div>
+          <div class="er-vo__i"><span class="er-vo__t">C9851</span><div><b>Out of focus for 40s</b><span>Dropped. Covered by C9852.</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ STATE 3: REVIEW ============================ -->
+<section id="viewReview" class="hide">
+  <div class="head">
+    <div><h1>Review &amp; notes</h1><p>Harvest day &mdash; reel &middot; Metro Atlanta Urban Farm &middot; rough cut 0:48</p></div>
+    <div class="head__right">
+      <button class="ctl"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>Re-render with these notes</button>
+      <button class="ctl ctl--p"><svg viewBox="0 0 24 24"><path d="M4 12l6 6L20 6"/></svg>Approve &rarr; final 4K</button>
+    </div>
+  </div>
+
+  <div class="er-wrap">
+    <div class="er-col">
+      <div class="er-stage">
+        <div class="er-stage__v" style="background:radial-gradient(130% 90% at 60% 22%, rgba(150,255,190,.14), transparent 60%),linear-gradient(152deg,#1F3A2A 0%,#141A21 58%,#0B0E14 100%)">
+          <div class="er-stage__ph"><b>Rough cut &middot; 0:48</b>proxy quality &middot; placeholder music</div>
+          <div class="er-cut">0:19 of 0:48</div>
+          <div class="er-nowbar"><span>Leave a note and it pins to the second you are on.</span><span class="er-badge">Proxy</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__h"><span class="card__t">Your notes</span><span class="chip chip--amber" style="margin-left:auto">4 open</span></div>
+        <div class="card__b">
+          <div class="er-nt"><span class="er-nt__t">0:04</span><div><p>Hold the wide shot of the field a beat longer &mdash; it cuts before you can read it.</p><small>Bree &middot; 11 min ago</small></div></div>
+          <div class="er-nt"><span class="er-nt__t">0:12</span><div><p>Lose the bit where I say &ldquo;um, so&rdquo;. Start on &ldquo;this is the third bed&rdquo;.</p><small>Bree &middot; 10 min ago</small></div></div>
+          <div class="er-nt"><span class="er-nt__t">0:26</span><div><p>Music is too loud under Ms. Rosa talking. Duck it harder.</p><small>Bree &middot; 9 min ago</small></div></div>
+          <div class="er-nt"><span class="er-nt__t">0:41</span><div><p>End card needs the farm&rsquo;s handle, not ours.</p><small>Bree &middot; 8 min ago</small></div></div>
+          <div class="er-nt" style="background:var(--cv-violet-bg);border-radius:9px;padding:11px;margin-top:8px;border-top:0">
+            <span class="er-nt__t" style="color:var(--cv-violet-fg)">0:41</span>
+            <div><p>Pulled it from the project &mdash; <b>@metroatlurbanfarm</b>. Want me to put it on the end card and re-render, or wait for the rest of your notes?</p><small>Nicole &middot; <span class="chip chip--violet" style="font-size:11px;padding:1px 6px">Agent</span> &middot; 7 min ago</small></div>
+          </div>
+          <div class="er-box">
+            <input placeholder="Note at 0:19&hellip;  @nicole to hand it to her">
+            <button class="ctl ctl--p">Add note</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="er-rail">
+      <div class="card">
+        <div class="card__h"><span class="card__t">Where it goes</span></div>
+        <div class="card__b">
+          <div class="er-vo__i"><span class="er-vo__t">1</span><div><b>Project files</b><span>Metro Atlanta Urban Farm &middot; Brand &amp; site refresh</span></div></div>
+          <div class="er-vo__i"><span class="er-vo__t">2</span><div><b>Client portal</b><span>Visible to Mr. Bobby Wilson on approval</span></div></div>
+          <div class="er-vo__i"><span class="er-vo__t">3</span><div><b>Nicole queues the post</b><span>Instagram Reel &middot; needs your approval to send</span></div></div>
+        </div>
+      </div>
+      <div class="er-why">
+        <b>The last step is the one that pays.</b> A finished cut that stops at &ldquo;downloaded to my Mac&rdquo; is where every tool like this leaks time. This one lands on the project, shows the client, and hands the social agent something to schedule &mdash; all three of which already exist in this app.
+      </div>
+    </div>
+  </div>
+</section>
+
+  </main>
+</div>
+
+<div class="sw">
+  <b>Mock states</b>
+  <button id="s0" onclick="go('queue')">0 &middot; Studio</button>
+  <button id="s1" onclick="go('footage')">1 &middot; Footage</button>
+  <button class="on" id="s2" onclick="go('room')">2 &middot; Edit room</button>
+  <button id="s3" onclick="go('review')">3 &middot; Review</button>
+  <div class="right"><button onclick="toggleTheme()">Light / dark</button></div>
+</div>
+
+<div class="note">
+  <p><b>Reverse-engineered from two screenshots, not from the video.</b> TikTok serves an empty app shell to anything that is not a browser, so the clip itself could not be read &mdash; the caption, the comments and whatever she says out loud are all unavailable. Everything structural here comes off the two frames: her app is called <b>Daily Drop</b>, it is served at <code>127.0.0.1:8766</code>, and its own nav is Today / Your footage / Edit room / Calendar / Posts &amp; Reels / Library / Covers / Sorting rules / Settings. The Edit room itself gave up the five-lane timeline, the seven-step pipeline, the numbers card and the 32-clip grid. Everything else on this page is a judgement, and the judgements are below.</p>
+
+  <p style="margin-top:10px"><b>The address is the most important thing in those screenshots.</b> <code>127.0.0.1</code> is her own machine. That is not a detail of how she happened to build it &mdash; it is the only way a tool like this works. The raw footage here is <b>2:21:59 across 32 clips</b>, which at 4K is somewhere north of 90 GB. Uploading that to cut it, then downloading the result, is slower than editing it by hand.</p>
+
+  <p style="margin-top:10px"><b>So: nothing in your stack can do the video work, and that is fine.</b> Supabase edge functions are Deno, short-lived and capped; they cannot transcode. Lovable Cloud means we cannot deploy a long-running container even if we wanted one. Supabase Storage is priced for the 2 MB files it already holds &mdash; <code>client-assets</code>, <code>social-images</code> &mdash; not for 98 GB of raw 4K. Trying to make the cloud cut video is the version of this that fails.</p>
+
+  <p style="margin-top:10px"><b>The split that actually works, and it is the same split she made.</b> Three parts, and only one of them is new code in this repo:</p>
+  <p style="margin-top:6px">&nbsp;&nbsp;<b>1. A worker on your Mac</b> &mdash; <code>ffmpeg</code> to cut, speed and render, <code>whisper.cpp</code> to transcribe, watching a footage folder. Free, fast, and the footage is already sitting on that disk. It polls this app for work and posts progress back.<br>
+  &nbsp;&nbsp;<b>2. This page, as the control surface</b> &mdash; it shows what the worker is doing, lets you approve the cut list, and takes your notes. It never touches a video file.<br>
+  &nbsp;&nbsp;<b>3. Claude makes the editorial calls</b> &mdash; which seconds are talking and which are hands-on, what gets cut entirely, where the chapters fall, where a voiceover should go. That is a few hundred KB of transcript in and a cut list out, which is exactly the shape your existing agents already work in.</p>
+
+  <p style="margin-top:10px"><b>What this app stores is a list, not a video.</b> <code>studio_videos</code> (title, the project it belongs to, state), <code>studio_clips</code> (filename, length, what was said, seconds used), <code>studio_pieces</code> (the 120 cuts: in, out, speed, which step), <code>studio_vo</code> and <code>studio_notes</code>. Kilobytes. The 98 GB never moves.</p>
+
+  <p style="margin-top:10px"><b>Two meanings of &ldquo;step&rdquo;, and the reference keeps them apart on purpose.</b> The right-hand checklist is the <b>7 edit steps</b> &mdash; the pipeline, from making proxies to the final 4K. The bottom lane of the timeline is the <b>13 tutorial steps</b> &mdash; the chapters of the video itself, which it worked out from what you said rather than from a template. Her control bar says &ldquo;120 pieces &middot; 13 steps&rdquo; and her checklist has seven rows; collapsing those into one idea would be the easiest mistake to make here.</p>
+
+  <p style="margin-top:10px"><b>Three things on this page the reference does not have, and they are the reason to build it here rather than clone hers.</b></p>
+  <p style="margin-top:6px">&nbsp;&nbsp;<b>A video belongs to a project.</b> Three of the four videos in the queue are client work, and client work in this app already hangs off <code>client_projects</code>. Same parent means the finished cut lands on the project&rsquo;s Files tab, it shows in the client portal, and the social agent knows whose account it posts to. A standalone editor has to be told all three every time.<br>
+  &nbsp;&nbsp;<b>The worker is visible.</b> Top of the rail, with a heartbeat. When the render is happening on a laptop that can be shut, asleep or on hotel wifi, &ldquo;is the Mac awake&rdquo; is the first question you will ask &mdash; so it is the first thing on the page.<br>
+  &nbsp;&nbsp;<b>Agents are already in the room.</b> Nicole wrote the cut list and cost $0.74 doing it; on the review page she answers a note in the same thread as you, with the same <b>Agent</b> chip as on a task. That is the pattern already set on the task page, not a new one.</p>
+
+  <p style="margin-top:10px"><b>Nav: Studio is a ninth item, one day after we cut to eight.</b> That needs a reason, and the reason is that it has no honest parent. The board went under a project because a task <em>belongs</em> to one; Money is waiting on a project tab for the same reason. Your own content belongs to no client, so filing it under Marketing or More would bury a thing you would open daily. If it turns out you live in here, it earns the entry; if it turns out you open it twice a month, it drops to More and nothing else changes.</p>
+
+  <p style="margin-top:10px"><b>What I could not get and would need from you.</b> The caption and whatever she links to &mdash; if she has published the repo, reading it beats inferring from two frames. More importantly: <b>what your Claude plugin and skills already do today.</b> You said you have been using them, and this page should surface that flow rather than invent a second one next to it &mdash; the <code>script-to-video</code> skill in particular looks like it already owns part of this pipeline. Also: where the raw footage actually lives (OneDrive, a local drive, an SD card), and whether you want this to go all the way to a rendered 4K file or stop at the cut list and hand off to CapCut or Premiere. That last one changes how much of the worker we build.</p>
+</div>
+
+<script>
+const root=document.documentElement; root.setAttribute('data-theme','dark');
+function toggleTheme(){root.setAttribute('data-theme',root.getAttribute('data-theme')==='dark'?'light':'dark');}
+const $=id=>document.getElementById(id);
+
+/* ---------------------------------------------------------------
+   The cut, as data. Everything on the timeline is rendered from
+   these three arrays, so the lanes cannot drift out of agreement
+   with each other or with the counts printed above them.
+   --------------------------------------------------------------- */
+const DUR=1176;                                  /* 19:36 */
+const PLAY=280;                                  /* 4:40  */
+const BOUNDS=[0,32,96,190,250,330,404,486,596,712,820,922,1058,1176];
+const STEPNAMES=['Before','Prep & cleanse','Braid down','Wig cap','Lay the cap',
+  'Band & elastic','Place the wig','Glue the lace','Lay the hairline','Cut the lace',
+  'Baby hairs','Style & curl','After'];
+
+let _s=7; const rnd=()=>{_s=(_s*1103515245+12345)&0x7fffffff;return _s/0x7fffffff;};
+const mmss=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
+const pc=t=>(t/DUR*100);
+
+/* talking at 1x, hands-on sped up, alternating inside each step */
+const pieces=[];
+for(let i=0;i<13;i++){
+  let t=BOUNDS[i]; const end=BOUNDS[i+1]; let talk=true;
+  while(end-t>2.5){
+    const len=talk?(4+rnd()*8):(6+rnd()*13);
+    const t1=Math.min(end,t+len);
+    pieces.push({t0:t,t1:t1,talk:talk,sp:talk?1:[4,6,8][Math.floor(rnd()*3)],step:i+1});
+    t=t1; talk=!talk;
+  }
+}
+
+const VOT=[0,25,52,153,210,268,335,404,452,512,596,660,712,790,860,922,1010,1100];
+const VOH=['Before &rarr; after open','Sped-up hands-on intro &amp; the hair',
+  'Prep, braids &amp; hairline','Why this cap and not the other one',
+  'Stick it down &amp; wig cap','The band trick','Placing it on the crown',
+  'Glue &mdash; how much is too much','Laying the hairline','Let it dry, really dry',
+  'Cutting the lace close','Why you cut in a zigzag','Baby hairs, slowly',
+  'Edge control that does not flake','Curling without heat damage',
+  'The part, cleaned up','Day 3 and it still holds','Where to get this unit'];
+const VO=VOT.map((t,i)=>({t:t,n:i+1,h:VOH[i]}));
+
+/* 32 clips, scaled so the durations really do add to 2:21:59 */
+let clips=[];
+for(let i=0;i<32;i++) clips.push({id:'C'+(9835+i),raw:60+rnd()*430,pct:Math.floor(rnd()*101)});
+const scale=8519/clips.reduce((a,c)=>a+c.raw,0);
+clips.forEach(c=>c.dur=Math.round(c.raw*scale));
+
+/* ---------------------------------------------------------------
+   Render the five lanes
+   --------------------------------------------------------------- */
+function head(){return '<div class="er-head" style="left:'+pc(PLAY)+'%"></div>';}
+
+function drawTimeline(){
+  /* ruler */
+  const marks=[0,196,392,588,784,980,1176];
+  $('ruler').innerHTML=marks.map((m,i)=>
+    '<span class="'+(i===0?'a':i===marks.length-1?'z':'')+'" style="left:'+pc(m)+'%">'+mmss(m)+'</span>').join('');
+
+  /* video: a filmstrip standing in for thumbnails */
+  let f='';
+  for(let i=0;i<26;i++){
+    const h=24+((i*37)%46);
+    f+='<div class="er-seg er-film" style="left:'+(i*100/26)+'%;width:'+(100/26)+'%;'+
+       'background:linear-gradient(145deg,hsl('+h+',26%,34%),hsl('+(h+14)+',22%,16%))"></div>';
+  }
+  $('laneFilm').innerHTML=f+head();
+
+  /* speed */
+  $('laneSpeed').innerHTML=pieces.map(p=>{
+    const w=pc(p.t1-p.t0);
+    const lab=(!p.talk&&w>2.2)?'<span class="er-sx">'+p.sp+'&times;</span>':'';
+    return '<div class="er-seg '+(p.talk?'er-talk':'er-hands')+'" style="left:'+pc(p.t0)+'%;width:'+w+'%" '+
+      'title="'+(p.talk?'Talking · 1×':'Hands-on · '+p.sp+'×')+' · '+mmss(p.t0)+'–'+mmss(p.t1)+'">'+lab+'</div>';
+  }).join('')+head();
+
+  /* voiceover */
+  $('laneVo').innerHTML=VO.map(v=>
+    '<div class="er-seg er-vopill" style="left:'+pc(v.t)+'%;width:2.4%" title="VO'+v.n+' · '+mmss(v.t)+'">VO'+v.n+'</div>'
+  ).join('')+head();
+
+  /* Music: ONE continuous bed that ducks, not a row of blocks. Rendering
+     only the loud sections made it read as "music plays sometimes", which
+     is the opposite of what a ducked bed is. So: a quiet bar the whole
+     width, with the louder hands-on sections laid over it. */
+  $('laneMus').innerHTML=
+    '<div class="er-seg er-mus er-mus--dip" style="left:0;width:100%"></div>'+
+    pieces.filter(p=>!p.talk).map(p=>
+      '<div class="er-seg er-mus" style="left:'+pc(p.t0)+'%;width:'+pc(p.t1-p.t0)+'%"></div>'
+    ).join('')+head();
+
+  /* the 13 tutorial steps — NOT the 7 edit steps in the rail */
+  $('laneStep').innerHTML=BOUNDS.slice(0,13).map((b,i)=>
+    '<div class="er-seg er-stepcell" style="left:'+pc(b)+'%;width:'+pc(BOUNDS[i+1]-b)+'%" '+
+    'title="Step '+(i+1)+' · '+STEPNAMES[i]+'">'+(i+1)+'</div>'
+  ).join('')+head();
+
+  $('pieceAll').textContent=pieces.length;
+  $('mPieces').textContent=pieces.length;
+}
+
+function drawClips(el,dim){
+  el.innerHTML=clips.map(c=>{
+    const h=22+((+c.id.slice(1))%48);
+    return '<div class="er-clip'+(dim&&c.pct===0?' er-clip--out':'')+'" title="'+c.id+' · '+mmss(c.dur)+' · '+c.pct+'% used">'+
+      '<div class="er-clip__t" style="background:linear-gradient(145deg,hsl('+h+',30%,30%),hsl('+(h+18)+',24%,13%))">'+
+        '<span class="er-clip__d">'+mmss(c.dur)+'</span></div>'+
+      '<div class="er-clip__m"><div class="er-clip__n"><span>'+c.id+'</span><em>'+c.pct+'%</em></div>'+
+        '<div class="er-clip__bar"><i style="width:'+c.pct+'%"></i></div></div></div>';
+  }).join('');
+}
+
+function drawVo(){
+  $('voList').innerHTML=VO.slice(0,8).map(v=>
+    '<div class="er-vo__i"><span class="er-vo__t">'+mmss(v.t)+'</span>'+
+    '<div><b>VO'+v.n+' &middot; '+v.h+'</b><span>spoken over the sped-up hands-on</span></div></div>'
+  ).join('')+'<div style="padding-top:9px"><a class="lnk" href="#">All 18 spots &rarr;</a></div>';
+}
+
+function drawSteps(){
+  $('stepList').innerHTML=STEPNAMES.map((n,i)=>
+    '<div class="er-vo__i"><span class="er-vo__t">'+mmss(BOUNDS[i])+'</span>'+
+    '<div><b>'+(i+1)+' &middot; '+n+'</b><span>'+
+    mmss(BOUNDS[i+1]-BOUNDS[i])+' in the cut &middot; heard in '+(1+Math.floor(rnd()*4))+' clips</span></div></div>'
+  ).join('');
+}
+
+/* ---------------------------------------------------------------
+   States
+   --------------------------------------------------------------- */
+const VIEWS={queue:'viewQueue',footage:'viewFootage',room:'viewRoom',review:'viewReview'};
+const TABS={queue:'t0',footage:'t1',room:'t2',review:'t3'};
+const SWS ={queue:'s0',footage:'s1',room:'s2',review:'s3'};
+const CRUMB={queue:'All videos',footage:'Wig install &mdash; footage',
+  room:'Wig install &mdash; start to finish',review:'Harvest day &mdash; reel'};
+
+function go(v){
+  for(const k in VIEWS) $(VIEWS[k]).classList.toggle('hide',k!==v);
+  for(const k in TABS)  $(TABS[k]).classList.toggle('er-tab--on',k===v);
+  for(const k in SWS)   $(SWS[k]).classList.toggle('on',k===v);
+  $('crumbNow').innerHTML=CRUMB[v];
+  window.scrollTo(0,0);
+}
+
+drawTimeline();
+drawClips($('clipGrid'),false);
+drawClips($('clipGrid2'),true);
+drawVo();
+drawSteps();
+</script>
+</body>
+</html>
