@@ -8,11 +8,11 @@
 // (200) instead of inserting a duplicate.
 //
 // CRE-335: each item in a section's `items` array may also carry a stable
-// `id` and, when the line refers to a Paperclip issue, an `issue` field
+// `id` and, when the line refers to a tracked issue, an `issue` field
 // (the bare "CRE-###" identifier). Neither is required or validated below —
 // `sections` is stored as-is — but the brief routine should start sending
 // both:
-//   - `id`: the bare Paperclip identifier ("CRE-335") when the item is
+//   - `id`: the bare issue identifier ("CRE-335") when the item is
 //     about one; otherwise a stable key already in the routine's own
 //     source data (e.g. "invoice:INV-1234", "prospect-batch:2026-10-12");
 //     otherwise a content hash of only the parts of the line that don't
@@ -20,7 +20,7 @@
 //     date in the text would change the hash every time and the item would
 //     never be recognized as "already checked off").
 //   - `issue`: the bare identifier, separately from `id`, whenever the line
-//     names a Paperclip issue — this is what lets a checked item also post
+//     names an issue — this is what lets a checked item also post
 //     a "marked done from the brief" comment back on that issue.
 // See the `action: "completed"` branch below for how the routine should
 // use these ids to skip already-checked-off items on the next brief.

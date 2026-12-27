@@ -8,16 +8,16 @@
 // you wanted them or not, and the answer to "where is this up to" was
 // somewhere in the middle of it.
 //
-// What is NOT here, on purpose: a task board. Tasks live on the Paperclip
-// board and are read from it; this page shows the counts, the two lists
-// that are waiting on a person, and a link out. Bree's call — the admin
-// does not keep a second board.
+// What is NOT here, on purpose: a task board. This page shows the counts,
+// the two lists waiting on a person, and a link to the board. The board
+// itself is one page, cross-client, at /admin/tasks — a second copy of it
+// per project is a second place for the same task to look different.
 //
 // Intake moved here from the client page, along with Proposals, Payments
 // and Files. All four describe a project; a client only has them in the
 // sense that one of their projects does.
 import { useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { ExternalLink, Settings } from "lucide-react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import SidePanel from "@/components/admin/SidePanel";
@@ -36,7 +36,6 @@ import IntakeTab from "@/components/admin/client/IntakeTab";
 import { useProjectRecord, type ProjectTask } from "@/components/admin/project/useProjectRecord";
 import { projectTypeStyle } from "@/lib/projectType";
 import { headingFor } from "@/lib/clientRows";
-import { boardUrlFor } from "@/lib/issueLinks";
 import { PROJECT_PHASES, phaseStateAt } from "@/lib/projectPhases";
 
 type Tab = "overview" | "intake" | "proposals" | "payments" | "files" | "notes" | "social";
@@ -78,7 +77,11 @@ export default function AppDevelopmentView({
   } = useProjectRecord(projectId);
 
   const clientId = clientIdProp ?? project?.client_id;
-  const boardUrl = useMemo(() => boardUrlFor(links), [links]);
+  // Our own board, filtered to this project. It used to be a link out to
+  // an external board, which is also why this page deliberately has no
+  // board of its own — now that the board is ours, the two are the same
+  // place seen at different scopes.
+  const boardUrl = `/admin/tasks?project=${project?.id ?? ""}`;
 
   const Shell = ({ children }: { children: React.ReactNode }) =>
     embedded ? <>{children}</> : <AdminLayout topBar={false}>{children}</AdminLayout>;
@@ -152,9 +155,9 @@ export default function AppDevelopmentView({
               </span>
             </div>
           </div>
-          <a className="cv-open cv-open--dark" style={{ padding: "0 18px" }} href={boardUrl} target="_blank" rel="noreferrer">
-            Open agent board <ExternalLink size={15} style={{ marginLeft: 7 }} />
-          </a>
+          <Link className="cv-open cv-open--dark" style={{ padding: "0 18px" }} to={boardUrl}>
+            Open board <ExternalLink size={15} style={{ marginLeft: 7 }} />
+          </Link>
           <button type="button" className="cv-open" style={{ padding: "0 18px" }} onClick={() => setSettingsOpen(true)}>
             <Settings size={15} style={{ marginRight: 7 }} /> Settings
           </button>
@@ -231,10 +234,10 @@ export default function AppDevelopmentView({
                   : <>
                       <TaskList tasks={needsReview} dot="#2F5BEA" />
                       {needsReview.length > 4 && (
-                        <a href={boardUrl} target="_blank" rel="noreferrer"
+                        <Link to={`${boardUrl}&status=needs_review`}
                           style={{ display: "inline-block", fontSize: 14, padding: "12px 0 0" }}>
                           See all {needsReview.length}
-                        </a>
+                        </Link>
                       )}
                     </>}
               </section>
@@ -249,10 +252,10 @@ export default function AppDevelopmentView({
                   : <>
                       <TaskList tasks={blocked} dot="#E8590C" />
                       {blocked.length > 4 && (
-                        <a href={boardUrl} target="_blank" rel="noreferrer"
+                        <Link to={`${boardUrl}&status=blocked`}
                           style={{ display: "inline-block", fontSize: 14, padding: "12px 0 0" }}>
                           See all {blocked.length}
-                        </a>
+                        </Link>
                       )}
                     </>}
               </section>

@@ -1,6 +1,6 @@
 // CRE-388: the brief's own markdown "Needs You" section is scratched —
 // its structured rows (Brief.needs_you) merge into the same list as the
-// live Paperclip-pending cards (useNeedsYouNow), so there is only one
+// live items (useNeedsYouNow), so there is only one
 // "Needs you now" list on the Today page. Pure/no React here on purpose,
 // same house style as issueLinks.ts, so the merge is unit-testable without
 // rendering.
@@ -16,13 +16,21 @@
 import type { LucideIcon } from "lucide-react";
 import { AlertTriangle, Clock, Lock } from "lucide-react";
 import type { NeedsYouItem, NeedsYouBucket } from "./needsYouNow";
-import type { ApprovalCard, InFlightItem, InFlightStatus, NeedsYouNarrativeItem } from "./briefs";
+import type { ApprovalCard, InFlightItem, InFlightStatus, NeedsYouNarrativeItem, NeedsYouTag } from "./briefs";
 
 export type NeedsYouRowSource = "live" | "narrative" | "approval" | "in_flight";
 
 // "all" isn't a row tag, it's the filter pseudo-value for "no filter" —
 // kept out of this union on purpose so a mis-tagged row can't claim it.
 export type NeedsYouFilterTag = NeedsYouBucket | "in_flight";
+
+/** Ara's tag, as a live bucket. "agents" was renamed to "tasks" when the
+ *  bucket stopped meaning "an external board's inbox" and started meaning
+ *  "her own tasks that have stopped moving". */
+export function normaliseTag(tag: NeedsYouTag | undefined): NeedsYouFilterTag {
+  if (!tag || tag === "agents") return "tasks";
+  return tag;
+}
 
 export type RowMarker =
   | { kind: "dot"; color: string; label: string }
@@ -67,7 +75,7 @@ export interface NeedsYouRowData {
    * row never reaches this — Decide ends in a button, not a checkbox (see
    * DecideCard's own comment) — so this only matters for Do rows; it
    * defaults true and goes false for rows that belong to an agent instead
-   * (a stalled-but-agent-owned Paperclip issue, or an in-flight status row)
+   * (an agent action awaiting approval, or an in-flight status row)
    * where checking it off would falsely tell that agent its work is done.
    */
   checkable: boolean;
@@ -75,8 +83,8 @@ export interface NeedsYouRowData {
 
 const PRIORITY_COLOR = { high: "#ea580c", normal: "#eab308" };
 
-// Live items carry no priority field (sync-paperclip-pending doesn't read
-// one off Paperclip yet) — money items default to "high" since an overdue
+// Live items carry no priority field (their source tables don't record
+// one off their source yet) — money items default to "high" since an overdue
 // invoice or a pending signature is already costing something, everything
 // else defaults to "normal".
 function liveMarker(item: NeedsYouItem): RowMarker {
@@ -112,9 +120,9 @@ export function narrativeItemToRow(item: NeedsYouNarrativeItem): NeedsYouRowData
   return {
     id: item.id,
     source: "narrative",
-    // CRE-391: defaults to "agents" until the ingest routine sends `tag` —
-    // see the NeedsYouTag comment in briefs.ts.
-    tag: item.tag ?? "agents",
+    // Defaults to "tasks" when the routine sends no tag, and folds the
+    // old "agents" spelling onto it — see NeedsYouTag in briefs.ts.
+    tag: normaliseTag(item.tag),
     marker: narrativeMarker(item),
     title: item.title,
     description: item.body ?? null,
@@ -199,7 +207,7 @@ export function inFlightItemToRow(item: InFlightItem): NeedsYouRowData {
   };
 }
 
-// CRE-393 §A.3: the same Paperclip issue can legitimately reach this list
+// CRE-393 §A.3: the same issue can legitimately reach this list
 // twice — once as a live sync row and once as a brief's own narrative or
 // approval line about the same card (CRE-355 did exactly this). Collapse
 // by first task id (falling back to the row's own id for rows with none),
@@ -242,14 +250,14 @@ function dedupeRows(rows: NeedsYouRowData[]): NeedsYouRowData[] {
 /** Live cards first (closer to "now"), then approvals, then in-flight, then
  *  the brief's own narrative rows. Every arg is optional/nullable so a
  *  still-loading or data-less source just contributes no rows. Result is
- *  deduped by Paperclip issue id — see dedupeRows above. */
+ *  deduped by issue id — see dedupeRows above. */
 /**
  * Today's two lists.
  *
  * Decide is where an agent is stopped until you answer; Do is your own
  * work. The split is by SOURCE, not by tag: an approval is the only kind
  * that carries a set of answers someone is waiting on, and everything else
- * — a Paperclip card, a narrative line, something stuck — is a thing you
+ * — a task, a narrative line, something stuck — is a thing you
  * go and do. Splitting by tag instead would put a stuck build in Decide
  * just because nobody has touched it.
  *

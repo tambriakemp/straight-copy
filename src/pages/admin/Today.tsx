@@ -34,7 +34,6 @@ import WeeklyCalendarCard from "@/components/admin/cv/WeeklyCalendarCard";
 import MoneyCard from "@/components/admin/cv/MoneyCard";
 import PipelineBriefCard from "@/components/admin/cv/PipelineBriefCard";
 import { LinkifiedText } from "@/components/admin/cv/IssueLinks";
-import { containsKnownIssueId } from "@/lib/issueLinks";
 import { supabase } from "@/integrations/supabase/client";
 import { formatMoney, loadAdminOperations, type AdminOperations } from "@/lib/adminOperations";
 import { useNeedsYouNow } from "@/lib/needsYouNow";
@@ -55,7 +54,7 @@ import DecideCard from "@/components/admin/cv/DecideCard";
 // this list, it IS the other list. The rest stay, still hidden at zero.
 const FILTERS: Array<{ key: "all" | NeedsYouFilterTag; label: string }> = [
   { key: "all", label: "All" },
-  { key: "agents", label: "Agents" },
+  { key: "tasks", label: "Tasks" },
   { key: "clients", label: "Clients" },
   { key: "money", label: "Money" },
   { key: "in_flight", label: "In flight" },
@@ -69,14 +68,14 @@ function briefItemId(briefId: string, sectionIdx: number, itemIdx: number, item:
   return item.id ?? `${briefId}:${sectionIdx}:${itemIdx}`;
 }
 
-// Best-effort Paperclip issue identifier for a brief line that hasn't been
-// updated to carry an explicit `issue` field yet: parse it out of the link
-// Ara already includes, same URL shape sync-paperclip-pending builds
-// (`${PAPERCLIP_BASE}/CRE/issues/${identifier}`).
+// The issue a brief line names, when Ara sends one.
+//
+// There used to be a fallback that parsed the identifier out of the link,
+// matching the URL shape of the external board. That board is gone, so the
+// fallback could only ever match a stale link — the explicit field is now
+// the only source.
 function briefItemIssue(item: BriefItem): string | null {
-  if (item.issue) return item.issue;
-  const m = item.link?.match(/\/issues\/([A-Z]+-\d+)/);
-  return m ? m[1] : null;
+  return item.issue ?? null;
 }
 
 // CRE-358/CRE-366: a brief whose structured field is present and non-empty
@@ -156,11 +155,9 @@ function MarkdownSectionCard({
         {section.items.map((item, j) => {
           const id = briefItemId(brief.id, sectionIdx, j, item);
           const issue = briefItemIssue(item);
-          // An embedded CRE-### gets its own link, which supersedes
-          // wrapping the whole line in `item.link` (can't nest an <a>
-          // inside an <a>) — item.link usually points at the very same
-          // Paperclip card anyway (see briefItemIssue).
-          const hasId = containsKnownIssueId(item.text);
+          // Brief lines carry no embedded links of their own any more, so
+          // `item.link` always wraps the whole line — there is nothing left
+          // that could nest an <a> inside an <a>.
           return (
             <li key={j}>
               <BriefCheckItem
@@ -171,7 +168,7 @@ function MarkdownSectionCard({
                 })}
                 onUndo={() => undo(id)}
               >
-                {item.link && !hasId ? (
+                {item.link && !false ? (
                   <a href={item.link} target="_blank" rel="noreferrer" style={{ color: "inherit" }}>{item.text}</a>
                 ) : (
                   <LinkifiedText text={item.text} />
@@ -238,7 +235,7 @@ export default function Today() {
   // CRE-391: live items, the brief's approvals / in-flight cards and its
   // narrative needs-you lines all merge into one row list, each row
   // carrying its own filter tag — see needsYouRows.ts. `allRows` is the
-  // full merge (deduped by Paperclip issue id — CRE-393 §A.3); checking an
+  // full merge (deduped by issue id — CRE-393 §A.3); checking an
   // item off is acknowledgement, not resolution (CRE-335 §4), so it still
   // shows here, struck through, just excluded from the counts/badges below
   // (`openRows`).
@@ -265,7 +262,7 @@ export default function Today() {
 
   const bucketCounts = useMemo(() => {
     const counts: Record<"all" | NeedsYouFilterTag, number> = {
-      all: totalOpenNeedsYou, agents: 0, clients: 0, money: 0, approvals: 0, in_flight: 0,
+      all: totalOpenNeedsYou, tasks: 0, clients: 0, money: 0, approvals: 0, in_flight: 0,
     };
     // `approvals` stays in the record so the type still covers every tag,
     // but no Do row carries it — they all went to Decide.
@@ -315,7 +312,7 @@ export default function Today() {
 
   const topLineItems = sidebarTopLine?.items ?? [];
 
-  // CRE-393 §B.1: every button's result path — update the Paperclip card,
+  // CRE-393 §B.1: every button's result path — update the task,
   // wake the owning agent, remove the card, show a short undo first.
   //
   // Merge is the deliberate exception to the undo window: by the time the
@@ -461,7 +458,7 @@ export default function Today() {
             {/* Decide — an agent is holding a set of answers open. Picking
                 a button, snoozing, or asking a question all go through
                 useDecideActions -> the decide-action edge function -> Ara,
-                who posts the result on the linked Paperclip issue(s) and
+                who posts the result on the linked issue(s) and
                 wakes the agent. See handleDecidePick above for the
                 undo-window contract. */}
             {visibleDecideRows.length > 0 && (

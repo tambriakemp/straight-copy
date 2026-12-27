@@ -3,16 +3,18 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { formatMoney } from "@/lib/adminOperations";
 
-// `paperclip_pending_items`, `prospect_approvals` and `journey_nodes.checklist`
-// aren't fully typed for this shape yet — same cast as Briefs.tsx / CLAUDE.md.
+// `prospect_approvals` and `journey_nodes.checklist` aren't fully typed for
+// this shape yet — same cast as Briefs.tsx / CLAUDE.md.
 const db = supabase as unknown as { from: (table: string) => any };
 
-// CRE-391: "approvals" added — a live `paperclip_pending_items` row of kind
-// "approval" (a pending Paperclip approval card) is its own filter tag now,
-// not lumped into "agents" with kind "interaction" rows (things actually
-// waiting on Bree from an agent's own inbox item). Mixing the two under one
-// "agents" bucket was why that filter's count never matched its name.
-export type NeedsYouBucket = "agents" | "clients" | "money" | "approvals";
+// Four buckets, each from a table we own.
+//
+// Two of these used to come from a mirrored external board: "agents" was
+// its inbox cards, "approvals" its approval cards. Both are read from the
+// real thing now — "tasks" is Bree's own project_tasks in needs_review or
+// blocked, "approvals" is agent_actions genuinely waiting on her decision.
+// A mirror of a queue is a queue that can be wrong; these cannot.
+export type NeedsYouBucket = "tasks" | "clients" | "money" | "approvals";
 
 export interface NeedsYouItem {
   id: string;
@@ -22,20 +24,33 @@ export interface NeedsYouItem {
   issue_identifier: string | null;
   issue_url: string | null;
   /**
-   * CRE-393: whether this is Bree's own item to check off. False for a
-   * live Paperclip issue that merely needs her *attention* (an agent-owned
-   * review/blocker that's stalled with nobody covering it) rather than one
-   * actually assigned to her — checking that off would tell the owning
-   * agent its own work is done, which isn't true. True for everything else:
-   * her directly-assigned issues, and the data-driven rows below (overdue
-   * invoices, draft proposals, profiles, prospect batches) that have no
-   * owning agent at all.
+   * Whether this is hers to check off.
+   *
+   * False for an agent action awaiting approval: those are decided on the
+   * agent's own card, and ticking one here would say "done" about work
+   * that has not run. True for everything else — her own tasks, overdue
+   * invoices, draft proposals, profiles and prospect batches.
    */
   checkable: boolean;
 }
 
-interface PendingItem {
-  id: string; kind: string; title: string; issue_identifier: string | null; issue_url: string | null;
+/** A task of Bree's that has stopped moving — needs her review, or is
+ *  blocked and waiting on her to unblock it. */
+interface MyTask {
+  id: string;
+  name: string;
+  status: string;
+  client_project_id: string;
+}
+/** An agent action that cannot run until she approves it — see
+ *  canAutoExecute in _shared/agents/types.ts, the single gate on
+ *  outward and destructive work. */
+interface PendingAction {
+  id: string | null;
+  title: string | null;
+  description: string | null;
+  agent_name: string | null;
+  kind: string | null;
 }
 interface ProspectBatchPending { batch: string; count: number }
 interface DraftProposal { id: string; client_id: string; title: string }
@@ -43,14 +58,17 @@ interface OverdueInvoice { id: string; client_id: string; label: string; amount_
 interface ProfileToReview { client_id: string }
 
 /**
- * "Needs you now" — one list across Paperclip holds/questions/approvals,
- * proposal drafts, client profiles ready for review, pending prospect
- * batches and overdue invoices. Built for the Today page (CRE-332 Phase 2);
- * Briefs.tsx's own "Needs you now" panel reuses this instead of keeping a
- * second copy of the Paperclip-items-plus-prospect-batches logic.
+ * "Needs you now" — one list across her own stalled tasks, agent actions
+ * awaiting approval, proposal drafts, client profiles ready for review,
+ * pending prospect batches and overdue invoices.
+ *
+ * Every one of these is a question only Bree can answer, read from the
+ * table that actually holds it. Nothing here is a mirror of anywhere else.
  */
 export function useNeedsYouNow() {
-  const [pending, setPending] = useState<PendingItem[] | null>(null);
+  const [myTasks, setMyTasks] = useState<MyTask[] | null>(null);
+  const [pendingActions, setPendingActions] = useState<PendingAction[] | null>(null);
+  const [projectNames, setProjectNames] = useState<Record<string, string>>({});
   const [prospectBatches, setProspectBatches] = useState<ProspectBatchPending[] | null>(null);
   const [drafts, setDrafts] = useState<DraftProposal[] | null>(null);
   const [overdue, setOverdue] = useState<OverdueInvoice[] | null>(null);
@@ -59,10 +77,31 @@ export function useNeedsYouNow() {
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    db.from("paperclip_pending_items").select("*").order("synced_at", { ascending: false })
-      .then(({ data, error }: { data: PendingItem[] | null; error: { message: string } | null }) => {
+    // Hers, and stopped. needs_review wants a decision; blocked wants
+    // her to clear whatever is in the way. Both are states a task cannot
+    // leave on its own.
+    supabase.from("project_tasks")
+      .select("id, name, status, client_project_id")
+      .eq("assignee_kind", "admin")
+      .in("status", ["needs_review", "blocked"])
+      .order("updated_at", { ascending: false })
+      .then(({ data, error }) => {
         if (error) { toast.error(error.message); return; }
-        setPending(data ?? []);
+        setMyTasks((data ?? []) as MyTask[]);
+      });
+
+    db.from("agent_pending_actions_v").select("id, title, description, agent_name, kind")
+      .then(({ data, error }: { data: PendingAction[] | null; error: { message: string } | null }) => {
+        // Reported, not thrown: losing this one bucket should not cost the
+        // page the other five.
+        if (error) { toast.error(error.message); setPendingActions([]); return; }
+        setPendingActions(data ?? []);
+      });
+
+    supabase.from("client_projects").select("id, name")
+      .then(({ data, error }) => {
+        if (error) { toast.error(error.message); return; }
+        setProjectNames(Object.fromEntries((data ?? []).map((p) => [p.id, p.name])));
       });
 
     db.from("prospect_approvals").select("batch").eq("status", "pending")
@@ -107,20 +146,30 @@ export function useNeedsYouNow() {
       });
   }, [reloadKey]);
 
-  const loading = pending === null || prospectBatches === null || drafts === null || overdue === null || profiles === null;
+  const loading = myTasks === null || pendingActions === null || prospectBatches === null
+    || drafts === null || overdue === null || profiles === null;
 
   const items = useMemo<NeedsYouItem[] | null>(() => {
     if (loading) return null;
-    // CRE-391: split by `kind`, not lumped into one "agents" bucket — see
-    // the NeedsYouBucket comment above. CRE-393: "interaction_stalled" is
-    // still bucket "agents" (it's agent-related and should count there),
-    // it just isn't checkable — see the NeedsYouItem.checkable comment.
-    const fromInteractions: NeedsYouItem[] = (pending ?? [])
-      .filter((p) => p.kind === "interaction" || p.kind === "interaction_stalled")
-      .map((p) => ({ ...p, bucket: "agents" as const, checkable: p.kind === "interaction" }));
-    const fromPendingApprovals: NeedsYouItem[] = (pending ?? [])
-      .filter((p) => p.kind === "approval")
-      .map((p) => ({ ...p, bucket: "approvals" as const, checkable: false }));
+    const fromMyTasks: NeedsYouItem[] = (myTasks ?? []).map((t) => ({
+      id: `task-${t.id}`,
+      kind: t.status === "blocked" ? "blocked task" : "task to review",
+      bucket: "tasks",
+      title: `${t.name}${projectNames[t.client_project_id] ? ` · ${projectNames[t.client_project_id]}` : ""}`,
+      issue_identifier: null,
+      issue_url: `/admin/tasks?task=${t.id}`,
+      checkable: true,
+    }));
+    const fromPendingApprovals: NeedsYouItem[] = (pendingActions ?? []).map((a, i) => ({
+      id: `action-${a.id ?? i}`,
+      kind: "agent action",
+      bucket: "approvals",
+      title: `${a.agent_name ?? "An agent"} wants to ${a.title ?? a.description ?? a.kind ?? "run an action"}`,
+      issue_identifier: null,
+      issue_url: "/admin/agents",
+      // Decided on the agent's own card, not ticked off here.
+      checkable: false,
+    }));
     const fromProspects: NeedsYouItem[] = (prospectBatches ?? []).map((b) => ({
       id: `prospect-${b.batch}`,
       kind: "prospect approvals",
@@ -157,8 +206,8 @@ export function useNeedsYouNow() {
       issue_url: "/admin/payments",
       checkable: true,
     }));
-    return [...fromInteractions, ...fromPendingApprovals, ...fromDrafts, ...fromProfiles, ...fromProspects, ...fromOverdue];
-  }, [loading, pending, prospectBatches, drafts, overdue, profiles, clientNames]);
+    return [...fromMyTasks, ...fromPendingApprovals, ...fromDrafts, ...fromProfiles, ...fromProspects, ...fromOverdue];
+  }, [loading, myTasks, pendingActions, projectNames, prospectBatches, drafts, overdue, profiles, clientNames]);
 
   return { items, reload: () => setReloadKey((k) => k + 1) };
 }

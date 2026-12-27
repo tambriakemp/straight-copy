@@ -1419,7 +1419,6 @@ export type Database = {
           id: string
           name: string
           notes: string | null
-          paperclip_project_id: string | null
           primary_contact_id: string | null
           progress_report_enabled: boolean
           progress_report_last_sent_at: string | null
@@ -1452,7 +1451,6 @@ export type Database = {
           id?: string
           name: string
           notes?: string | null
-          paperclip_project_id?: string | null
           primary_contact_id?: string | null
           progress_report_enabled?: boolean
           progress_report_last_sent_at?: string | null
@@ -1485,7 +1483,6 @@ export type Database = {
           id?: string
           name?: string
           notes?: string | null
-          paperclip_project_id?: string | null
           primary_contact_id?: string | null
           progress_report_enabled?: boolean
           progress_report_last_sent_at?: string | null
@@ -2615,74 +2612,6 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
-      }
-      paperclip_pending_items: {
-        Row: {
-          id: string
-          issue_identifier: string | null
-          issue_url: string | null
-          kind: string
-          raw: Json | null
-          synced_at: string
-          title: string
-        }
-        Insert: {
-          id: string
-          issue_identifier?: string | null
-          issue_url?: string | null
-          kind: string
-          raw?: Json | null
-          synced_at?: string
-          title: string
-        }
-        Update: {
-          id?: string
-          issue_identifier?: string | null
-          issue_url?: string | null
-          kind?: string
-          raw?: Json | null
-          synced_at?: string
-          title?: string
-        }
-        Relationships: []
-      }
-      paperclip_project_task_counts: {
-        Row: {
-          by_status: Json
-          client_project_id: string
-          done: number
-          open: number
-          paperclip_project_id: string
-          synced_at: string
-          total: number
-        }
-        Insert: {
-          by_status?: Json
-          client_project_id: string
-          done?: number
-          open?: number
-          paperclip_project_id: string
-          synced_at?: string
-          total?: number
-        }
-        Update: {
-          by_status?: Json
-          client_project_id?: string
-          done?: number
-          open?: number
-          paperclip_project_id?: string
-          synced_at?: string
-          total?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "paperclip_project_task_counts_client_project_id_fkey"
-            columns: ["client_project_id"]
-            isOneToOne: true
-            referencedRelation: "client_projects"
-            referencedColumns: ["id"]
-          },
-        ]
       }
       payment_schedules: {
         Row: {

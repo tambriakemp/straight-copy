@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 const db = supabase as unknown as { from: (table: string) => any };
 
 // `id` and `issue` are optional (CRE-335): a stable cross-brief item id and,
-// when the line names one, the bare Paperclip identifier ("CRE-335") it's
+// when the line names one, the bare identifier ("CRE-335") it's
 // about. Older rows and anything the ingest routine hasn't updated yet will
 // simply have neither — callers fall back to a brief-scoped key, see
 // Today.tsx / Briefs.tsx's `briefItemId` helper.
@@ -79,7 +79,7 @@ export interface BriefPipeline {
 }
 
 // CRE-391: "Done since last digest" is retired from the Today page outright
-// — Bree reads finished work on the Paperclip board instead. The ingest
+// — Bree reads finished work on the board instead. The ingest
 // routine can keep sending these two fields (no harm, just unread); kept
 // typed here only so that payload still parses, not because anything
 // renders them.
@@ -129,7 +129,7 @@ export interface ApprovalCard {
 
 // CRE-388: the brief's own markdown "Needs You" section is retired — these
 // rows merge into the Today page's live "Needs you now" panel instead (see
-// src/lib/needsYouRows.ts), sitting alongside the plain Paperclip pending
+// src/lib/needsYouRows.ts), sitting alongside the plain pending
 // cards that panel already showed. `priority` drives the row's status dot
 // (orange for "high", yellow for "normal") the same way `status` drives
 // InFlightItem's icon below.
@@ -139,7 +139,11 @@ export type NeedsYouPriority = "high" | "normal";
 // falls back to "agents" (see needsYouRows.ts's narrativeItemToRow). Ara's
 // routine should start sending it per-item so these count accurately
 // instead of defaulting; see the CRE-391 comment thread for the exact shape.
-export type NeedsYouTag = "agents" | "clients" | "money";
+// What Ara may send on a narrative item. "agents" is the old spelling of
+// "tasks" and is still accepted: the brief routine posts on its own
+// schedule, and a rename here would silently drop the tag off every brief
+// written before the routine was updated. normaliseTag folds the two.
+export type NeedsYouTag = "agents" | "tasks" | "clients" | "money";
 export interface NeedsYouNarrativeItem {
   id: string;
   title: string;

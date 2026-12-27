@@ -15,7 +15,7 @@ export const MCP_PROPOSAL_ACTOR = "agency-mcp";
  *
  * Stricter than the in-app agent on purpose. The shared executor only refuses
  * `signed`, so Bree's chat can still amend a proposal she has already sent.
- * The MCP is for Paperclip agents preparing drafts, and a document the client
+ * The MCP is for agents preparing drafts, and a document the client
  * can already see is out of their hands — draft only, everything else is
  * Bree's to change from the portal.
  */

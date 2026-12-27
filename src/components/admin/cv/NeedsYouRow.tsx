@@ -4,7 +4,7 @@ import { IssueRefChips, LinkifiedText } from "./IssueLinks";
 import type { RowMarker } from "@/lib/needsYouRows";
 
 // CRE-388/CRE-391: shared row shape for the single merged "Needs you now"
-// list — every row (live Paperclip items, approvals, in-flight/stuck,
+// list — every row (live items, approvals, in-flight/stuck,
 // narrative brief lines) renders through this one component now. `marker`
 // is a colored dot (priority, or an approval's waiting badge) or a colored
 // status icon (in-flight: stuck/blocked/in progress) — see needsYouRows.ts,
@@ -24,7 +24,7 @@ export default function NeedsYouRow({
   done: boolean;
   /**
    * CRE-393 §A.4: false for a row that belongs to an agent, not Bree (a
-   * stalled-but-agent-owned Paperclip issue, or an in-flight status row) —
+   * agent action awaiting approval, or an in-flight status row) —
    * checking it off would falsely tell that agent its own work is done, so
    * no checkbox renders at all rather than one that lies about what it
    * does.

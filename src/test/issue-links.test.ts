@@ -1,64 +1,42 @@
+// A brief row's task references. The linking these used to do pointed at
+// an external board that no longer exists; what survives is the chip
+// expansion, because a chip reading "326" on its own does not say which
+// project it belongs to.
 import { describe, it, expect } from "vitest";
-import { classifyRefChips, containsKnownIssueId, issueUrl, linkifySegments } from "../lib/issueLinks";
+import { refChips, textSegments } from "../lib/issueLinks";
 
-describe("issueLinks", () => {
-  it("links a bare known-prefix id", () => {
-    expect(linkifySegments("See CRE-335 for details")).toEqual([
-      { text: "See " },
-      { text: "CRE-335", prefix: "CRE", num: "335" },
-      { text: " for details" },
-    ]);
+describe("refChips", () => {
+  it("gives a bare number the project of the id before it", () => {
+    // The brief routine sends them compactly; expanded, each chip says
+    // what it is on its own.
+    expect(refChips(["CRE-325", "326", "327"])).toEqual(["CRE-325", "CRE-326", "CRE-327"]);
   });
 
-  it("links both ends of an en-dash range", () => {
-    const segs = linkifySegments("CRE-269–285 Phase 2");
-    expect(segs[0]).toEqual({ text: "CRE-269", prefix: "CRE", num: "269" });
-    expect(segs[1]).toEqual({ text: "–" });
-    expect(segs[2]).toEqual({ text: "285", prefix: "CRE", num: "285" });
+  it("switches project when a new prefixed id appears", () => {
+    expect(refChips(["CRE-1", "2", "MEN-9", "10"]))
+      .toEqual(["CRE-1", "CRE-2", "MEN-9", "MEN-10"]);
   });
 
-  it("does not extend a plain ASCII hyphen into a range", () => {
-    const segs = linkifySegments("CRE-100-ish");
-    expect(segs.filter((s) => s.prefix)).toEqual([{ text: "CRE-100", prefix: "CRE", num: "100" }]);
-    expect(segs.some((s) => s.text === "-ish")).toBe(true);
+  it("leaves a bare number alone when nothing precedes it", () => {
+    expect(refChips(["326"])).toEqual(["326"]);
   });
 
-  it("never matches a lowercase prefix", () => {
-    expect(linkifySegments("pre-2020 launch").every((s) => !s.prefix)).toBe(true);
+  it("passes anything else through untouched", () => {
+    // "+4" is an overflow marker the brief sends, not an id.
+    expect(refChips(["CRE-1", "+4"])).toEqual(["CRE-1", "+4"]);
   });
 
-  it("leaves unknown prefixes as plain text", () => {
-    expect(linkifySegments("MEN-12 is not tracked yet").every((s) => !s.prefix)).toBe(true);
+  it("is empty for an empty list", () => {
+    expect(refChips([])).toEqual([]);
+  });
+});
+
+describe("textSegments", () => {
+  it("returns the text as written", () => {
+    expect(textSegments("Ship CRE-335 before Friday")).toEqual(["Ship CRE-335 before Friday"]);
   });
 
-  it("builds the Paperclip card URL", () => {
-    expect(issueUrl("CRE", 335)).toBe("https://paperclip.cre8visions.com/CRE/issues/CRE-335");
-  });
-
-  it("reports whether text contains a linkable id", () => {
-    expect(containsKnownIssueId("Nothing here")).toBe(false);
-    expect(containsKnownIssueId("CRE-1 here")).toBe(true);
-  });
-
-  it("classifies a compact ref array, carrying the prefix across bare numbers", () => {
-    expect(classifyRefChips(["CRE-325", "326", "327"])).toEqual([
-      { raw: "CRE-325", prefix: "CRE", num: "325" },
-      { raw: "326", prefix: "CRE", num: "326" },
-      { raw: "327", prefix: "CRE", num: "327" },
-    ]);
-  });
-
-  it("leaves a non-numeric overflow marker unlinked", () => {
-    expect(classifyRefChips(["CRE-328", "+4"])).toEqual([
-      { raw: "CRE-328", prefix: "CRE", num: "328" },
-      { raw: "+4", prefix: null, num: null },
-    ]);
-  });
-
-  it("doesn't carry a prefix across an unknown-prefix id", () => {
-    expect(classifyRefChips(["MEN-12", "13"])).toEqual([
-      { raw: "MEN-12", prefix: null, num: null },
-      { raw: "13", prefix: null, num: null },
-    ]);
+  it("renders nothing for empty text rather than one empty segment", () => {
+    expect(textSegments("")).toEqual([]);
   });
 });

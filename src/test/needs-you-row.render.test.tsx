@@ -1,5 +1,5 @@
 // CRE-391: NeedsYouRow is now the single render path for every "Needs you
-// now" row — live Paperclip items, approvals, in-flight/stuck, and
+// now" row — live items, approvals, in-flight/stuck, and
 // narrative brief lines (see needsYouRows.ts). Covers both marker kinds
 // (dot and icon) and the title-link / taskIds / done-strikethrough behavior
 // that used to be exercised indirectly through InFlightCard's own test.
@@ -28,7 +28,12 @@ describe("NeedsYouRow (CRE-391)", () => {
       />,
     );
     expect(screen.getByText("Needs your input")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "CRE-335" })).toHaveAttribute("href", "https://paperclip.cre8visions.com/CRE/issues/CRE-335");
+    // The chip is text, not a link. It used to point at a card on an
+    // external board; that board is gone and our tasks are keyed by uuid,
+    // so there is nothing to resolve "CRE-335" to. A link that goes
+    // nowhere is worse than the plain reference.
+    expect(screen.getByText("CRE-335")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "CRE-335" })).toBeNull();
   });
 
   it("renders an icon marker row (in-flight status) with its label as a title attribute", () => {

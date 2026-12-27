@@ -361,16 +361,6 @@ function KeysTab() {
         hint="Paste this into Ara's secure secret form as BRIEFS_INGEST_SECRET. Rotating breaks Ara's posts until she has the new value — briefs fall back to full chat messages in the meantime, nothing is lost."
       />
       <SecretRow
-        label="Paperclip read key" secretKey="paperclip_read_token" placeholder="paste the key minted on your agent page"
-        generated={false}
-        hint="Mint on your Paperclip agent page (Settings → API Keys → New key, scope Standard, name briefs-sync-reader) and paste the one-time value here. Never paste it anywhere else — not Supabase, not Lovable chat. Also used to post the 'marked done from the brief' comment when you check off an item tied to a Paperclip issue (CRE-335)."
-      />
-      <SecretRow
-        label="Bree's Paperclip user ID" secretKey="paperclip_bree_user_id" placeholder="paste Bree's Paperclip user id"
-        generated={false}
-        hint="So the sync can pull Bree's personal inbox, not just company-wide approvals. Find it on her Paperclip profile."
-      />
-      <SecretRow
         label="Ara webhook URL" secretKey="ara_webhook_url" placeholder="https://…"
         generated={false}
         hint="The same Grok Bot agent-stuck webhook URL already wired into every agent's AGENTS.md (CRE-310). Checking off a brief or Needs-you-now item, and every Decide button (CRE-393), posts here instead of telling Ara in chat."
@@ -382,13 +372,19 @@ function KeysTab() {
       />
       <SecretRow
         label="Prospect approvals ingest key" secretKey="prospect_approvals_ingest_secret" generated
-        hint="Save this as a Paperclip secret named PROSPECT-APPROVALS-INGEST-KEY — Ara adds it to Nicole's env from there. Rotating breaks her pushes and decision reads until she has the new value."
+        hint="Nicole needs this in her environment as PROSPECT-APPROVALS-INGEST-KEY; Ara puts it there. Rotating breaks her pushes and decision reads until she has the new value."
       />
+      {/* The last remaining tie to the old board, and it is load-bearing:
+          the CRE-413 rebuild pipeline files a '[Rebuild] …' issue for
+          Camille whenever a prospect preview is rejected, and polls it
+          hourly. Removing this row would leave a key that still runs but
+          cannot be rotated. It goes when those issues have somewhere else
+          to land. */}
       <SecretRow
-        label="Paperclip board key (project task sync)" secretKey="paperclip_board_api_key"
+        label="Rebuild board key (CRE-413)" secretKey="paperclip_board_api_key"
         placeholder="paste the board API key from POST /api/board-api-keys"
         generated={false}
-        hint="Board-wide Paperclip API key (not an agent key, and there's no Paperclip UI page for minting these yet — create with POST /api/board-api-keys) used by the hourly sync-paperclip-project-tasks edge function to pull task counts for every linked client project. Rotating breaks that hourly sync until the new value is saved here."
+        hint="Used by create-rebuild-issue and sync-rebuild-status to file and track a rebuild for Camille when a prospect preview is rejected. The only remaining connection to the old board; rotating breaks that pipeline until the new value is saved here."
       />
       <SecretRow
         label="Audit upload key" secretKey="audit_upload_key" generated

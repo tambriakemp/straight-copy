@@ -30,9 +30,9 @@ interface CompleteArgs {
  * check off through the same complete-brief-item edge function, which
  * writes brief_item_completions on the service role and fires the Ara
  * webhook (Ara, not this function, posts the "Bree marked this done"
- * comment on a linked Paperclip issue — see the edge function for why).
+ * comment on a linked issue — see the edge function for why).
  * This hook only reads the resulting table and calls that function; it
- * never touches the source data (paperclip_pending_items, invoices, briefs)
+ * never touches the source data (tasks, invoices, briefs)
  * directly, so checking an item here can't fake-resolve it.
  */
 export function useBriefItemCompletions() {

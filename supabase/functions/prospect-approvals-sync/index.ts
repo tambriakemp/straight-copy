@@ -1,6 +1,6 @@
 // Ingest + decision read-back for Nicole's weekly prospect-outreach batches
 // (CRE-244). Replaces the standalone /var/www/approvals Python server on the
-// Paperclip VPS. Auth is a shared secret, same shape as post-brief: the
+// agent VPS. Auth is a shared secret, same shape as post-brief: the
 // expected value lives in app_secrets.prospect_approvals_ingest_secret — a
 // row the Approvals tab's Settings card lets Bree generate/show/rotate
 // herself, rather than a Supabase Function env var nobody but Lovable can

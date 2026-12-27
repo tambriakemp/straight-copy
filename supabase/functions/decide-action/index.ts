@@ -6,7 +6,7 @@
 //   "ask"  -- "Ask a question" on a Decide card. Relays the question to Ara
 //             (the Grok Bot webhook already in app_secrets as
 //             ara_webhook_url/ara_webhook_key, same one complete-brief-item
-//             uses) so she posts it on the linked Paperclip issue(s) and
+//             uses) so she posts it on the linked issue(s) and
 //             wakes the owning agent.
 //   "pick" -- any of the real decision buttons (Approve, Skip, Use
 //             defaults, Cancel it, Keep, I ran it, Do it later, Merge, ...).
@@ -16,16 +16,16 @@
 //             function handles itself end to end via the GitHub API —
 //             see mergePr below.
 //
-// Why relay through Ara instead of posting to Paperclip directly: a prior
+// Why relay through Ara instead of posting to the board directly: a prior
 // version of complete-brief-item tried exactly that and got a 403
-// (cross_issue_influence_run_context_required) — Paperclip's cross-issue
+// (cross_issue_influence_run_context_required) — that board's cross-issue
 // guard requires a heartbeat run id to attribute an agent-key comment to,
 // and a browser-triggered edge function has no run. There is no run-scoped
 // credential to hand a Lovable function, so — same fix as that file —
 // the comment is Ara's to post, not this function's.
 //
 // Every call is logged to decide_actions (service role) for an audit trail
-// independent of whatever Ara/Paperclip end up showing.
+// independent of whatever Ara and the board end up showing.
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
 import { resolveCaller } from "../_shared/webhook-auth.ts";
 

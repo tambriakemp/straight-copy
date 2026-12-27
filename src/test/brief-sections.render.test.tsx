@@ -81,8 +81,9 @@ describe("brief sections (CRE-366)", () => {
     expect(screen.getByText("Cutoff in 4 days")).toBeInTheDocument();
     expect(screen.getByText("Dr. Kahin · Menovia")).toBeInTheDocument();
     expect(screen.getByText("Proposal sent")).toHaveClass("cv-chip--amber");
-    expect(screen.getByRole("link", { name: "CRE-267" }))
-      .toHaveAttribute("href", "https://paperclip.cre8visions.com/CRE/issues/CRE-267");
+    // Text, not a link — see the note in needs-you-row.render.test.tsx.
+    expect(screen.getByText("CRE-267")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "CRE-267" })).toBeNull();
   });
 
   it("PipelineBriefCard renders nothing without a round or a lead", () => {

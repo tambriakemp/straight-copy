@@ -1,56 +1,30 @@
-import type { MouseEvent } from "react";
-import { classifyRefChips, issueUrl, linkifySegments } from "@/lib/issueLinks";
+// Brief text, and the task references a brief row carries.
+//
+// These used to link every "CRE-335" to its card on the external board.
+// There is no such board now, and our own tasks are keyed by uuid rather
+// than by a short identifier, so there is nothing to link an id TO — a
+// link that resolves nowhere is worse than plain text.
+//
+// The two components stay as the seam rather than being inlined at five
+// call sites: if task deep-links are ever wanted (`/admin/tasks?task=…`),
+// this is the one file that changes.
+import { refChips, textSegments } from "@/lib/issueLinks";
 
-// Stops a ref/inline link click from bubbling into a parent row's own click
-// handler (e.g. a future "open this card" row click) — CRE-366 §2b.
-function stop(e: MouseEvent) {
-  e.stopPropagation();
-}
-
-/** Renders free text with every recognized issue id ("CRE-335", and ranges
- *  like "CRE-269–285") linked to its Paperclip card in a new tab. Plain
- *  text otherwise — see `linkifySegments` for what counts as an id. */
+/** Brief text, as written. */
 export function LinkifiedText({ text }: { text: string | null | undefined }) {
   if (!text) return null;
-  return (
-    <>
-      {linkifySegments(text).map((seg, i) =>
-        seg.prefix && seg.num ? (
-          <a
-            key={i}
-            href={issueUrl(seg.prefix, seg.num)}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={stop}
-            style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 }}
-          >
-            {seg.text}
-          </a>
-        ) : (
-          <span key={i}>{seg.text}</span>
-        ),
-      )}
-    </>
-  );
+  return <>{textSegments(text)}</>;
 }
 
-/** Renders a `task_ids`-style array as small monospace ref chips, each
- *  linked where recognizable (see `classifyRefChips`). */
+/** A `task_ids`-style array as small monospace chips. Unlinked — they say
+ *  which work a row is about, which is the half that still means something. */
 export function IssueRefChips({ ids, className = "ref" }: { ids: string[]; className?: string }) {
   if (!ids.length) return null;
   return (
     <>
-      {classifyRefChips(ids).map((chip, i) =>
-        chip.prefix && chip.num ? (
-          <a key={i} className={className} href={issueUrl(chip.prefix, chip.num)} target="_blank" rel="noopener noreferrer" onClick={stop}>
-            {chip.raw}
-          </a>
-        ) : (
-          <span key={i} className={className}>
-            {chip.raw}
-          </span>
-        ),
-      )}
+      {refChips(ids).map((chip, i) => (
+        <span key={i} className={className}>{chip}</span>
+      ))}
     </>
   );
 }

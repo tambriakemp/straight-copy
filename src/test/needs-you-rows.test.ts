@@ -1,28 +1,28 @@
 // CRE-388/CRE-391: the brief's own markdown "Needs You", "Awaiting your
 // approval" and "In flight / stuck" sections are retired — their structured
-// rows now merge into the same list as the live Paperclip-pending cards,
+// rows now merge into the same list as the live items,
 // each carrying its own filter tag. Pure-logic coverage for that merge,
 // same spirit as issue-links.test.ts / project-tags.test.ts.
 import { describe, it, expect } from "vitest";
 import {
   buildNeedsYouRows, liveItemToRow, narrativeItemToRow, approvalItemToRow, inFlightItemToRow,
-  splitTodayRows,
+  splitTodayRows, normaliseTag,
 } from "../lib/needsYouRows";
 import type { NeedsYouItem } from "../lib/needsYouNow";
 import type { ApprovalCard, InFlightItem, NeedsYouNarrativeItem } from "../lib/briefs";
 
 describe("needsYouRows (CRE-388/CRE-391)", () => {
   it("defaults a live item's marker color to normal, except money items which default to high", () => {
-    const agentsItem: NeedsYouItem = { id: "a1", kind: "interaction", bucket: "agents", title: "Needs your input", issue_identifier: "CRE-1", issue_url: "https://x/CRE-1", checkable: true };
+    const agentsItem: NeedsYouItem = { id: "a1", kind: "interaction", bucket: "tasks", title: "Needs your input", issue_identifier: "CRE-1", issue_url: "https://x/CRE-1", checkable: true };
     const moneyItem: NeedsYouItem = { id: "m1", kind: "overdue invoice", bucket: "money", title: "Overdue $500", issue_identifier: null, issue_url: "/admin/payments", checkable: true };
     expect(liveItemToRow(agentsItem).marker).toMatchObject({ color: "#eab308" });
     expect(liveItemToRow(moneyItem).marker).toMatchObject({ color: "#ea580c" });
   });
 
   it("carries a live item's bucket through as its tag, its kind as category, and its issue identifier as a single-entry taskIds", () => {
-    const item: NeedsYouItem = { id: "a1", kind: "interaction", bucket: "agents", title: "Needs your input", issue_identifier: "CRE-335", issue_url: "https://x/CRE-335", checkable: true };
+    const item: NeedsYouItem = { id: "a1", kind: "interaction", bucket: "tasks", title: "Needs your input", issue_identifier: "CRE-335", issue_url: "https://x/CRE-335", checkable: true };
     const row = liveItemToRow(item);
-    expect(row.tag).toBe("agents");
+    expect(row.tag).toBe("tasks");
     expect(row.category).toBe("interaction");
     expect(row.taskIds).toEqual(["CRE-335"]);
     expect(row.source).toBe("live");
@@ -46,7 +46,7 @@ describe("needsYouRows (CRE-388/CRE-391)", () => {
       category: "cre8visions.com", taskIds: ["CRE-388"],
     });
     expect(narrativeItemToRow(withBoth).marker).toMatchObject({ color: "#ea580c" });
-    expect(narrativeItemToRow(withNeither).tag).toBe("agents");
+    expect(narrativeItemToRow(withNeither).tag).toBe("tasks");
     expect(narrativeItemToRow(withNeither).marker).toMatchObject({ color: "#eab308" });
     expect(narrativeItemToRow(withNeither).taskIds).toEqual([]);
   });
@@ -85,7 +85,7 @@ describe("needsYouRows (CRE-388/CRE-391)", () => {
 
   it("merges every source, live first, then approvals, then in-flight, then narrative", () => {
     const live: NeedsYouItem[] = [
-      { id: "a1", kind: "interaction", bucket: "agents", title: "Live card", issue_identifier: null, issue_url: null, checkable: true },
+      { id: "a1", kind: "interaction", bucket: "tasks", title: "Live card", issue_identifier: null, issue_url: null, checkable: true },
     ];
     const approvals: ApprovalCard[] = [{ id: "appr-1", title: "Approval row", project: "Outreach" }];
     const inFlight: InFlightItem[] = [{ id: "if-1", title: "In-flight row", status: "blocked", category: "Menovia" }];
@@ -99,13 +99,13 @@ describe("needsYouRows (CRE-388/CRE-391)", () => {
     expect(buildNeedsYouRows({ live: null, narrative: undefined, approvals: null, inFlight: undefined })).toEqual([]);
   });
 
-  // CRE-393 §A.3: the same Paperclip issue showing up twice (a live sync
+  // CRE-393 §A.3: the same issue showing up twice (a live row
   // row and a brief's own narrative/approval line about it) is a real bug
   // CRE-355 hit — collapse to one row, approval wins over live wins over
   // in_flight wins over narrative.
-  it("dedupes rows that share a Paperclip issue id, keeping the highest-priority source", () => {
+  it("dedupes rows that share an issue id, keeping the highest-priority source", () => {
     const live: NeedsYouItem[] = [
-      { id: "live-1", kind: "interaction", bucket: "agents", title: "Live version", issue_identifier: "CRE-355", issue_url: null, checkable: false },
+      { id: "live-1", kind: "interaction", bucket: "tasks", title: "Live version", issue_identifier: "CRE-355", issue_url: null, checkable: false },
     ];
     const narrative: NeedsYouNarrativeItem[] = [
       { id: "narr-1", title: "Narrative version", category: "cre8visions.com", task_ids: ["CRE-355"] },
@@ -120,7 +120,7 @@ describe("needsYouRows (CRE-388/CRE-391)", () => {
       { id: "appr-351", title: "Decide on CRE-351", project: "Health", task_ids: ["CRE-351"] },
     ];
     const live: NeedsYouItem[] = [
-      { id: "live-351", kind: "interaction", bucket: "agents", title: "Live duplicate", issue_identifier: "CRE-351", issue_url: null, checkable: true },
+      { id: "live-351", kind: "interaction", bucket: "tasks", title: "Live duplicate", issue_identifier: "CRE-351", issue_url: null, checkable: true },
     ];
     const rows = buildNeedsYouRows({ live, approvals });
     expect(rows).toHaveLength(1);
@@ -142,7 +142,7 @@ describe("needsYouRows (CRE-388/CRE-391)", () => {
 
   it("marks a live row not checkable when the source item says so (agent-owned, stalled)", () => {
     const live: NeedsYouItem[] = [
-      { id: "stalled-1", kind: "interaction", bucket: "agents", title: "Stalled review", issue_identifier: "CRE-350", issue_url: null, checkable: false },
+      { id: "stalled-1", kind: "interaction", bucket: "tasks", title: "Stalled review", issue_identifier: "CRE-350", issue_url: null, checkable: false },
     ];
     expect(liveItemToRow(live[0]).checkable).toBe(false);
   });
@@ -219,5 +219,26 @@ describe("an approval's answers survive as data", () => {
   it("gives a row with no options an empty list, not undefined", () => {
     const row = approvalItemToRow({ id: "a1", title: "Something", project: "Menovia" });
     expect(row.options).toEqual([]);
+  });
+});
+
+describe("normaliseTag", () => {
+  it("folds the old 'agents' spelling onto 'tasks'", () => {
+    // The bucket was renamed when it stopped meaning "an external board's
+    // inbox" and started meaning "her own tasks that have stopped moving".
+    // Ara's brief routine posts on its own schedule and may still be
+    // sending the old word; dropping it would quietly untag every item in
+    // every brief written before the routine was updated.
+    expect(normaliseTag("agents")).toBe("tasks");
+  });
+
+  it("defaults an item with no tag at all to tasks", () => {
+    expect(normaliseTag(undefined)).toBe("tasks");
+  });
+
+  it("leaves the other tags alone", () => {
+    expect(normaliseTag("clients")).toBe("clients");
+    expect(normaliseTag("money")).toBe("money");
+    expect(normaliseTag("tasks")).toBe("tasks");
   });
 });

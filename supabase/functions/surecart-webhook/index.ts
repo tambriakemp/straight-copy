@@ -120,10 +120,10 @@ const BREE_EMAIL = 'info@cre8visions.com'
 /**
  * Everything that happens once a project_invoices row flips to paid: Bree and
  * the client both get told, and a kickoff item is logged so the next step
- * doesn't rely on anyone having read the email. No Paperclip write key is
+ * doesn't rely on anyone having read the email. No board write key is
  * configured on this site (only a read-only token, used by
- * sync-paperclip-pending) — if that changes, swap the activity_events insert
- * below for a real Paperclip issue.
+ * available here — if that changes, swap the activity_events insert
+ * below for a real task.
  */
 async function notifyInvoicePaid(
   // deno-lint-ignore no-explicit-any

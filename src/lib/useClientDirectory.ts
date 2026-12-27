@@ -15,7 +15,6 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { countByProject, type TaskCounts, type TaskRow } from "@/lib/taskCounts";
 import { isMissingColumn } from "@/lib/missingColumn";
-import { loadPaperclipProjectLinks, withPaperclipOverlay } from "@/lib/paperclipProjectCounts";
 
 // `internal` arrived with the 20261011 migration, which Lovable applies on
 // its own schedule — so between the push and that deploy the column is not
@@ -83,11 +82,12 @@ export function useClientDirectory(): ClientDirectory {
     }
     setProjectsByClient(grouped);
 
-    // CRE-394: a linked, already-synced project reads from Paperclip
-    // instead of project_tasks — see @/lib/paperclipProjectCounts.
+    // One source. An external board's counts used to sit on top of this
+    // and win whenever a project had been linked and synced, so the same
+    // project could show two different numbers depending on which page
+    // you opened. The tasks are ours now; so is the tally.
     const portalCounts = countByProject((t.data ?? []) as TaskRow[]);
-    const linked = await loadPaperclipProjectLinks(projectRows.map((row) => row.id));
-    setCounts(await withPaperclipOverlay(portalCounts, linked));
+    setCounts(portalCounts);
     setLoading(false);
   }, []);
 

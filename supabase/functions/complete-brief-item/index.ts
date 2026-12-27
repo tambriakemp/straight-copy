@@ -5,28 +5,20 @@
 // read that table, see the admin-read-only policy in
 // 20261008120000_brief_item_completions.sql -- then fires a webhook to
 // Ara (the same Grok Bot agent-stuck endpoint named in every agent's
-// AGENTS.md, CRE-310). When the item names a Paperclip issue, Ara is the
-// one who posts "Bree marked this done from the brief" there, not this
-// function -- see "Why no direct Paperclip comment" below.
+// AGENTS.md, CRE-310), who tells the owning agent.
 //
-// This never resolves the underlying record (a Paperclip approval, an
-// overdue invoice, a pending prospect batch, ...): per CRE-335 S4, a check
-// on a data-driven Needs-you-now item is acknowledgement only. The source
-// query keeps returning it; the frontend hides/strikes it by matching this
-// table's item_id, and nothing here ever writes to paperclip_pending_items,
-// project_invoices, prospect_approvals, or client_proposals.
+// This never resolves the underlying record (an invoice, a pending
+// prospect batch, a task, ...): per CRE-335 S4, a check on a data-driven
+// Needs-you-now item is acknowledgement only. The source query keeps
+// returning it; the frontend hides or strikes it by matching this table's
+// item_id, and nothing here writes to project_invoices,
+// prospect_approvals, project_tasks or client_proposals.
 //
-// Why no direct Paperclip comment (CRE-335, live-tested 2026-10-08):
-// a prior version of this function posted the "Bree marked this done"
-// comment itself, using the paperclip_read_token secret. Paperclip's
-// cross-issue guard rejected it with 403 cross_issue_influence_run_context_required
-// -- a comment from an agent key needs a heartbeat run id to attribute the
-// write to, and this edge function has no run, only a bare bearer token.
-// There is no run-scoped credential to hand a browser-triggered Lovable
-// function, so the fix is not a different key -- it's not posting the
-// comment from here at all. Ara's webhook (above) already falls back to
-// posting that same comment when it doesn't see one land, so the owning
-// agent still wakes up.
+// Why the relay rather than acting directly: this function runs from a
+// browser click with a bare bearer token and no run context, so it has no
+// credential that an agent-side write could be attributed to. Ara has
+// both. That was learned the expensive way against the old board, and it
+// stays true of whatever replaces it.
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
 import { resolveCaller } from "../_shared/webhook-auth.ts";
 
@@ -123,7 +115,7 @@ Deno.serve(async (req) => {
   // Webhook to Ara. Stored in app_secrets, not a real Supabase Function
   // secret, because this Lovable Cloud project gives us no path to set one
   // ourselves (CLAUDE.md, "no Supabase dashboard ... no service-role key ...
-  // reachable" ) -- same reasoning as briefs_ingest_secret / paperclip_read_token
+  // reachable" ) -- same reasoning as briefs_ingest_secret
   // already in this table.
   const webhookUrl = await getSecret(sb, "ara_webhook_url");
   const webhookKey = await getSecret(sb, "ara_webhook_key");
@@ -150,8 +142,8 @@ Deno.serve(async (req) => {
     warnings.push("ara webhook not configured -- set ara_webhook_url and ara_webhook_key in Briefs > Settings");
   }
 
-  // Waking the owning agent on a linked Paperclip issue happens on Ara's
-  // side, from the webhook above -- see "Why no direct Paperclip comment"
+  // Waking the owning agent on a linked issue happens on Ara's
+  // side, from the webhook above -- see "Why the relay"
   // at the top of this file. Nothing left to do here for issue_identifier.
 
   return json({ ok: true, warnings });
