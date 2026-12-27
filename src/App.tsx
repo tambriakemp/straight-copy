@@ -67,7 +67,6 @@ const Approvals = lazy(() => import("./pages/admin/Approvals.tsx"));
 const Audits = lazy(() => import("./pages/admin/Audits.tsx"));
 const Agents = lazy(() => import("./pages/admin/Agents.tsx"));
 const More = lazy(() => import("./pages/admin/More.tsx"));
-const Pipeline = lazy(() => import("./pages/admin/Pipeline.tsx"));
 const PreviewViewer = lazy(() => import("./pages/PreviewViewer.tsx"));
 const AuditReport = lazy(() => import("./pages/AuditReport.tsx"));
 const RequireAdmin = lazy(() => import("./components/admin/RequireAdmin.tsx"));
@@ -185,7 +184,12 @@ const App = () => (
             <Route path="/admin/agents" element={<RequireAdmin><Agents /></RequireAdmin>} />
             <Route path="/admin/tasks" element={<RequireAdmin><AllTasks /></RequireAdmin>} />
             <Route path="/admin/today" element={<RequireAdmin><Today /></RequireAdmin>} />
-            <Route path="/admin/pipeline" element={<RequireAdmin><Pipeline /></RequireAdmin>} />
+            {/* Pipeline is gone — Bree runs deal stages in SureContact.
+                A redirect rather than a 404, because the path is in
+                bookmarks and in the brief's own links. The pipeline_*
+                tables and the two edge functions that read them are
+                untouched; only the admin surface went. */}
+            <Route path="/admin/pipeline" element={<Navigate to="/admin/projects" replace />} />
             <Route path="/admin/prospects" element={<RequireAdmin><Approvals /></RequireAdmin>} />
             <Route path="/admin/money" element={<RequireAdmin><Payments /></RequireAdmin>} />
             <Route path="/admin/marketing" element={<RequireAdmin><Social /></RequireAdmin>} />
