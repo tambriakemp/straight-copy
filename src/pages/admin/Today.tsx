@@ -336,7 +336,7 @@ export default function Today() {
   // clicked. Persist the resolution the same way a brief checkbox does —
   // complete-brief-item / brief_item_completions, already read by `isDone`
   // above — so a reload actually keeps it gone. Best-effort: if this call
-  // fails, the pick itself (and Ara's relay/Paperclip comment) already
+  // fails, the pick itself (and Ara's relay comment) already
   // went through, so surface it on the console rather than block or revert
   // the pick.
   const persistDecideResolution = (row: NeedsYouRowData, option: string) => {

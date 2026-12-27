@@ -87,7 +87,7 @@ function validate(body: unknown): string | null {
 // never touching the prospect_approvals row the card was actually about,
 // which is why Bree's Approve kept coming back on reload. The brief's
 // `approvals` array is static per-brief data (see docs/decide-contract.md)
-// and only ever carries the Paperclip identifier in task_ids, so the match
+// and only ever carries the bare issue identifier in task_ids, so the match
 // is by rebuild_issue_identifier (stamped by create-rebuild-issue), not by
 // row_id or the prospect_approvals row's own uuid.
 //

@@ -10,7 +10,6 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.0";
 import { resolvePortalCaller } from "../_shared/webhook-auth.ts";
 import { CLAUDE_MODEL } from "../_shared/models.ts";
 import { findLatestWebDevProject } from "../_shared/web-dev-emails.ts";
-import { completePaperclipBlueprintStep } from "../_shared/paperclip-sync.ts";
 import { GATE_QUESTIONS, missingGateTopics } from "../_shared/discovery-gate.ts";
 
 const corsHeaders = {
@@ -393,20 +392,15 @@ Deno.serve(async (req) => {
       warnings.push(`Your answer may not have saved: ${msg}`);
     }
 
-    // On completion: mark Task 1.4 complete, sync to the matching Paperclip
-    // blueprint step (best-effort), and fire the notification email.
+    // On completion: mark Task 1.4 complete and fire the notification email.
+    //
+    // There was a third step here that pushed the completion out to the
+    // matching step on an external board, so a blueprint there could block
+    // on it. The board is gone, and it matched by title within whatever
+    // project a now-dropped link column pointed at -- two reasons it could
+    // not survive. The CRM task below is the record of completion now.
     if (complete) {
       await markDiscoveryTaskComplete(sb, projectId, warnings);
-
-      const paperclipResult = await completePaperclipBlueprintStep(
-        sb,
-        projectId,
-        "discovery",
-        "Auto-completed: client finished the web dev discovery chat in the portal.",
-      );
-      if (!paperclipResult.ok) {
-        warnings.push(`Could not sync discovery completion to Paperclip: ${paperclipResult.error}`);
-      }
 
       try {
         await sb.functions.invoke("notify-discovery-complete", {
