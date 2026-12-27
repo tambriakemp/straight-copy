@@ -262,3 +262,60 @@ export function recentActivity(events: ActivityLike[], limit = 8): ActivityLike[
     .sort((a, b) => (time(b.occurred_at) ?? 0) - (time(a.occurred_at) ?? 0))
     .slice(0, limit);
 }
+
+// ---------------------------------------------------------- weekly money
+
+export interface WeekCents { label: string; cents: number }
+
+export interface PaidLike {
+  amount_cents: number;
+  status: string;
+  paid_at?: string | null;
+  voided_at?: string | null;
+}
+
+/**
+ * Collected per week, oldest first, empty weeks kept.
+ *
+ * The monthly twin of this lives in moneyRollup and the Money page uses
+ * it; the dashboard wants a finer grain over a shorter run, and ten
+ * monthly bars would be most of a year. The paid/void rules are the same
+ * ones moneyRollup applies, restated here only because this takes a
+ * narrower row shape than MoneyInvoice.
+ */
+export function collectedByWeek(invoices: PaidLike[], weeks = 10, now = new Date()): WeekCents[] {
+  const thisWeek = startOfWeek(now);
+  const out: WeekCents[] = [];
+  const index = new Map<number, number>();
+  for (let back = weeks - 1; back >= 0; back--) {
+    const d = new Date(thisWeek);
+    d.setDate(d.getDate() - back * 7);
+    index.set(d.getTime(), out.length);
+    out.push({ label: d.toLocaleDateString(undefined, { day: "numeric", month: "short" }), cents: 0 });
+  }
+  for (const i of invoices) {
+    const s = (i.status ?? "").trim().toLowerCase();
+    if (s === "void" || s === "voided" || s === "cancelled" || s === "canceled" || i.voided_at) continue;
+    if (!i.paid_at) continue;
+    const t = time(i.paid_at);
+    if (t === null) continue;
+    const slot = index.get(startOfWeek(new Date(t)).getTime());
+    if (slot !== undefined) out[slot].cents += i.amount_cents ?? 0;
+  }
+  return out;
+}
+
+/**
+ * An SVG path pair for a filled area sparkline: [line, area].
+ *
+ * The area is the line plus two corners down to the baseline, so the two
+ * cannot drift apart — drawing them from separate point lists is how a
+ * fill ends up a pixel off the stroke it belongs to.
+ */
+export function areaPaths(series: number[], width = 220, height = 34): [string, string] {
+  const pts = sparkPoints(series, width, height);
+  if (!pts) return ["", ""];
+  const line = "M" + pts.split(" ").join(" L");
+  const area = `${line} L${width},${height} L0,${height} Z`;
+  return [line, area];
+}
