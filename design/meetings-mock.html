@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<!--
+  Meetings mock — not shipped code. Page 2 of the site mock.
+
+  The reference app leaves its main panel empty ("Your meetings show up
+  here") because it is a general meeting tool: a meeting is the whole
+  product, so there is nothing else to say about one.
+
+  Here a meeting is never just a meeting. It belongs to a client, that
+  client has a project, that project has tasks, money and open comments.
+  So the main panel is the half a calendar cannot do:
+
+    before — what you need in your head walking in
+    after  — what was decided, and the decisions becoming tasks
+
+  The right rail is the calendar, as in the reference.
+
+  Same tokens as dashboard-mock.html. Dark is the default.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cre8 Visions — meetings mock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root[data-theme="light"]{
+  --cv-bg:#F1F3F8;--cv-card:#FFFFFF;--cv-sunken:#F7F8FB;--cv-border:#EEF0F5;--cv-border-strong:#DDE1EA;
+  --cv-ink:#0E1116;--cv-body:#3D4556;--cv-muted:#5B6478;--cv-faint:#8B93A5;
+  --cv-accent:#3B5BFF;--cv-accent-hover:#2447C0;--cv-accent-tint:#E7EEFF;
+  --cv-amber-bg:#FFF1E3;--cv-amber-fg:#A8440A;--cv-green-bg:#E3F3E8;--cv-green-fg:#1F6B3A;
+  --cv-red-bg:#FBE9E7;--cv-red-fg:#A32A1C;--cv-blue-bg:#E7EEFF;--cv-blue-fg:#2447C0;
+  --cv-violet-bg:#F3E8FF;--cv-violet-fg:#6B2FB8;--cv-gray-bg:#EEF0F5;--cv-gray-fg:#3D4556;
+  --hero-bg:#0E1116;--hero-ink:#FFF;--hero-muted:#9AA3B5;
+  --shadow:0 1px 2px rgba(14,17,22,.04),0 8px 24px rgba(14,17,22,.05);
+  --live:#E5484D;
+}
+:root[data-theme="dark"]{
+  --cv-bg:#0A0D13;--cv-card:#141922;--cv-sunken:#0F141C;--cv-border:#202733;--cv-border-strong:#2C3542;
+  --cv-ink:#F3F5F9;--cv-body:#B8C0CE;--cv-muted:#8B93A5;--cv-faint:#646D80;
+  --cv-accent:#4E6BFF;--cv-accent-hover:#6B83FF;--cv-accent-tint:#1A2340;
+  --cv-amber-bg:#3A2410;--cv-amber-fg:#F2A866;--cv-green-bg:#11301D;--cv-green-fg:#6FD494;
+  --cv-red-bg:#3A1714;--cv-red-fg:#F08C7C;--cv-blue-bg:#1A2340;--cv-blue-fg:#8CA4FF;
+  --cv-violet-bg:#271A3C;--cv-violet-fg:#C099F0;--cv-gray-bg:#202733;--cv-gray-fg:#B8C0CE;
+  --hero-bg:linear-gradient(148deg,#27336E 0%,#1A2142 58%,#141A30 100%);--hero-ink:#FFF;--hero-muted:#9AA3B5;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+  --live:#FF5A5F;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:var(--cv-body);-webkit-font-smoothing:antialiased;transition:background .2s,color .2s}
+.shell{display:grid;grid-template-columns:232px 1fr 340px;min-height:100vh}
+
+/* nav */
+.nav{background:var(--cv-card);border-right:1px solid var(--cv-border);padding:20px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 22px}
+.brand__mark{width:30px;height:30px;border-radius:9px;background:var(--cv-accent);display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;flex:none}
+.brand__name{font-weight:600;font-size:14.5px;color:var(--cv-ink);line-height:1.15}
+.brand__sub{font-size:11px;color:var(--cv-faint)}
+.nav__title{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--cv-faint);padding:16px 8px 6px;font-weight:600}
+.nav__item{display:flex;align-items:center;gap:10px;padding:8.5px 10px;border-radius:9px;font-size:13.5px;color:var(--cv-body);text-decoration:none;font-weight:500}
+.nav__item:hover{background:var(--cv-sunken);color:var(--cv-ink)}
+.nav__item--on{background:var(--cv-accent-tint);color:var(--cv-accent-hover);font-weight:600}
+.nav__ico{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7}
+.nav__badge{margin-left:auto;font-size:10.5px;font-weight:700;background:var(--cv-red-bg);color:var(--cv-red-fg);padding:1px 7px;border-radius:99px}
+.nav__kb{margin-top:auto;border:1px dashed var(--cv-border-strong);border-radius:11px;padding:13px;display:flex;flex-direction:column;gap:7px}
+.nav__kb b{font-size:12.5px;color:var(--cv-ink);font-weight:600}
+.nav__kb span{font-size:11.5px;color:var(--cv-muted);line-height:1.45}
+
+/* main */
+.main{padding:22px 26px 40px;min-width:0}
+.head{display:flex;align-items:flex-start;gap:16px;margin-bottom:16px}
+.head h1{font-size:23px;color:var(--cv-ink);font-weight:600;letter-spacing:-.02em}
+.head p{font-size:13px;color:var(--cv-muted);margin-top:3px}
+.head__right{margin-left:auto;display:flex;align-items:center;gap:9px}
+.ctl{display:flex;align-items:center;gap:7px;height:35px;padding:0 13px;border:1px solid var(--cv-border-strong);background:var(--cv-card);border-radius:9px;font:inherit;font-size:12.5px;font-weight:500;color:var(--cv-body);cursor:pointer}
+.ctl:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+.ctl svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8}
+.ctl--p{background:var(--cv-accent);border-color:var(--cv-accent);color:#fff}
+.ctl--p:hover{background:var(--cv-accent-hover);border-color:var(--cv-accent-hover);color:#fff}
+.avatar{width:35px;height:35px;border-radius:50%;background:linear-gradient(135deg,#3B5BFF,#9B5BFF);color:#fff;display:grid;place-items:center;font-size:12.5px;font-weight:600;cursor:pointer}
+
+/* calendar connect strip */
+.cals{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--cv-card);border:1px solid var(--cv-border);border-radius:12px;padding:10px 13px;margin-bottom:18px;box-shadow:var(--shadow)}
+.cals__l{font-size:12px;color:var(--cv-faint);font-weight:500;margin-right:3px}
+.cal{display:flex;align-items:center;gap:7px;padding:5px 10px 5px 7px;border:1px solid var(--cv-border-strong);border-radius:99px;font-size:12px;font-weight:500;color:var(--cv-body)}
+.cal__i{width:17px;height:17px;border-radius:5px;display:grid;place-items:center;font-size:9px;font-weight:700;color:#fff;flex:none}
+.cal__ok{width:13px;height:13px;stroke:var(--cv-green-fg);fill:none;stroke-width:2.6}
+.cal--add{border-style:dashed;color:var(--cv-faint);cursor:pointer}
+.cal--add:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+.cals__sync{margin-left:auto;font-size:11.5px;color:var(--cv-faint)}
+
+/* section */
+.sec{margin-bottom:18px}
+.sec__h{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.sec__t{font-size:13px;font-weight:600;color:var(--cv-ink)}
+.sec__c{font-size:11px;font-weight:700;background:var(--cv-gray-bg);color:var(--cv-gray-fg);padding:1px 7px;border-radius:99px}
+.more{margin-left:auto;font-size:12px;color:var(--cv-accent);text-decoration:none;font-weight:500}
+.card{background:var(--cv-card);border:1px solid var(--cv-border);border-radius:14px;box-shadow:var(--shadow)}
+.chip{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap;display:inline-block}
+.chip--amber{background:var(--cv-amber-bg);color:var(--cv-amber-fg)}
+.chip--green{background:var(--cv-green-bg);color:var(--cv-green-fg)}
+.chip--blue{background:var(--cv-blue-bg);color:var(--cv-blue-fg)}
+.chip--red{background:var(--cv-red-bg);color:var(--cv-red-fg)}
+.chip--violet{background:var(--cv-violet-bg);color:var(--cv-violet-fg)}
+.chip--gray{background:var(--cv-gray-bg);color:var(--cv-gray-fg)}
+
+/* the live meeting hero */
+.live{background:var(--hero-bg);border:1px solid transparent;border-radius:16px;padding:18px 20px;margin-bottom:18px;box-shadow:var(--shadow)}
+.live__top{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.live__now{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--live)}
+.live__dot{width:7px;height:7px;border-radius:50%;background:var(--live);animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.live__t{font-size:19px;font-weight:600;color:var(--hero-ink);letter-spacing:-.015em}
+.live__m{font-size:12.5px;color:var(--hero-muted);margin-top:3px}
+.live__btns{display:flex;gap:9px;margin-top:14px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:7px;height:35px;padding:0 14px;border-radius:9px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;border:1px solid transparent;text-decoration:none}
+.btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9}
+.btn--join{background:#fff;color:#0E1116}
+.btn--ghost{background:rgba(255,255,255,.09);color:#fff;border-color:rgba(255,255,255,.2)}
+.btn--ghost:hover{background:rgba(255,255,255,.16)}
+
+/* prep brief */
+.prep{display:grid;grid-template-columns:1fr 1fr;gap:0;border-top:1px solid rgba(255,255,255,.12);margin-top:16px;padding-top:14px}
+.prep__c{padding-right:18px}
+.prep__c+.prep__c{padding-left:18px;padding-right:0;border-left:1px solid rgba(255,255,255,.12)}
+.prep__l{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--hero-muted);font-weight:700;margin-bottom:7px}
+.prep__i{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:#DDE3EE;line-height:1.5;padding:3px 0}
+.prep__i i{width:5px;height:5px;border-radius:50%;background:var(--hero-muted);margin-top:7px;flex:none}
+.prep__i b{color:#fff;font-weight:600}
+
+/* meeting rows */
+.m{display:flex;align-items:center;gap:13px;padding:13px 15px;border-top:1px solid var(--cv-border)}
+.m:first-child{border-top:0}
+.m:hover{background:var(--cv-sunken)}
+.m__time{width:62px;flex:none;font-size:12.5px;font-weight:600;color:var(--cv-ink);font-variant-numeric:tabular-nums}
+.m__time span{display:block;font-size:11px;color:var(--cv-faint);font-weight:500}
+.m__av{display:flex;flex:none}
+.m__av i{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:600;color:#fff;border:2px solid var(--cv-card);margin-left:-8px;font-style:normal}
+.m__av i:first-child{margin-left:0}
+.m__b{min-width:0;flex:1}
+.m__t{font-size:13.5px;font-weight:600;color:var(--cv-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m__s{font-size:11.5px;color:var(--cv-faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m__r{display:flex;align-items:center;gap:8px;flex:none}
+.lnk{font-size:12px;color:var(--cv-accent);font-weight:500;text-decoration:none;white-space:nowrap}
+
+/* action items */
+.ai{display:flex;align-items:flex-start;gap:11px;padding:12px 15px;border-top:1px solid var(--cv-border)}
+.ai:first-child{border-top:0}
+.ai__box{width:16px;height:16px;border-radius:5px;border:1.6px solid var(--cv-border-strong);flex:none;margin-top:1px}
+.ai__box--on{background:var(--cv-accent);border-color:var(--cv-accent);display:grid;place-items:center}
+.ai__box--on svg{width:10px;height:10px;stroke:#fff;fill:none;stroke-width:3}
+.ai__b{flex:1;min-width:0}
+.ai__t{font-size:13px;color:var(--cv-ink);line-height:1.45}
+.ai__m{font-size:11.5px;color:var(--cv-faint);margin-top:3px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ai__add{font-size:11.5px;font-weight:600;color:var(--cv-accent);border:1px solid var(--cv-border-strong);background:transparent;border-radius:7px;padding:4px 9px;cursor:pointer;font-family:inherit;white-space:nowrap;flex:none}
+.ai__add:hover{border-color:var(--cv-accent);background:var(--cv-accent-tint)}
+
+/* right rail — the calendar */
+.rail{background:var(--cv-card);border-left:1px solid var(--cv-border);padding:18px 16px;display:flex;flex-direction:column;gap:13px}
+.seg{display:flex;background:var(--cv-sunken);border:1px solid var(--cv-border);border-radius:9px;padding:2px;gap:2px}
+.seg button{flex:1;height:27px;border:0;background:transparent;border-radius:7px;font:inherit;font-size:12px;font-weight:600;color:var(--cv-muted);cursor:pointer}
+.seg button.on{background:var(--cv-card);color:var(--cv-ink);box-shadow:var(--shadow)}
+.rail__d{display:flex;align-items:flex-start}
+.rail__dt{font-size:16px;font-weight:600;color:var(--cv-ink)}
+.rail__ds{font-size:11.5px;color:var(--cv-faint);margin-top:1px}
+.rail__nav{margin-left:auto;display:flex;gap:4px}
+.rail__nav button{width:27px;height:27px;border:1px solid var(--cv-border-strong);background:transparent;border-radius:7px;color:var(--cv-muted);cursor:pointer;display:grid;place-items:center}
+.rail__nav button:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+.rail__nav svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2}
+.upnext{background:var(--cv-sunken);border:1px solid var(--cv-border-strong);border-radius:12px;padding:13px}
+.upnext__l{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--cv-muted);margin-bottom:7px}
+.upnext__t{font-size:14.5px;font-weight:600;color:var(--cv-ink)}
+.upnext__m{font-size:11.5px;color:var(--cv-faint);margin-top:2px}
+.upnext__b{display:flex;gap:7px;margin-top:11px}
+.btn--sm{height:31px;padding:0 12px;font-size:12px}
+.btn--w{background:var(--cv-ink);color:var(--cv-card)}
+.btn--o{background:transparent;color:var(--cv-body);border-color:var(--cv-border-strong)}
+.btn--o:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+
+/* timeline */
+.tl{position:relative;flex:1;overflow:hidden;border-top:1px solid var(--cv-border);padding-top:8px;min-height:300px}
+.tl__r{display:flex;height:46px;position:relative}
+.tl__h{width:42px;flex:none;font-size:10.5px;color:var(--cv-faint);padding-top:-6px;transform:translateY(-6px)}
+.tl__l{flex:1;border-top:1px solid var(--cv-border)}
+.ev{position:absolute;left:46px;right:2px;border-radius:7px;padding:6px 9px;font-size:11.5px;overflow:hidden}
+.ev__t{font-weight:600;color:var(--cv-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev__m{font-size:10.5px;color:var(--cv-faint);margin-top:1px}
+.ev--past{background:var(--cv-sunken);border:1px solid var(--cv-border);opacity:.75}
+.ev--live{background:var(--cv-accent-tint);border:1px solid var(--cv-accent)}
+.ev--next{background:var(--cv-sunken);border:1px solid var(--cv-border-strong)}
+.nowline{position:absolute;left:40px;right:0;height:0;border-top:1.6px solid var(--live);z-index:3}
+.nowline::before{content:"";position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--live)}
+
+.note{max-width:1600px;margin:0 auto;padding:26px;font-size:12.5px;color:var(--cv-muted);line-height:1.65}
+.note b{color:var(--cv-ink)}
+.note code{background:var(--cv-sunken);border:1px solid var(--cv-border);padding:1px 5px;border-radius:5px;font-size:11.5px}
+@media(max-width:1400px){.shell{grid-template-columns:232px 1fr}.rail{display:none}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- NAV -->
+  <nav class="nav">
+    <div class="brand"><div class="brand__mark">C8</div><div><div class="brand__name">Cre8 Visions</div><div class="brand__sub">Agency</div></div></div>
+    <div class="nav__title">Daily</div>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>Today</a>
+    <a class="nav__item nav__item--on" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>Meetings<span class="nav__badge">2</span></a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>Pipeline</a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>Prospects</a>
+    <div class="nav__title">Work</div>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 11a3 3 0 1 0 0-6"/><path d="M18 20a5.6 5.6 0 0 0-2-4.3"/></svg>Clients</a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="13" rx="1.5"/><rect x="14" y="3" width="7" height="8" rx="1.5"/></svg>Tasks<span class="nav__badge">7</span></a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><path d="M14 2H6.5A1.5 1.5 0 0 0 5 3.5v17A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 2v5h5"/></svg>Proposals</a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Money</a>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 8a5 5 0 0 1 0 8"/></svg>Marketing</a>
+    <div class="nav__title">Workspace</div>
+    <a class="nav__item" href="#"><svg class="nav__ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>More</a>
+    <div class="nav__kb"><b>Knowledge base</b><span>412 documents indexed from OneDrive · synced 14 min ago</span></div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+    <header class="head">
+      <div>
+        <h1>Meetings</h1>
+        <p>Saturday, 26 December · 2 today, 1 waiting on a follow-up</p>
+      </div>
+      <div class="head__right">
+        <button class="ctl"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search</button>
+        <button class="ctl ctl--p"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Connect a calendar</button>
+        <button class="ctl" id="themeBtn"><svg id="themeIco" viewBox="0 0 24 24"></svg><span id="themeTxt">Light</span></button>
+        <div class="avatar">BK</div>
+      </div>
+    </header>
+
+    <!-- CONNECTED CALENDARS -->
+    <div class="cals">
+      <span class="cals__l">Calendars</span>
+      <span class="cal"><i class="cal__i" style="background:#1A73E8">G</i>Google <svg class="cal__ok" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></span>
+      <span class="cal"><i class="cal__i" style="background:#0F6CBD">O</i>Outlook <svg class="cal__ok" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></span>
+      <span class="cal"><i class="cal__i" style="background:#2D8CFF">Z</i>Zoom <svg class="cal__ok" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></span>
+      <span class="cal cal--add">+ Add</span>
+      <span class="cals__sync">Synced 4 min ago</span>
+    </div>
+
+    <!-- LIVE / NEXT MEETING, WITH THE PREP BRIEF -->
+    <div class="live">
+      <div class="live__top"><span class="live__now"><i class="live__dot"></i>Happening now</span></div>
+      <div class="live__t">Menovia — December check-in</div>
+      <div class="live__m">7:30 – 8:30 PM · Dr. Khadra Kahin, Bree Kemp · Zoom · Menovia / Web development</div>
+      <div class="live__btns">
+        <a class="btn btn--join" href="#"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>Join</a>
+        <a class="btn btn--ghost" href="#"><svg viewBox="0 0 24 24"><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3"/><circle cx="12" cy="12" r="3.4"/></svg>Prep me</a>
+        <a class="btn btn--ghost" href="#"><svg viewBox="0 0 24 24"><path d="M14 2H6.5A1.5 1.5 0 0 0 5 3.5v17A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 2v5h5"/></svg>Take notes</a>
+      </div>
+
+      <div class="prep">
+        <div class="prep__c">
+          <div class="prep__l">Walking in, you should know</div>
+          <div class="prep__i"><i></i><span><b>2 tasks blocked 9 days</b> — both waiting on her booking-system API key. Longest block this quarter.</span></div>
+          <div class="prep__i"><i></i><span><b>$2,400 outstanding</b>, invoice sent 3 Dec, not yet overdue.</span></div>
+          <div class="prep__i"><i></i><span><b>2 unanswered comments</b> on the homepage preview, left 3 hours ago.</span></div>
+        </div>
+        <div class="prep__c">
+          <div class="prep__l">You said last time (28 Nov)</div>
+          <div class="prep__i"><i></i><span>Booking flow would be live "before the holidays" — it is not, and the block above is why.</span></div>
+          <div class="prep__i"><i></i><span>She asked about adding a second practitioner. No proposal has gone out for it.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NEEDS A FOLLOW-UP -->
+    <section class="sec">
+      <div class="sec__h">
+        <span class="sec__t">Needs a follow-up</span><span class="sec__c">1</span>
+        <a class="more" href="#">All meetings →</a>
+      </div>
+      <div class="card">
+        <div class="m">
+          <div class="m__time">Dec 22<span>2:00 PM</span></div>
+          <div class="m__av"><i style="background:#3B5BFF">MA</i><i style="background:#9B5BFF">BK</i></div>
+          <div class="m__b">
+            <div class="m__t">Metro Atlanta Urban Farm — handover call</div>
+            <div class="m__s">Notes captured · no action items, no follow-up sent · 4 days ago</div>
+          </div>
+          <div class="m__r"><span class="chip chip--amber">Loose end</span><a class="lnk" href="#">Review →</a></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACTION ITEMS FROM THE LAST MEETING -->
+    <section class="sec">
+      <div class="sec__h">
+        <span class="sec__t">From "Digital Watch Bandz — sprint review"</span>
+        <span class="chip chip--gray">Yesterday</span>
+        <a class="more" href="#">Full notes →</a>
+      </div>
+      <div class="card">
+        <div class="ai">
+          <div class="ai__box ai__box--on"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div>
+          <div class="ai__b">
+            <div class="ai__t">Send the revised product-page mockups by Friday</div>
+            <div class="ai__m"><span class="chip chip--blue">On the board</span> Digital Watch Bandz · due 2 Jan · assigned to you</div>
+          </div>
+        </div>
+        <div class="ai">
+          <div class="ai__box"></div>
+          <div class="ai__b">
+            <div class="ai__t">Confirm whether they want Shopify Payments or keep Stripe</div>
+            <div class="ai__m">Suggested from the transcript · 00:14:32</div>
+          </div>
+          <button class="ai__add">+ Add to board</button>
+        </div>
+        <div class="ai">
+          <div class="ai__box"></div>
+          <div class="ai__b">
+            <div class="ai__t">Quote the extra 3 landing pages they asked about</div>
+            <div class="ai__m">Suggested from the transcript · 00:31:08 · looks like new scope</div>
+          </div>
+          <button class="ai__add">+ Draft a proposal</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RECENT -->
+    <section class="sec">
+      <div class="sec__h"><span class="sec__t">Recent meetings</span><a class="more" href="#">All meetings →</a></div>
+      <div class="card">
+        <div class="m">
+          <div class="m__time">Dec 25<span>11:00 AM</span></div>
+          <div class="m__av"><i style="background:#1F6B3A">DW</i><i style="background:#9B5BFF">BK</i></div>
+          <div class="m__b"><div class="m__t">Digital Watch Bandz — sprint review</div>
+            <div class="m__s">42 min · 3 action items · 1 on the board</div></div>
+          <div class="m__r"><span class="chip chip--green">Summarised</span><a class="lnk" href="#">Open →</a></div>
+        </div>
+        <div class="m">
+          <div class="m__time">Dec 23<span>9:30 AM</span></div>
+          <div class="m__av"><i style="background:#6B2FB8">DP</i><i style="background:#9B5BFF">BK</i></div>
+          <div class="m__b"><div class="m__t">Dropship Plug — conversion audit walkthrough</div>
+            <div class="m__s">58 min · 5 action items · all on the board</div></div>
+          <div class="m__r"><span class="chip chip--green">Summarised</span><a class="lnk" href="#">Open →</a></div>
+        </div>
+        <div class="m">
+          <div class="m__time">Dec 22<span>2:00 PM</span></div>
+          <div class="m__av"><i style="background:#3B5BFF">MA</i><i style="background:#9B5BFF">BK</i></div>
+          <div class="m__b"><div class="m__t">Metro Atlanta Urban Farm — handover call</div>
+            <div class="m__s">31 min · no action items captured</div></div>
+          <div class="m__r"><span class="chip chip--amber">Loose end</span><a class="lnk" href="#">Open →</a></div>
+        </div>
+        <div class="m">
+          <div class="m__time">Dec 19<span>4:00 PM</span></div>
+          <div class="m__av"><i style="background:#A8440A">SH</i><i style="background:#9B5BFF">BK</i></div>
+          <div class="m__b"><div class="m__t">AVORI — intro call</div>
+            <div class="m__s">28 min · 2 action items · prospect, not yet a client</div></div>
+          <div class="m__r"><span class="chip chip--violet">Prospect</span><a class="lnk" href="#">Open →</a></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- RIGHT RAIL: THE CALENDAR -->
+  <aside class="rail">
+    <div class="seg"><button class="on">Day</button><button>Week</button><button>Month</button></div>
+    <div class="rail__d">
+      <div><div class="rail__dt">Saturday, Dec 26</div><div class="rail__ds">2 meetings · 1h 30m booked</div></div>
+      <div class="rail__nav">
+        <button><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <button><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+    </div>
+
+    <div class="upnext">
+      <div class="upnext__l"><i class="live__dot" style="width:6px;height:6px"></i>Up next · Now</div>
+      <div class="upnext__t">Menovia — December check-in</div>
+      <div class="upnext__m">7:30 – 8:30 PM · Dr. Khadra Kahin</div>
+      <div class="upnext__b">
+        <a class="btn btn--sm btn--w" href="#"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>Join</a>
+        <a class="btn btn--sm btn--o" href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Prep me</a>
+      </div>
+    </div>
+
+    <div class="tl">
+      <div class="tl__r"><div class="tl__h">1 PM</div><div class="tl__l"></div></div>
+      <div class="tl__r"><div class="tl__h">2 PM</div><div class="tl__l"></div></div>
+      <div class="tl__r"><div class="tl__h">3 PM</div><div class="tl__l"></div></div>
+      <div class="tl__r"><div class="tl__h">4 PM</div><div class="tl__l"></div></div>
+      <div class="tl__r"><div class="tl__h">5 PM</div><div class="tl__l"></div></div>
+      <div class="tl__r"><div class="tl__h">6 PM</div><div class="tl__l"></div></div>
+      <div class="tl__r"><div class="tl__h">7 PM</div><div class="tl__l"></div></div>
+      <div class="tl__r"><div class="tl__h">8 PM</div><div class="tl__l"></div></div>
+      <div class="ev ev--past" style="top:54px;height:40px">
+        <div class="ev__t">Skool community — content block</div><div class="ev__m">2:00 PM · personal</div>
+      </div>
+      <div class="ev ev--live" style="top:307px;height:46px">
+        <div class="ev__t">Menovia — December check-in</div><div class="ev__m">7:30 PM · Zoom</div>
+      </div>
+      <div class="nowline" style="top:322px"></div>
+    </div>
+
+    <button class="ctl" style="justify-content:center"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add another calendar</button>
+  </aside>
+</div>
+
+<div class="note">
+  <p><b>Why the main panel is not empty.</b> The reference app leaves it blank because there a meeting is the whole product. Here a meeting belongs to a client, and that client has a project, tasks, money and open comments — so the panel is the half a calendar cannot do: <b>prep before, outcomes after</b>.</p>
+  <p style="margin-top:10px"><b>What each piece reads.</b>
+  Calendars strip → a new <code>calendar_connections</code> table (Google / Microsoft Graph / Zoom OAuth) ·
+  the meeting itself → a new <code>meetings</code> table joined to <code>clients</code> and <code>client_projects</code> ·
+  <b>Prep me</b> → the agent loop you already have, over <code>project_tasks</code> (blocked, and for how long), <code>project_invoices</code>, the feedback board's open comments, and the last meeting's own notes ·
+  <b>Action items</b> → suggested from the transcript, and <b>"Add to board" writes a real row to <code>project_tasks</code></b>, which is the whole point — a decision made out loud becomes work on the board without being retyped ·
+  <b>Needs a follow-up</b> → meetings with notes but no action items and no sent follow-up. That is the one genuinely new idea here, and it is the thing that actually leaks money.</p>
+  <p style="margin-top:10px"><b>Open question for you, in the page:</b> "Prep me" assumes you want the brief <em>before</em> you join. The alternative is it runs automatically 15 minutes ahead and is just there. Say which and I will mock that instead.</p>
+</div>
+
+<script>
+  const root=document.documentElement, btn=document.getElementById('themeBtn'),
+        txt=document.getElementById('themeTxt'), ico=document.getElementById('themeIco');
+  const MOON='<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
+  const SUN='<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19"/>';
+  root.setAttribute('data-theme','dark');
+  const paint=()=>{const d=root.getAttribute('data-theme')==='dark';txt.textContent=d?'Light':'Dark';ico.innerHTML=d?SUN:MOON;};
+  paint();
+  btn.addEventListener('click',()=>{root.setAttribute('data-theme',root.getAttribute('data-theme')==='dark'?'light':'dark');paint();});
+</script>
+</body>
+</html>
