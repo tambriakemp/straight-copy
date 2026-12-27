@@ -44,6 +44,7 @@ const McpAuthorize = lazy(() => import("./pages/admin/McpAuthorize.tsx"));
 const ResetPassword = lazy(() => import("./pages/admin/ResetPassword.tsx"));
 const Settings = lazy(() => import("./pages/admin/Settings.tsx"));
 const Projects = lazy(() => import("./pages/admin/Projects.tsx"));
+const Brief = lazy(() => import("./pages/admin/Brief.tsx"));
 const ClientsList = lazy(() => import("./pages/admin/ClientsList.tsx"));
 const Today = lazy(() => import("./pages/admin/Today.tsx"));
 const Portfolio = lazy(() => import("./pages/admin/Portfolio.tsx"));
@@ -170,7 +171,13 @@ const App = () => (
                 /admin/approvals the redirect -- it was the other way round
                 while the page was still called Approvals. */}
             <Route path="/admin" element={<Navigate to="/admin/today" replace />} />
-            <Route path="/admin/briefs" element={<Navigate to="/admin/today" replace />} />
+            {/* The brief is a page again. /admin/today became the
+                dashboard, and everything that was on it — Decide, the Do
+                list, the sections, the calendar, past briefs — lives
+                here. The old /admin/briefs path points at it rather than
+                at the dashboard, which is what it meant all along. */}
+            <Route path="/admin/brief" element={<RequireAdmin><Brief /></RequireAdmin>} />
+            <Route path="/admin/briefs" element={<Navigate to="/admin/brief" replace />} />
             <Route path="/admin/projects" element={<RequireAdmin><Projects /></RequireAdmin>} />
             <Route path="/admin/clients" element={<RequireAdmin><ClientsList /></RequireAdmin>} />
             <Route path="/admin/proposals" element={<RequireAdmin><Proposals /></RequireAdmin>} />

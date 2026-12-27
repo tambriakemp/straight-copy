@@ -1,717 +1,451 @@
-// Today — the landing page for the .cv-admin shell (CRE-332 Phase 2).
-// Read-only (besides check-off), no schema change beyond the two new brief
-// columns below — every query here already exists elsewhere.
+// Today — the dashboard, built to design/dashboard-mock.html.
 //
-// CRE-335: every Needs-you-now item and every brief line gets a checkbox.
-// Checking one writes brief_item_completions (via complete-brief-item,
-// see src/lib/briefItemCompletions.ts) instead of Bree telling Ara in chat.
-// Checked items stay visible, struck through, with an Undo — they are
-// never removed from the underlying data here.
+// Everything that used to be on this page is still in the app. The brief,
+// the Decide card, the Do list, the calendar and every past brief moved
+// WHOLE to /admin/brief; nothing was deleted. The insight strip below the
+// cards is the brief's own top line and links straight to it, which is
+// the route Bree will actually use — she reads the headline here and goes
+// to the brief when it says something she has to act on.
 //
-// CRE-388: re-layout. The brief's own markdown "Needs You" section is
-// retired outright — its structured rows (Brief.needs_you) merge into the
-// one live "Needs you now" panel instead, so there's a single list. Every
-// section (Needs you now, In flight / stuck, Calendar, Pipeline,
-// Approvals, Done timeline in the center; Top line, Money, Connections in
-// the right sidebar) is its own bordered card with an icon + count badge
-// in the header, instead of all living inside one shared "Morning brief"
-// card where titles got lost. The Morning/Past brief picker shrinks to a
-// small control card; whichever brief it points at drives every section
-// below it.
+// The mock's closing note names the table behind every element, and that
+// rule held: four figures, three charts, a table and a feed, each reading
+// something real. Where the mock asked for data this database does not
+// have, the card says what it IS showing rather than inventing the rest
+// — see "Where it came from" below.
+
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Newspaper, RefreshCw, Sparkles } from "lucide-react";
+import {
+  AlertTriangle, CalendarDays, Columns3, DollarSign, Send, Sparkles, TrendingUp,
+} from "lucide-react";
 import AdminLayout from "@/components/admin/AdminLayout";
-import PageHeader from "@/components/admin/cv/PageHeader";
-import Card from "@/components/admin/cv/Card";
-import KpiCard from "@/components/admin/cv/KpiCard";
-import EmptyState from "@/components/admin/cv/EmptyState";
-import SectionCard from "@/components/admin/cv/SectionCard";
-import BriefCheckItem from "@/components/admin/cv/BriefCheckItem";
-import NeedsYouRow from "@/components/admin/cv/NeedsYouRow";
-import WeeklyCalendarCard from "@/components/admin/cv/WeeklyCalendarCard";
-import ActivityCard from "@/components/admin/cv/ActivityCard";
-import ThroughputCard from "@/components/admin/cv/ThroughputCard";
-import MoneyCard from "@/components/admin/cv/MoneyCard";
-import PipelineBriefCard from "@/components/admin/cv/PipelineBriefCard";
-import { LinkifiedText } from "@/components/admin/cv/IssueLinks";
 import { supabase } from "@/integrations/supabase/client";
 import { formatMoney, loadAdminOperations, type AdminOperations } from "@/lib/adminOperations";
-import { collectedByMonth, isChase, isPaid, isVoid, type MoneyInvoice } from "@/lib/moneyRollup";
-import {
-  deltaOf, openTaskCount, openTaskSeries, proposalsOut,
-  type ActivityLike, type TaskLike,
-} from "@/lib/dashboardKpis";
+import { byClient, collectedByMonth, isChase, type MoneyInvoice } from "@/lib/moneyRollup";
 import { useNeedsYouNow } from "@/lib/needsYouNow";
-import { useBriefs, type Brief, type BriefItem, type BriefSection } from "@/lib/briefs";
-import { useBriefItemCompletions } from "@/lib/briefItemCompletions";
-import { useDecideActions } from "@/lib/decideActions";
-import { buildNeedsYouRows, splitTodayRows, type NeedsYouFilterTag, type NeedsYouRowData } from "@/lib/needsYouRows";
-import { briefHeadline, formatMoment } from "@/lib/briefFormat";
-import DecideCard from "@/components/admin/cv/DecideCard";
+import { useBriefs } from "@/lib/briefs";
+import { projectSignal, useProjectDirectory } from "@/lib/projectDirectory";
+import {
+  areaPaths, collectedByWeek, deltaOf, formatDelta, openTaskCount, openTaskSeries,
+  proposalsOut, recentActivity, shortAgo, throughputByWeek,
+  type ActivityLike, type Delta, type TaskLike,
+} from "@/lib/dashboardKpis";
 
-// CRE-391: Approvals and In flight joined Agents/Clients/Money as their own
-// filter tags once their cards merged into this one list — see the table
-// on CRE-391 for what each tag actually matches. A tag with zero open rows
-// is hidden rather than shown as a dead "0" filter (All always stays).
-//
-// The Admin Journeys canvas splits that one list in two — Decide and Do —
-// so "approvals" leaves this set: an approval is no longer a filter on
-// this list, it IS the other list. The rest stay, still hidden at zero.
-const FILTERS: Array<{ key: "all" | NeedsYouFilterTag; label: string }> = [
-  { key: "all", label: "All" },
-  { key: "tasks", label: "Tasks" },
-  { key: "clients", label: "Clients" },
-  { key: "money", label: "Money" },
-  { key: "in_flight", label: "In flight" },
-];
-
-// Stable id for a brief line: the ingest routine's own `id` once it sends
-// one (CRE-335 §3), otherwise a key scoped to this one brief instance so
-// the checkbox still works for older/un-migrated briefs — it just won't be
-// recognized as "already done" on a future, differently-worded brief.
-function briefItemId(briefId: string, sectionIdx: number, itemIdx: number, item: BriefItem): string {
-  return item.id ?? `${briefId}:${sectionIdx}:${itemIdx}`;
-}
-
-// The issue a brief line names, when Ara sends one.
-//
-// There used to be a fallback that parsed the identifier out of the link,
-// matching the URL shape of the external board. That board is gone, so the
-// fallback could only ever match a stale link — the explicit field is now
-// the only source.
-function briefItemIssue(item: BriefItem): string | null {
-  return item.issue ?? null;
-}
-
-// CRE-358/CRE-366: a brief whose structured field is present and non-empty
-// gets the redesigned card; the matching markdown heading is then
-// superseded (hidden) so Ara's old free-text version never doubles up.
-function hasCalendarCard(brief: Brief): boolean {
-  return Array.isArray(brief.calendar_events) && brief.calendar_events.length > 0;
-}
-function hasMoneyStats(brief: Brief): boolean {
-  return Boolean(brief.money_stats?.cards?.length);
-}
-function hasApprovals(brief: Brief): boolean {
-  return Boolean(brief.approvals?.length);
-}
-function hasInFlightItems(brief: Brief): boolean {
-  return Boolean(brief.in_flight?.length);
-}
-
-const CALENDAR_HEADINGS = new Set(["calendar"]);
-const MONEY_HEADINGS = new Set(["money"]);
-const DONE_HEADINGS = new Set(["done", "done since last digest", "since last digest"]);
-const APPROVAL_HEADINGS = new Set(["approvals", "awaiting your approval", "awaiting approval", "decisions"]);
-const IN_FLIGHT_HEADINGS = new Set(["in flight", "in flight / stuck", "in flight/stuck", "stuck"]);
-// CRE-388: scratched outright, not conditional on a structured field being
-// present like the sets above — the markdown "Needs You" section never
-// renders again, full stop. Its rows live in the merged live panel.
-const NEEDS_YOU_HEADINGS = new Set(["needs you", "needs you now"]);
-const TOP_LINE_HEADINGS = new Set(["top line"]);
-const CONNECTIONS_HEADINGS = new Set(["connections"]);
-const SIDEBAR_HEADINGS = new Set([...TOP_LINE_HEADINGS, ...CONNECTIONS_HEADINGS, ...MONEY_HEADINGS]);
-
-function supersededHeadingsFor(brief: Brief): Set<string> {
-  // CRE-391: Done is retired outright, not conditional on a structured
-  // field like the sets below — its markdown heading never renders again
-  // either, same treatment as NEEDS_YOU_HEADINGS in splitBriefSections.
-  const hide = new Set<string>(DONE_HEADINGS);
-  if (hasCalendarCard(brief)) for (const h of CALENDAR_HEADINGS) hide.add(h);
-  if (hasMoneyStats(brief)) for (const h of MONEY_HEADINGS) hide.add(h);
-  if (hasApprovals(brief)) for (const h of APPROVAL_HEADINGS) hide.add(h);
-  if (hasInFlightItems(brief)) for (const h of IN_FLIGHT_HEADINGS) hide.add(h);
-  return hide;
-}
-
-/** Splits a brief's free-text sections into "center" (the leftover
- *  markdown sections with no redesigned card yet) and "sidebar" (Top
- *  line / Connections, plus Money's own markdown fallback when it hasn't
- *  sent money_stats). Empty sections, the scratched Needs You section, and
- *  anything superseded by a structured card are dropped entirely. */
-function splitBriefSections(brief: Brief): { center: BriefSection[]; sidebar: BriefSection[] } {
-  const superseded = supersededHeadingsFor(brief);
-  const center: BriefSection[] = [];
-  const sidebar: BriefSection[] = [];
-  for (const s of brief.sections) {
-    if (!s.items.length) continue;
-    const heading = s.heading.trim().toLowerCase();
-    if (NEEDS_YOU_HEADINGS.has(heading)) continue;
-    if (superseded.has(heading)) continue;
-    if (SIDEBAR_HEADINGS.has(heading)) sidebar.push(s);
-    else center.push(s);
-  }
-  return { center, sidebar };
-}
-
-function MarkdownSectionCard({
-  brief, section, sectionIdx, isDone, complete, undo,
-}: {
-  brief: Brief;
-  section: BriefSection;
-  sectionIdx: number;
-  isDone: (id: string) => boolean;
-  complete: ReturnType<typeof useBriefItemCompletions>["complete"];
-  undo: ReturnType<typeof useBriefItemCompletions>["undo"];
-}) {
-  return (
-    <SectionCard title={section.heading} count={section.items.length}>
-      <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
-        {section.items.map((item, j) => {
-          const id = briefItemId(brief.id, sectionIdx, j, item);
-          const issue = briefItemIssue(item);
-          // Brief lines carry no embedded links of their own any more, so
-          // `item.link` always wraps the whole line — there is nothing left
-          // that could nest an <a> inside an <a>.
-          return (
-            <li key={j}>
-              <BriefCheckItem
-                done={isDone(id)}
-                onComplete={() => complete({
-                  item_id: id, item_text: item.text, issue_identifier: issue,
-                  brief_date: brief.created_at.slice(0, 10),
-                })}
-                onUndo={() => undo(id)}
-              >
-                {item.link && !false ? (
-                  <a href={item.link} target="_blank" rel="noreferrer" style={{ color: "inherit" }}>{item.text}</a>
-                ) : (
-                  <LinkifiedText text={item.text} />
-                )}
-              </BriefCheckItem>
-            </li>
-          );
-        })}
-      </ul>
-    </SectionCard>
-  );
-}
+const DONUT_COLOURS = ["var(--cv-accent)", "#9B5BFF", "#3AB0FF", "#6FD494", "var(--cv-faint)"];
 
 export default function Today() {
   const navigate = useNavigate();
   const [ops, setOps] = useState<AdminOperations | null>(null);
-  const [agentsEnabled, setAgentsEnabled] = useState<number | null>(null);
-  // Status and the two timestamps, nothing else. Today prints one number
-  // and one trend line from these; selecting the whole row for every task
-  // in the agency to do that would be the page's biggest query by far.
   const [tasks, setTasks] = useState<TaskLike[] | null>(null);
   const [activity, setActivity] = useState<ActivityLike[] | null>(null);
-  const [filter, setFilter] = useState<"all" | NeedsYouFilterTag>("all");
-  const [briefTab, setBriefTab] = useState<"morning" | "past">("morning");
-  const [hiddenDecideIds, setHiddenDecideIds] = useState<Set<string>>(new Set());
-  const { items: needsYouNow, reload: reloadNeedsYouNow } = useNeedsYouNow();
-  const { briefs, selected, setSelected, current, latestMorning, reload: reloadBriefs } = useBriefs();
-  const { isDone, complete, undo, reload: reloadCompletions } = useBriefItemCompletions();
-  const { isSnoozed, snooze, pick, ask } = useDecideActions();
+  const [runs, setRuns] = useState(0);
+  const { items: needsYouNow } = useNeedsYouNow();
+  const { current } = useBriefs();
+  const directory = useProjectDirectory();
 
-  const loadOps = () => {
-    loadAdminOperations().then(setOps).catch((error) => toast.error(error.message || "Failed to load client status"));
-  };
-  const loadTasks = () => {
+  useEffect(() => {
+    loadAdminOperations().then(setOps).catch((e) => toast.error(e.message || "Failed to load"));
+
     supabase.from("project_tasks").select("status, created_at, completed_at")
       .then(({ data, error }) => {
-        // Reported, not thrown: losing the task query should cost this
-        // page one card, not the brief it opens with.
         if (error) { toast.error(error.message); return; }
         setTasks((data ?? []) as TaskLike[]);
       });
-  };
-  const loadActivity = () => {
+
     supabase.from("activity_events")
       .select("id, kind, title, description, actor, occurred_at")
-      .order("occurred_at", { ascending: false })
-      .limit(40)
+      .order("occurred_at", { ascending: false }).limit(40)
       .then(({ data, error }) => {
         if (error) { toast.error(error.message); return; }
         setActivity((data ?? []) as ActivityLike[]);
       });
-  };
-  const loadAgentStatus = () => {
-    supabase.from("agents").select("enabled").then(({ data, error }) => {
-      if (error) { toast.error(error.message); return; }
-      setAgentsEnabled((data ?? []).filter((a) => a.enabled).length);
-    });
-  };
-  useEffect(() => { loadOps(); loadAgentStatus(); loadTasks(); loadActivity(); }, []);
 
-  const syncNow = () => {
-    loadOps(); loadAgentStatus(); loadTasks(); loadActivity();
-    reloadNeedsYouNow(); reloadBriefs(); reloadCompletions();
-    toast.success("Syncing…");
-  };
+    // What the orb reads. A run that started and has not finished is the
+    // only thing that makes it live; a count of ENABLED agents says
+    // nothing about whether anything is happening right now.
+    supabase.from("agent_runs").select("id").is("finished_at", null)
+      .then(({ data }) => setRuns((data ?? []).length));
+  }, []);
 
-  const proposalsPending = (ops?.proposals ?? []).filter((p) => p.status === "sent" && !p.client_signed_at);
-  const invoicesSent = (ops?.invoices ?? []).filter((i) => i.status === "sent");
-  const today = new Date().toISOString().slice(0, 10);
-  const overdueInvoices = invoicesSent.filter((i) => i.due_date && i.due_date < today);
-  const upcoming = invoicesSent.filter((i) => i.due_date && i.due_date >= today).slice(0, 6);
+  const invoices = useMemo(() => (ops?.invoices ?? []) as MoneyInvoice[], [ops]);
 
-  // Whichever brief the Morning/Past control points at drives every
-  // section below it — Calendar, Pipeline, Approvals, In flight and the
-  // merged Needs-you-now narrative rows all read from this one brief. Done
-  // is retired (CRE-391) — it's never read here, regardless of brief.
-  const activeBrief = briefTab === "morning" ? latestMorning : current;
-  const narrativeNeedsYou = useMemo(() => activeBrief?.needs_you ?? [], [activeBrief]);
-
-  const openLiveNeedsYouNow = useMemo(
-    () => (needsYouNow ?? []).filter((item) => !isDone(item.id)),
-    [needsYouNow, isDone],
-  );
-  const prospectsToReview = useMemo(
-    () => openLiveNeedsYouNow.filter((item) => item.kind === "prospect approvals").length,
-    [openLiveNeedsYouNow],
-  );
-
-  // CRE-391: live items, the brief's approvals / in-flight cards and its
-  // narrative needs-you lines all merge into one row list, each row
-  // carrying its own filter tag — see needsYouRows.ts. `allRows` is the
-  // full merge (deduped by issue id — CRE-393 §A.3); checking an
-  // item off is acknowledgement, not resolution (CRE-335 §4), so it still
-  // shows here, struck through, just excluded from the counts/badges below
-  // (`openRows`).
-  const allRows = useMemo(
-    () => buildNeedsYouRows({
-      live: needsYouNow, narrative: narrativeNeedsYou,
-      approvals: activeBrief?.approvals, inFlight: activeBrief?.in_flight,
-    }),
-    [needsYouNow, narrativeNeedsYou, activeBrief],
-  );
-  // Decide is what an agent is stopped on; Do is your own work. Split by
-  // source, in needsYouRows.ts, so the rule is testable.
-  const { decide: decideRows, todo: doRows } = useMemo(() => splitTodayRows(allRows), [allRows]);
-  // CRE-393 §B.4: a card Bree snoozed, one this tab already fired an
-  // (un-undone) pick/merge for, or one a *prior* pick already persisted to
-  // brief_item_completions (CRE-393 bug, 2026-10-12: a pick used to only
-  // write an audit row and relay to Ara — nothing the source query reads —
-  // so the card came back on every reload) drops out of Decide. Unlike Do
-  // rows, which stay visible struck through once done (CRE-335 §4 —
-  // acknowledgement, not resolution), a Decide card has nothing to strike
-  // through: DecideCard ends in a button, not a checkbox, so once answered
-  // it should just be gone.
-  const visibleDecideRows = useMemo(
-    () => decideRows.filter((r) => !isSnoozed(r.id) && !hiddenDecideIds.has(r.id) && !isDone(r.id)),
-    [decideRows, isSnoozed, hiddenDecideIds, isDone],
-  );
-  // ---- the four figures at the top -------------------------------
   const money = useMemo(() => {
-    const invoices = (ops?.invoices ?? []) as MoneyInvoice[];
     const months = collectedByMonth(invoices, 6);
-    const outstanding = invoices.filter((i) => isChase(i))
-      .reduce((t, i) => t + i.amount_cents, 0);
-    const toBill = invoices.filter((i) => !isVoid(i) && !isPaid(i) && !isChase(i))
-      .reduce((t, i) => t + i.amount_cents, 0);
-    return { months, outstanding, toBill, thisMonth: months[months.length - 1]?.cents ?? 0 };
-  }, [ops]);
+    return {
+      months,
+      weeks: collectedByWeek(invoices, 10),
+      thisMonth: months[months.length - 1]?.cents ?? 0,
+      outstanding: invoices.filter(isChase).reduce((t, i) => t + i.amount_cents, 0),
+      delta: deltaOf(months.map((m) => m.cents)),
+    };
+  }, [invoices]);
 
   const work = useMemo(() => {
     const rows = tasks ?? [];
-    const series = openTaskSeries(rows, 8);
-    const blocked = rows.filter((t) => t.status === "blocked").length;
-    return { open: openTaskCount(rows), series, blocked };
+    const series = openTaskSeries(rows, 10);
+    return {
+      open: openTaskCount(rows),
+      series,
+      blocked: rows.filter((t) => t.status === "blocked").length,
+      delta: deltaOf(series),
+      throughput: throughputByWeek(rows, 10),
+    };
   }, [tasks]);
 
-  const outProposals = useMemo(() => proposalsOut(ops?.proposals ?? []), [ops]);
+  const out = useMemo(() => proposalsOut(ops?.proposals ?? []), [ops]);
 
-  const openDecide = useMemo(() => visibleDecideRows.filter((r) => !isDone(r.id)), [visibleDecideRows, isDone]);
-  const openRows = useMemo(() => doRows.filter((row) => !isDone(row.id)), [doRows, isDone]);
-  const totalOpenNeedsYou = openRows.length;
+  // Who the money came from. The mock asked for a split by SOURCE, which
+  // only revenue_entries carries — and every row there has a venture_id,
+  // so it is venture money, not agency money. Agency money lives in
+  // project_invoices and has no source column at all. By client is the
+  // same question answered with a column that exists, and the card's
+  // subtitle says which it is rather than letting the title imply the
+  // other.
+  const mix = useMemo(() => {
+    const ids = [...new Set(invoices.map((i) => i.client_id))];
+    const rows = byClient(invoices, ids)
+      .map((c) => ({ id: c.clientId, name: ops?.clientNames?.[c.clientId] ?? "Unknown", cents: c.paidCents }))
+      .filter((c) => c.cents > 0)
+      .sort((a, b) => b.cents - a.cents);
+    const top = rows.slice(0, 4);
+    const rest = rows.slice(4).reduce((t, c) => t + c.cents, 0);
+    const slices = rest > 0 ? [...top, { id: "other", name: "Everyone else", cents: rest }] : top;
+    return { slices, total: slices.reduce((t, c) => t + c.cents, 0) };
+  }, [invoices, ops]);
 
-  const bucketCounts = useMemo(() => {
-    const counts: Record<"all" | NeedsYouFilterTag, number> = {
-      all: totalOpenNeedsYou, tasks: 0, clients: 0, money: 0, approvals: 0, in_flight: 0,
-    };
-    // `approvals` stays in the record so the type still covers every tag,
-    // but no Do row carries it — they all went to Decide.
-    for (const row of openRows) counts[row.tag] += 1;
-    return counts;
-  }, [openRows, totalOpenNeedsYou]);
+  const topLine = useMemo(() => {
+    const section = current?.sections?.find((s) => s.heading.trim().toLowerCase() === "top line");
+    return section?.items?.find((i) => (i.text ?? "").trim().length > 0)?.text ?? null;
+  }, [current]);
 
-  // A tag with nothing open hides itself rather than sitting there as a
-  // dead "0" filter — except All (always shown) and whichever tag is
-  // currently selected (so picking one doesn't make its own tab vanish
-  // the moment its last row gets checked off).
-  const visibleFilters = useMemo(
-    () => FILTERS.filter((f) => f.key === "all" || f.key === filter || bucketCounts[f.key] > 0),
-    [bucketCounts, filter],
-  );
-  const needsYouHint = useMemo(() => {
-    const parts = FILTERS
-      .filter((f) => f.key !== "all" && bucketCounts[f.key] > 0)
-      .map((f) => `${bucketCounts[f.key]} ${f.label.toLowerCase()}`);
-    return parts.length ? parts.join(" · ") : "Nothing waiting";
-  }, [bucketCounts]);
-
-  const needsYouRows = useMemo(
-    () => (filter === "all" ? doRows : doRows.filter((row) => row.tag === filter)),
-    [doRows, filter],
-  );
-
-  const sectionsSplit = activeBrief ? splitBriefSections(activeBrief) : null;
-  const sidebarTopLine = sectionsSplit?.sidebar.find((s) => TOP_LINE_HEADINGS.has(s.heading.trim().toLowerCase()));
-  const sidebarConnections = sectionsSplit?.sidebar.find((s) => CONNECTIONS_HEADINGS.has(s.heading.trim().toLowerCase()));
-  const sidebarMoneyMarkdown = sectionsSplit?.sidebar.find((s) => MONEY_HEADINGS.has(s.heading.trim().toLowerCase()));
-
-  // Brief label, the way the canvas writes it: the brief's own title, its
-  // date, and when it landed. Not a fixed page subtitle — which brief you
-  // are reading is the single most useful thing in this header, and a
-  // catch-up brief posted Saturday evening reads very differently from
-  // Monday's 8am one.
-  const briefLabel = activeBrief
-    ? briefHeadline(activeBrief.title, activeBrief.created_at)
-    : "No brief yet";
-
-  // The cutoff pill on the top line. Derived, not a field: the soonest
-  // deadline among the things waiting on a decision IS the cutoff, and
-  // inventing a column for it would just be somewhere else to forget to
-  // write.
-  const soonestDeadline = formatMoment(decideRows.map((r) => r.deadline).filter(Boolean)[0]);
-
-  const topLineItems = sidebarTopLine?.items ?? [];
-
-  // CRE-393 §B.1: every button's result path — update the task,
-  // wake the owning agent, remove the card, show a short undo first.
-  //
-  // Merge is the deliberate exception to the undo window: by the time the
-  // server can say a merge actually happened, it has happened — a button
-  // on a GitHub merge that claims to "undo" it for five seconds would be
-  // lying, so merge picks go straight through instead (the non-auto-merge
-  // confirm step upstream of this is the real safety gate for that case —
-  // see DecideCard's confirm box). Every other decision type gets the
-  // optimistic hide + 5s "Undo" toast.
-  //
-  // CRE-393 bug fix (Bree, 2026-10-12): the pick itself (decide-action) only
-  // ever wrote a decide_actions audit row and relayed to Ara — nothing the
-  // Decide list's own source query (the brief's `approvals` array) reads,
-  // so a card reappeared on every reload no matter which button was
-  // clicked. Persist the resolution the same way a brief checkbox does —
-  // complete-brief-item / brief_item_completions, already read by `isDone`
-  // above — so a reload actually keeps it gone. Best-effort: if this call
-  // fails, the pick itself (and Ara's relay comment) already
-  // went through, so surface it on the console rather than block or revert
-  // the pick.
-  const persistDecideResolution = (row: NeedsYouRowData, option: string) => {
-    supabase.functions.invoke("complete-brief-item", {
-      body: {
-        action: "complete",
-        item_id: row.id,
-        item_text: row.title,
-        issue_identifier: row.taskIds[0] ?? null,
-        brief_date: activeBrief?.created_at.slice(0, 10) ?? null,
-        note: `Picked "${option}" from Decide`,
-      },
-    }).then(({ error, data }) => {
-      if (error || data?.error) {
-        console.warn("complete-brief-item (Decide persist) failed:", error ?? data?.error);
-        return;
-      }
-      reloadCompletions();
-    });
-  };
-
-  const handleDecidePick = (row: NeedsYouRowData) => async (option: string, confirmed?: boolean) => {
-    const base = {
-      row_id: row.id, title: row.title, task_ids: row.taskIds, option,
-      action_type: row.actionType ?? undefined,
-      repo: row.repo ?? undefined, pr_number: row.prNumber ?? undefined,
-      branch: row.branch ?? undefined, base_branch: row.baseBranch ?? undefined,
-    };
-    if (row.actionType === "merge") {
-      const result = await pick({ ...base, confirmed });
-      if (result.ok) {
-        setHiddenDecideIds((s) => new Set(s).add(row.id));
-        persistDecideResolution(row, option);
-      }
-      return result;
-    }
-
-    setHiddenDecideIds((s) => new Set(s).add(row.id));
-    let undone = false;
-    toast(`Bree chose "${option}"`, {
-      description: row.title,
-      duration: 5000,
-      action: {
-        label: "Undo",
-        onClick: () => {
-          undone = true;
-          setHiddenDecideIds((s) => { const next = new Set(s); next.delete(row.id); return next; });
-        },
-      },
-      onAutoClose: async () => {
-        if (undone) return;
-        const result = await pick(base);
-        if (!result.ok) {
-          setHiddenDecideIds((s) => { const next = new Set(s); next.delete(row.id); return next; });
-        } else {
-          persistDecideResolution(row, option);
-        }
-      },
-    });
-    return { ok: true as const };
-  };
+  const live = directory.rows.filter((r) => !r.archived);
+  const feed = recentActivity(activity ?? [], 6);
+  const tableRows = [...live]
+    .sort((a, b) => b.counts.open - a.counts.open)
+    .slice(0, 5);
 
   return (
     <AdminLayout>
-      <div className="cv-admin cv-today" style={{ flex: 1, minHeight: 0, overflow: "auto" }}>
-
-        <header className="cv-today-head">
-          <div style={{ minWidth: 0 }}>
-            <h1 className="cv-today-head__title">Today</h1>
-            <p className="cv-today-head__sub">{briefLabel}</p>
-          </div>
-          <div className="cv-today-head__right">
-            <span className="cv-seg" role="group" aria-label="Which brief">
-              <button
-                type="button"
-                className={`cv-seg__btn ${briefTab === "morning" ? "cv-seg__btn--on" : ""}`}
-                aria-pressed={briefTab === "morning"}
-                onClick={() => setBriefTab("morning")}
-              >
-                Latest brief
-              </button>
-              <button
-                type="button"
-                className={`cv-seg__btn ${briefTab === "past" ? "cv-seg__btn--on" : ""}`}
-                aria-pressed={briefTab === "past"}
-                onClick={() => setBriefTab("past")}
-              >
-                Past briefs
-              </button>
-            </span>
-            <button type="button" className="cv-act" onClick={syncNow}>
-              <RefreshCw size={14} /> Sync now
-            </button>
-          </div>
-        </header>
-
-        {/* The picker only exists while you are picking. It used to be a
-            permanent card at the top of the left column, which spent a
-            whole card on a control you touch once a week. */}
-        {briefTab === "past" && (
-          <Card className="cv-card-pad">
-            {!briefs?.length ? (
-              <EmptyState title="No briefs yet" />
-            ) : (
-              <div style={{ display: "grid", gap: 2 }}>
-                {briefs.map((b) => (
-                  <button
-                    key={b.id}
-                    type="button"
-                    className={`cv-past-brief-row ${b.id === current?.id ? "cv-past-brief-row--active" : ""}`}
-                    onClick={() => setSelected(b.id)}
-                  >
-                    <div className="cv-past-brief-row__title">{b.title}</div>
-                    <div className="cv-past-brief-row__date">{new Date(b.created_at).toLocaleString()}</div>
-                  </button>
-                ))}
-              </div>
-            )}
-          </Card>
-        )}
-
-        {/* Top line — full width and dark, above everything. It was in the
-            right sidebar, which put the one paragraph that frames the whole
-            day beside the day rather than before it. */}
-        {activeBrief && topLineItems.length > 0 && (
-          <section className="cv-topline">
-            <div className="cv-topline__head">
-              <span className="cv-topline__label">Top line</span>
-              {soonestDeadline && <span className="cv-topline__pill">Cutoff {soonestDeadline}</span>}
-            </div>
-            <p className="cv-topline__lede"><LinkifiedText text={topLineItems[0].text} /></p>
-            {topLineItems.slice(1).map((item, i) => (
-              <p key={i} className="cv-topline__note"><LinkifiedText text={item.text} /></p>
-            ))}
-          </section>
-        )}
-
-        {/* Four figures, in the order Bree decided: money first and filled,
-            then what is waiting on her, then the work itself, then what is
-            out with clients. "Decisions waiting" and "Prospects to review"
-            used to sit here and are not stranded — the Decide card below
-            IS the decisions, and Prospects is a nav entry. */}
-        <div className="cv-kpi-row">
-          <KpiCard
-            dark
-            label="Collected this month"
-            value={ops ? formatMoney(money.thisMonth) : "—"}
-            hint={ops
-              ? `${formatMoney(money.outstanding)} owed · ${formatMoney(money.toBill)} still to bill`
-              : undefined}
-            series={money.months.map((m) => m.cents)}
-            delta={deltaOf(money.months.map((m) => m.cents))}
-            onClick={() => navigate("/admin/money")}
-          />
-          <KpiCard
-            label="Needs you"
-            value={needsYouNow ? totalOpenNeedsYou : "—"}
-            hint={needsYouNow ? needsYouHint : undefined}
-            onClick={() => setFilter("all")}
-          />
-          <KpiCard
-            label="Work in flight"
-            value={tasks ? work.open : "—"}
-            hint={tasks
-              ? (work.blocked > 0 ? `${work.blocked} blocked` : "Nothing blocked")
-              : undefined}
-            series={work.series}
-            // Fewer open tasks is the good direction, so the arrow has to
-            // be coloured the other way round from the money card.
-            delta={deltaOf(work.series)}
-            invertDelta
-            onClick={() => navigate("/admin/projects")}
-          />
-          <KpiCard
-            label="Proposals out"
-            value={ops ? outProposals.count : "—"}
-            hint={ops ? `${formatMoney(outProposals.cents)} with clients` : undefined}
-            onClick={() => navigate("/admin/proposals")}
-          />
-        </div>
-
-        <div className="cv-today-body">
-          <div className="cv-center-stack">
-
-            {/* Decide — an agent is holding a set of answers open. Picking
-                a button, snoozing, or asking a question all go through
-                useDecideActions -> the decide-action edge function -> Ara,
-                who posts the result on the linked issue(s) and
-                wakes the agent. See handleDecidePick above for the
-                undo-window contract. */}
-            {visibleDecideRows.length > 0 && (
-              <SectionCard
-                title="Decide"
-                count={openDecide.length}
-                countTone="blue"
-                sub="Your agents are waiting on a yes or no"
-              >
-                <div>
-                  {visibleDecideRows.map((row) => (
-                    <DecideCard
-                      key={row.id}
-                      row={row}
-                      onPick={handleDecidePick(row)}
-                      onSnooze={(until) => snooze(row.id, until)}
-                      onAsk={(question) => ask({ row_id: row.id, title: row.title, task_ids: row.taskIds, question })}
-                    />
-                  ))}
-                </div>
-              </SectionCard>
-            )}
-
-            <SectionCard
-              title="Do"
-              count={totalOpenNeedsYou}
-              countTone="amber"
-              right={
-                <div className="cv-filter-tabs">
-                  {visibleFilters.map((f) => (
-                    <button
-                      key={f.key}
-                      type="button"
-                      className={`cv-filter-tab ${filter === f.key ? "cv-filter-tab--active" : ""}`}
-                      onClick={() => setFilter(f.key)}
-                    >
-                      {f.label} {bucketCounts[f.key]}
-                    </button>
-                  ))}
-                </div>
-              }
-            >
-              {!needsYouNow ? (
-                <div style={{ fontSize: 14, color: "var(--cv-muted)" }}>Loading…</div>
-              ) : !needsYouRows.length ? (
-                <EmptyState title="Nothing waiting" subtitle="Nothing in this filter needs you right now." />
-              ) : (
-                <div className="cv-nylist">
-                  {needsYouRows.map((row) => (
-                    <NeedsYouRow
-                      key={row.id}
-                      marker={row.marker}
-                      title={row.title}
-                      description={row.description}
-                      nextStep={row.nextStep}
-                      category={row.category}
-                      taskIds={row.taskIds}
-                      href={row.href}
-                      done={isDone(row.id)}
-                      checkable={row.checkable}
-                      onComplete={() => complete({
-                        item_id: row.id, item_text: row.title, issue_identifier: row.taskIds[0] ?? null,
-                        brief_date: activeBrief?.created_at.slice(0, 10) ?? null,
-                      })}
-                      onUndo={() => undo(row.id)}
-                    />
-                  ))}
-                </div>
-              )}
-              <p className="cv-today-foot">
-                Checking an item tells your agents you've handled it. It stays here,
-                crossed out, until the next brief.
+      <div className="cv-dash">
+        <main className="cv-dash__main">
+          <header className="cv-dash__head">
+            <div style={{ minWidth: 0 }}>
+              <h1 className="cv-dash__title">Today</h1>
+              <p className="cv-dash__sub">
+                {new Date().toLocaleDateString(undefined,
+                  { weekday: "long", day: "numeric", month: "long" })}
               </p>
-            </SectionCard>
+            </div>
+            {/* The range belongs to THIS page's question, not to the app,
+                which is why it is here and not in the app bar. */}
+            <button type="button" className="cv-dash__range" onClick={() => navigate("/admin/money")}>
+              <CalendarDays size={15} /> Last 30 days
+            </button>
+          </header>
 
-            {activeBrief && sectionsSplit?.center.map((section, i) => (
-              <MarkdownSectionCard
-                key={section.heading + i}
-                brief={activeBrief}
-                section={section}
-                sectionIdx={activeBrief.sections.indexOf(section)}
-                isDone={isDone} complete={complete} undo={undo}
-              />
-            ))}
-
-            {/* Connections reads here, not in the right column: the canvas's
-                sidebar is exactly This week / Money / Pipeline, and a fourth
-                card below Pipeline is the first thing that stopped the two
-                columns lining up. It is still the brief's own section. */}
-            {sidebarConnections && activeBrief && (
-              <MarkdownSectionCard
-                brief={activeBrief}
-                section={sidebarConnections}
-                sectionIdx={activeBrief.sections.indexOf(sidebarConnections)}
-                isDone={isDone} complete={complete} undo={undo}
-              />
-            )}
-
-            {/* The one chart on this page, and the only thing here that
-                answers a question the four figures above cannot: "work in
-                flight = 41" is a level, this is whether it is rising. */}
-            <ThroughputCard tasks={tasks} loading={tasks === null} />
-          </div>
-
-          <aside className="cv-sidebar-stack">
-            {activeBrief?.calendar_events?.length ? (
-              <WeeklyCalendarCard events={activeBrief.calendar_events} />
-            ) : null}
-
-            {activeBrief && hasMoneyStats(activeBrief) ? (
-              <Card className="cv-card-pad">
-                <MoneyCard stats={activeBrief.money_stats!} />
-              </Card>
-            ) : sidebarMoneyMarkdown && activeBrief ? (
-              <MarkdownSectionCard
-                brief={activeBrief}
-                section={sidebarMoneyMarkdown}
-                sectionIdx={activeBrief.sections.indexOf(sidebarMoneyMarkdown)}
-                isDone={isDone} complete={complete} undo={undo}
-              />
-            ) : null}
-
-            <PipelineBriefCard
-              pipeline={activeBrief?.pipeline}
-              isDone={isDone} complete={complete} undo={undo}
-              briefDate={activeBrief?.created_at.slice(0, 10) ?? today}
+          <section className="cv-kpis">
+            <Kpi
+              hero
+              icon={<DollarSign size={15} />}
+              label="Money this month"
+              value={ops ? formatMoney(money.thisMonth) : "—"}
+              series={money.months.map((m) => m.cents)}
+              delta={money.delta}
+              hint={ops ? `${formatMoney(money.outstanding)} still outstanding` : ""}
+              onClick={() => navigate("/admin/money")}
             />
+            <Kpi
+              icon={<AlertTriangle size={15} />}
+              label="Needs you today"
+              value={needsYouNow ? needsYouNow.length : "—"}
+              hint={work.blocked > 0 ? `${work.blocked} blocked` : "Nothing blocked"}
+              onClick={() => navigate("/admin/brief")}
+            />
+            <Kpi
+              icon={<Columns3 size={15} />}
+              label="Client work in flight"
+              value={tasks ? work.open : "—"}
+              series={work.series}
+              delta={work.delta}
+              invert
+              hint={`across ${live.length} ${live.length === 1 ? "project" : "projects"}`}
+              onClick={() => navigate("/admin/projects")}
+            />
+            <Kpi
+              icon={<TrendingUp size={15} />}
+              label="Proposals out"
+              value={ops ? formatMoney(out.cents) : "—"}
+              hint={`${out.count} ${out.count === 1 ? "proposal" : "proposals"} out`}
+              onClick={() => navigate("/admin/proposals")}
+            />
+          </section>
 
-            {/* Last in the rail on purpose. It is the thing you read when
-                nothing above it needs you, not the thing you came for. */}
-            <ActivityCard events={activity} loading={activity === null} />
+          {topLine && (
+            <button type="button" className="cv-insight" onClick={() => navigate("/admin/brief")}>
+              <span className="cv-insight__ico"><Sparkles size={15} /></span>
+              <span style={{ minWidth: 0 }}>
+                <span className="cv-insight__b">Top line · from this morning's brief</span>
+                <span className="cv-insight__p">{topLine}</span>
+              </span>
+            </button>
+          )}
 
-          </aside>
-        </div>
+          <section className="cv-row3">
+            <DashCard title="Revenue" sub="Collected per week · last 10 weeks">
+              {money.weeks.every((w) => w.cents === 0)
+                ? <Empty>Nothing collected in the last ten weeks.</Empty>
+                : <Area series={money.weeks.map((w) => w.cents)} />}
+            </DashCard>
+
+            <DashCard title="Where it came from" sub="By client · paid to date">
+              {mix.total === 0 ? <Empty>No payments recorded yet.</Empty> : (
+                <>
+                  <Donut slices={mix.slices.map((s) => s.cents)} />
+                  <div className="cv-legend">
+                    {mix.slices.map((s, i) => (
+                      <div className="cv-legend__r" key={s.id}>
+                        <i className="cv-legend__sw"
+                          style={{ background: DONUT_COLOURS[i % DONUT_COLOURS.length] }} />
+                        <span className="cv-legend__n">{s.name}</span>
+                        <span className="cv-legend__v">{formatMoney(s.cents)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </DashCard>
+
+            <DashCard title="Task throughput" sub="Completed vs opened · per week">
+              {work.throughput.every((w) => !w.opened && !w.completed)
+                ? <Empty>No tasks opened or completed in ten weeks.</Empty>
+                : <Bars data={work.throughput} />}
+            </DashCard>
+          </section>
+
+          <section className="cv-row2">
+            <DashCard title="Clients and projects" sub="Active projects, most open work first"
+              more={{ label: "All projects →", to: "/admin/projects" }}>
+              {directory.loading ? <Empty>Loading…</Empty>
+                : tableRows.length === 0 ? <Empty>No active projects.</Empty> : (
+                  <table className="cv-dtable">
+                    <thead>
+                      <tr>
+                        <th style={{ width: "34%" }}>Client</th><th style={{ width: "11%" }}>Tasks</th>
+                        <th style={{ width: "14%" }}>Done</th><th style={{ width: "8%" }}>Open</th>
+                        <th style={{ width: "13%" }}>Owed</th><th style={{ width: "20%" }}>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {tableRows.map((r) => {
+                        const sig = projectSignal(r);
+                        return (
+                          <tr key={r.id}
+                            onClick={() => navigate(`/admin/clients/${r.clientId}/projects/${r.id}`)}>
+                            <td>
+                              <div className="cv-dtable__name">{r.clientName}</div>
+                              <div className="cv-dtable__sub">{r.name}</div>
+                            </td>
+                            <td className="cv-dtable__num">{r.counts.done} / {r.counts.total}</td>
+                            <td><span className="cv-bar"><i style={{ width: `${r.counts.pct}%` }} /></span></td>
+                            <td className="cv-dtable__num">{r.counts.open}</td>
+                            <td className="cv-dtable__num">{r.owedCents ? formatMoney(r.owedCents) : "—"}</td>
+                            <td><span className={`cv-chip cv-chip--${sig.tone}`}>{sig.label}</span></td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                )}
+            </DashCard>
+
+            <DashCard title="Recent activity" sub="Across every client">
+              {activity === null ? <Empty>Loading…</Empty>
+                : feed.length === 0
+                  ? <Empty>Nothing recorded yet. Agents and webhooks write here as they work.</Empty>
+                  : (
+                    <div className="cv-feed">
+                      {feed.map((e) => (
+                        <div className="cv-feed__i" key={e.id}>
+                          <i className="cv-feed__d" style={{ background: dotFor(e.kind) }} />
+                          <div style={{ minWidth: 0 }}>
+                            <div className="cv-feed__t">
+                              <b>{e.title}</b>{e.description ? ` — ${e.description}` : ""}
+                            </div>
+                            <div className="cv-feed__m">
+                              {e.actor ? `${e.actor} · ` : ""}{shortAgo(e.occurred_at)}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+            </DashCard>
+          </section>
+        </main>
+
+        <aside className="cv-rail">
+          <div className="cv-orb-wrap">
+            <div className={`cv-orb ${runs > 0 ? "cv-orb--live" : ""}`} />
+          </div>
+          <div className="cv-rail__state">
+            {runs > 0
+              ? <><i className="cv-dot-live" /> {runs} {runs === 1 ? "run" : "runs"} in flight</>
+              : "All agents idle"}
+          </div>
+          <div>
+            <div className="cv-rail__t">Ask your agents</div>
+            <p className="cv-rail__p">They can see every client, project, task and invoice.</p>
+          </div>
+          {[
+            "Which invoice should I chase first, and what do I say?",
+            "What is actually blocking my projects?",
+            "Draft this week's update for my biggest client.",
+            "Where did this month's revenue come from?",
+          ].map((q) => (
+            <button key={q} type="button" className="cv-ask"
+              onClick={() => navigate(`/admin/agents?ask=${encodeURIComponent(q)}`)}>
+              {q}
+            </button>
+          ))}
+          <button type="button" className="cv-rail__in" onClick={() => navigate("/admin/agents")}>
+            <span>Ask anything…</span>
+            <span className="cv-rail__send"><Send size={14} /></span>
+          </button>
+        </aside>
       </div>
     </AdminLayout>
+  );
+}
+
+// ---------------------------------------------------------------- pieces
+
+function dotFor(kind: string): string {
+  const k = (kind ?? "").toLowerCase();
+  if (k.includes("payment") || k.includes("paid")) return "var(--cv-tone-green-fg)";
+  if (k.includes("block")) return "var(--cv-tone-red-fg)";
+  if (k.includes("proposal")) return "var(--cv-tone-amber-fg)";
+  if (k.includes("comment") || k.includes("client")) return "var(--cv-tone-violet-fg)";
+  if (k.includes("task") || k.includes("agent")) return "var(--cv-accent)";
+  return "var(--cv-faint)";
+}
+
+function Kpi({
+  icon, label, value, series, delta, hint, hero, invert, onClick,
+}: {
+  icon: React.ReactNode; label: string; value: React.ReactNode;
+  series?: number[]; delta?: Delta; hint?: string;
+  hero?: boolean; invert?: boolean; onClick?: () => void;
+}) {
+  const text = delta ? formatDelta(delta) : "";
+  // Up is not automatically good: money up and open work up are both up.
+  const good = delta ? (invert ? delta.direction === "down" : delta.direction === "up") : false;
+  const [line, area] = series && series.length > 1 ? areaPaths(series) : ["", ""];
+  return (
+    <button type="button" className={`cv-k ${hero ? "cv-k--hero" : ""}`} onClick={onClick}>
+      <span className="cv-k__top">
+        <span className="cv-k__ico">{icon}</span>
+        <span className="cv-k__label">{label}</span>
+      </span>
+      <span className="cv-k__val">{value}</span>
+      {line ? (
+        <svg className="cv-spark2" viewBox="0 0 220 34" preserveAspectRatio="none" aria-hidden="true">
+          {hero && <path d={area} fill="var(--cv-hero-fill)" />}
+          <path d={line} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+            stroke={hero ? "var(--cv-hero-ink)" : "var(--cv-accent)"} />
+        </svg>
+      ) : <span className="cv-spark2" aria-hidden="true" />}
+      <span className="cv-k__foot">
+        {text && (
+          <span className={`cv-delta cv-delta--${good ? "up" : "down"}`}>
+            {delta?.direction === "up" ? "▲" : "▼"} {text.replace(/^[+\u2212]/, "")}
+          </span>
+        )}
+        {hint && <span className="cv-k__hint">{hint}</span>}
+      </span>
+    </button>
+  );
+}
+
+function DashCard({
+  title, sub, more, children,
+}: {
+  title: string; sub: string;
+  more?: { label: string; to: string };
+  children: React.ReactNode;
+}) {
+  const navigate = useNavigate();
+  return (
+    <section className="cv-card cv-dcard">
+      <div className="cv-dcard__h">
+        <span className="cv-dcard__t">{title}</span>
+        {more && (
+          <button type="button" className="cv-dcard__more" onClick={() => navigate(more.to)}>
+            {more.label}
+          </button>
+        )}
+      </div>
+      <div className="cv-dcard__sub">{sub}</div>
+      <div className="cv-dcard__b">{children}</div>
+    </section>
+  );
+}
+
+function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="cv-dcard__empty">{children}</p>;
+}
+
+function Area({ series }: { series: number[] }) {
+  const [line, area] = areaPaths(series, 320, 110);
+  return (
+    <svg className="cv-area" viewBox="0 0 320 110" preserveAspectRatio="none" aria-hidden="true">
+      <path d={area} fill="var(--cv-area-fill)" />
+      <path d={line} fill="none" stroke="var(--cv-accent)" strokeWidth={2}
+        strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+/**
+ * A donut from stroke-dasharray on concentric circles — no chart library
+ * and no arc maths. Each slice is one circle whose dash is as long as its
+ * share of the circumference, offset to start where the last one ended.
+ */
+function Donut({ slices }: { slices: number[] }) {
+  const total = slices.reduce((t, n) => t + n, 0);
+  if (total === 0) return null;
+  const R = 38;
+  const C = 2 * Math.PI * R;
+  let offset = 0;
+  return (
+    <svg className="cv-donut" viewBox="0 0 100 100" aria-hidden="true">
+      {slices.map((v, i) => {
+        const len = (v / total) * C;
+        const el = (
+          <circle key={i} cx="50" cy="50" r={R} fill="none"
+            stroke={DONUT_COLOURS[i % DONUT_COLOURS.length]} strokeWidth="15"
+            strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-offset}
+            transform="rotate(-90 50 50)" />
+        );
+        offset += len;
+        return el;
+      })}
+    </svg>
+  );
+}
+
+function Bars({ data }: { data: Array<{ label: string; opened: number; completed: number }> }) {
+  const max = Math.max(1, ...data.map((d) => Math.max(d.opened, d.completed)));
+  return (
+    <div className="cv-bars" role="img" aria-label="Tasks opened and completed per week">
+      {data.map((d) => (
+        <div className="cv-bars__w" key={d.label}
+          title={`${d.label}: ${d.opened} opened, ${d.completed} completed`}>
+          <i className="cv-bars__o" style={{ height: `${(d.opened / max) * 100}%` }} />
+          <i className="cv-bars__c" style={{ height: `${(d.completed / max) * 100}%` }} />
+        </div>
+      ))}
+    </div>
   );
 }

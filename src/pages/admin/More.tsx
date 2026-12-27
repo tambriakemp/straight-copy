@@ -5,6 +5,7 @@ import {
   Sparkles,
   CheckSquare,
   CreditCard,
+  Sun,
   Rocket,
   LayoutGrid,
   Mail,
@@ -22,6 +23,7 @@ import Card from "@/components/admin/cv/Card";
 // cross-client view of its table: /admin/money was the sole door to
 // project_invoices across clients until this entry existed.
 const HUB_ITEMS: Array<{ to: string; label: string; description: string; icon: LucideIcon }> = [
+  { to: "/admin/brief", label: "Morning brief", description: "Decide, your to-do list, and every past brief", icon: Sun },
   { to: "/admin/agents", label: "Agents", description: "What every agent is doing", icon: Sparkles },
   { to: "/admin/tasks", label: "Tasks", description: "Every task across clients", icon: CheckSquare },
   { to: "/admin/money", label: "Money", description: "Invoices and revenue across clients", icon: CreditCard },

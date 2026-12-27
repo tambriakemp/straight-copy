@@ -245,6 +245,8 @@
   --cv-hero-bg: #0E1116;
   --cv-hero-ink: #FFFFFF;
   --cv-hero-muted: #9AA3B5;
+  --cv-hero-fill: rgba(255, 255, 255, 0.16);
+  --cv-area-fill: rgba(59, 91, 255, 0.14);
 
   /* The ambient top light. Without it a flat ground reads as having no
      top and no bottom; this is the whole reason the canvas feels lit. */
@@ -316,6 +318,8 @@
   --cv-hero-bg: linear-gradient(148deg, #27336E 0%, #1A2142 58%, #141A30 100%);
   --cv-hero-ink: #FFFFFF;
   --cv-hero-muted: #9AA3B5;
+  --cv-hero-fill: rgba(140, 164, 255, 0.22);
+  --cv-area-fill: rgba(78, 107, 255, 0.20);
 
   /* Carries far more weight than the light one. On #0A0D13 the gradient
      is most of what stops the page reading as a flat grey rectangle. */
@@ -6024,4 +6028,201 @@ body:has(.ws__aside-grip.is-dragging) { user-select: none; cursor: col-resize; }
 @media (max-width: 620px) {
   .cp-file { gap: 10px; }
   .cp-file__what { flex-basis: 160px; }
+}
+
+
+/* ============================================================
+   TODAY — the dashboard (design/dashboard-mock.html)
+   ============================================================
+   Its own set of classes rather than the .cv-card/.cv-kpi pair the rest
+   of the admin uses. Those are centred figure cards measured off an
+   earlier canvas; these are left-aligned, carry an icon, a full-width
+   trend and a delta pill, and would have meant forking every one of the
+   old rules with a modifier. Two small families are cheaper to read than
+   one family wearing two hats.
+   ============================================================ */
+.cv-dash { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 0; align-items: start; }
+.cv-dash__main { min-width: 0; padding: 24px 24px 40px; display: flex; flex-direction: column; }
+@media (max-width: 1240px) { .cv-dash { grid-template-columns: minmax(0, 1fr); } }
+
+.cv-dash__head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
+.cv-dash__title { font-size: 26px; font-weight: 600; color: var(--cv-ink); letter-spacing: -0.02em; margin: 0; }
+.cv-dash__sub { font-size: 14.5px; color: var(--cv-muted); margin: 3px 0 0; }
+.cv-dash__range {
+  margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 7px;
+  height: 36px; padding: 0 14px; border-radius: var(--cv-r-sm);
+  border: 1px solid var(--cv-border-strong); background: var(--cv-card);
+  font: inherit; font-size: 14px; font-weight: 500; color: var(--cv-body); cursor: pointer;
+}
+.cv-dash__range:hover { border-color: var(--cv-accent); color: var(--cv-accent); }
+
+/* ---------- KPI row ---------- */
+.cv-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+@media (max-width: 1500px) { .cv-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px)  { .cv-kpis { grid-template-columns: minmax(0, 1fr); } }
+.cv-k {
+  background: var(--cv-card); border: 1px solid var(--cv-border); border-radius: var(--cv-r);
+  box-shadow: var(--cv-shadow-sm); padding: 16px; min-width: 0; cursor: pointer;
+  display: flex; flex-direction: column; gap: 11px; text-align: left; font-family: inherit;
+}
+.cv-k:hover { border-color: var(--cv-accent); }
+.cv-k--hero { background: var(--cv-hero-bg); border-color: transparent; }
+.cv-k--hero:hover { border-color: transparent; }
+.cv-k__top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cv-k__ico { display: grid; place-items: center; color: var(--cv-faint); flex: none; }
+.cv-k--hero .cv-k__ico { color: var(--cv-hero-muted); }
+.cv-k__label { font-size: 14px; color: var(--cv-muted); font-weight: 500; overflow-wrap: anywhere; }
+.cv-k--hero .cv-k__label { color: var(--cv-hero-muted); }
+.cv-k__val { font-size: 28.5px; font-weight: 600; color: var(--cv-ink); letter-spacing: -0.025em; line-height: 1; }
+.cv-k--hero .cv-k__val { color: var(--cv-hero-ink); }
+.cv-spark2 { width: 100%; height: 34px; display: block; overflow: visible; }
+.cv-k__foot { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.cv-delta {
+  font-size: 13.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 3px;
+}
+.cv-delta--up { background: var(--cv-tone-green-bg); color: var(--cv-tone-green-fg); }
+.cv-delta--down { background: var(--cv-tone-red-bg); color: var(--cv-tone-red-fg); }
+.cv-k__hint { font-size: 13.5px; color: var(--cv-faint); }
+.cv-k--hero .cv-k__hint { color: var(--cv-hero-muted); }
+
+/* ---------- insight strip ---------- */
+.cv-insight {
+  display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left;
+  background: var(--cv-accent-tint);
+  border: 1px solid color-mix(in srgb, var(--cv-accent) 22%, transparent);
+  border-radius: 13px; padding: 14px 16px; margin-bottom: 20px;
+  font-family: inherit; cursor: pointer;
+}
+.cv-insight:hover { border-color: var(--cv-accent); }
+.cv-insight__ico {
+  width: 28px; height: 28px; border-radius: 8px; background: var(--cv-accent);
+  display: grid; place-items: center; flex: none; color: #fff;
+}
+.cv-insight__b {
+  display: block; font-size: 13px; letter-spacing: 0.07em; text-transform: uppercase;
+  color: var(--cv-accent-hover); font-weight: 700; margin-bottom: 3px;
+}
+.cv-insight__p { display: block; font-size: 15px; color: var(--cv-ink); line-height: 1.5; }
+
+/* ---------- chart rows ---------- */
+.cv-row3 { display: grid; grid-template-columns: 1.55fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.cv-row2 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 14px; }
+@media (max-width: 1240px) {
+  .cv-row3, .cv-row2 { grid-template-columns: minmax(0, 1fr); }
+}
+.cv-dcard { min-width: 0; }
+.cv-dcard__h { display: flex; align-items: center; gap: 9px; padding: 15px 16px 0; }
+.cv-dcard__t { font-size: 15.5px; font-weight: 600; color: var(--cv-ink); }
+.cv-dcard__more {
+  margin-left: auto; font-size: 14px; color: var(--cv-accent); font-weight: 500;
+  background: none; border: 0; padding: 0; cursor: pointer; font-family: inherit;
+}
+.cv-dcard__sub { font-size: 13.5px; color: var(--cv-faint); padding: 2px 16px 0; }
+.cv-dcard__b { padding: 13px 16px 16px; }
+.cv-dcard__empty { margin: 0; font-size: 14px; color: var(--cv-muted); padding: 18px 0; }
+
+.cv-area { width: 100%; height: 120px; display: block; }
+.cv-donut { width: 128px; height: 128px; display: block; margin: 0 auto; }
+.cv-legend { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+.cv-legend__r { display: flex; align-items: center; gap: 8px; font-size: 14.5px; color: var(--cv-body); min-width: 0; }
+.cv-legend__sw { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+.cv-legend__n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-legend__v { margin-left: auto; font-weight: 600; color: var(--cv-ink); font-variant-numeric: tabular-nums; flex: none; }
+
+/* Hand-rolled bars rather than Recharts: two rectangles a week, no axis,
+   no legend, no tooltip beyond the title attribute. The library is for
+   the charts that need those. */
+/* The two bars are positioned, not flexed. As flex items their
+   percentage heights did not resolve — every bar in a week came out the
+   same height whatever the numbers said, which is a chart that looks
+   fine and means nothing. Against a positioned parent with a definite
+   height a percentage always resolves. */
+.cv-bars { display: flex; align-items: stretch; gap: 6px; height: 120px; }
+.cv-bars__w { flex: 1 1 0; min-width: 0; position: relative; height: 100%; }
+.cv-bars__o, .cv-bars__c {
+  position: absolute; bottom: 0; width: calc(50% - 1px);
+  border-radius: 3px 3px 0 0; min-height: 2px; display: block;
+}
+.cv-bars__o { left: 0; background: var(--cv-border-strong); }
+.cv-bars__c { right: 0; background: var(--cv-accent); }
+
+/* ---------- table ---------- */
+.cv-dtable { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.cv-dtable th {
+  text-align: left; font-size: 12px; letter-spacing: 0.07em; text-transform: uppercase;
+  color: var(--cv-faint); font-weight: 600; padding: 0 8px 9px; white-space: nowrap;
+}
+.cv-dtable td {
+  padding: 11px 8px; border-top: 1px solid var(--cv-border);
+  font-size: 14.5px; color: var(--cv-body); vertical-align: middle;
+}
+.cv-dtable tbody tr { cursor: pointer; }
+.cv-dtable tbody tr:hover td { background: var(--cv-sunken); }
+.cv-dtable__name { font-weight: 600; color: var(--cv-ink); font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-dtable__sub { font-size: 13.5px; color: var(--cv-faint); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-dtable__num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------- activity feed ---------- */
+.cv-feed { display: flex; flex-direction: column; }
+.cv-feed__i { display: flex; gap: 11px; padding: 11px 0; border-top: 1px solid var(--cv-border); }
+.cv-feed__i:first-child { border-top: 0; padding-top: 2px; }
+.cv-feed__d { width: 7px; height: 7px; border-radius: 50%; margin-top: 7px; flex: none; }
+.cv-feed__t { font-size: 14.5px; color: var(--cv-ink); line-height: 1.45; overflow-wrap: anywhere; }
+.cv-feed__t b { font-weight: 600; }
+.cv-feed__m { font-size: 13px; color: var(--cv-faint); margin-top: 2px; }
+
+/* ---------- the assistant rail ---------- */
+.cv-rail {
+  background: var(--cv-card); border: 1px solid var(--cv-border); border-radius: 16px;
+  box-shadow: var(--cv-shadow-sm); padding: 18px 16px;
+  display: flex; flex-direction: column; gap: 15px;
+  margin: 24px 20px 24px 0; position: sticky; top: 20px; align-self: start;
+}
+@media (max-width: 1240px) { .cv-rail { margin: 0 24px 40px; position: static; } }
+.cv-orb-wrap { display: grid; place-items: center; padding: 6px 0 2px; }
+.cv-orb {
+  width: 108px; height: 108px; border-radius: 50%; position: relative;
+  background: radial-gradient(circle at 34% 30%, #8CA4FF 0%, #3B5BFF 42%, #1B2BA8 78%, #0D1540 100%);
+  box-shadow:
+    0 0 36px -4px color-mix(in srgb, var(--cv-accent) 55%, transparent),
+    inset -7px -10px 22px rgba(0, 0, 0, 0.4),
+    inset 5px 6px 18px rgba(255, 255, 255, 0.22);
+  animation: cv-drift 7s ease-in-out infinite;
+}
+/* The ring only pulses while something is actually running. An orb that
+   always looks busy says nothing, which is the failure mode of every
+   ambient indicator. */
+.cv-orb--live::after {
+  content: ""; position: absolute; inset: -13px; border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--cv-accent) 26%, transparent);
+  animation: cv-pulse 3.6s ease-in-out infinite;
+}
+@keyframes cv-drift { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-7px) scale(1.025); } }
+@keyframes cv-pulse { 0%, 100% { transform: scale(1); opacity: 0.75; } 50% { transform: scale(1.07); opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) {
+  .cv-orb, .cv-orb--live::after { animation: none; }
+}
+.cv-rail__state {
+  text-align: center; font-size: 14px; color: var(--cv-muted);
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.cv-dot-live { width: 7px; height: 7px; border-radius: 50%; background: var(--cv-live); flex: none; }
+.cv-rail__t { font-size: 15px; font-weight: 600; color: var(--cv-ink); }
+.cv-rail__p { font-size: 13.5px; color: var(--cv-muted); line-height: 1.5; margin: 4px 0 0; }
+.cv-ask {
+  text-align: left; font: inherit; font-size: 13.5px; color: var(--cv-body); cursor: pointer;
+  background: var(--cv-sunken); border: 1px solid var(--cv-border);
+  border-radius: 11px; padding: 10px 12px; line-height: 1.45;
+}
+.cv-ask:hover { border-color: var(--cv-accent); color: var(--cv-accent); }
+.cv-rail__in {
+  display: flex; align-items: center; gap: 9px; width: 100%;
+  border: 1px solid var(--cv-border-strong); background: var(--cv-card);
+  border-radius: 11px; padding: 9px 10px 9px 13px; cursor: pointer; font: inherit;
+}
+.cv-rail__in span:first-child { flex: 1; text-align: left; font-size: 13.5px; color: var(--cv-faint); }
+.cv-rail__send {
+  width: 30px; height: 30px; border-radius: 8px; background: var(--cv-accent);
+  display: grid; place-items: center; color: #fff; flex: none;
 }
