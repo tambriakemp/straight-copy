@@ -32,6 +32,7 @@
   --cv-gray-bg:#EEF0F5;  --cv-gray-fg:#3D4556;
   --hero-bg:#0E1116; --hero-ink:#FFFFFF; --hero-muted:#9AA3B5; --hero-line:#4E6BFF;
   --shadow:0 1px 2px rgba(14,17,22,.04), 0 8px 24px rgba(14,17,22,.05);
+  --rule:rgba(14,17,22,.10);
   --glow:radial-gradient(1150px 1000px at 46% -340px, rgba(59,91,255,.18), transparent 68%),radial-gradient(820px 760px at 84% -250px, rgba(140,100,255,.12), transparent 72%),linear-gradient(180deg, rgba(59,91,255,.035), transparent 300px);
 }
 :root[data-theme="dark"] {
@@ -47,6 +48,7 @@
   --cv-gray-bg:#202733;  --cv-gray-fg:#B8C0CE;
   --hero-bg:linear-gradient(148deg,#27336E 0%,#1A2142 58%,#141A30 100%); --hero-ink:#FFFFFF; --hero-muted:#9AA3B5; --hero-line:#8CA4FF;
   --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+  --rule:rgba(255,255,255,.10);
   --glow:radial-gradient(1150px 1000px at 46% -330px, rgba(96,128,255,.46), transparent 66%),radial-gradient(820px 760px at 84% -230px, rgba(156,116,255,.28), transparent 70%),radial-gradient(700px 660px at 4% -200px, rgba(58,176,255,.20), transparent 72%),linear-gradient(180deg, rgba(120,150,255,.07), transparent 320px);
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -67,13 +69,14 @@ body::before{
    range, a connect button) belongs in the page's own header below it, or
    it stops being a constant and starts being clutter. */
 .appbar{grid-column:2 / 4;display:flex;align-items:center;gap:8px;
-  padding:14px 26px 0;min-height:54px}
-.appbar__r{margin-left:auto;display:flex;align-items:center;gap:8px}
-.iconbtn{width:36px;height:36px;border-radius:10px;border:1px solid var(--cv-border-strong);
-  background:var(--cv-card);display:grid;place-items:center;cursor:pointer;color:var(--cv-muted);
-  padding:0;flex:none}
-.iconbtn:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
-.iconbtn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8}
+  padding:0 26px;height:58px;border-bottom:1px solid var(--rule)}
+.appbar__r{margin-left:auto;display:flex;align-items:center;gap:4px}
+/* No box. A bordered button next to a round avatar reads as two kinds of
+   control; the icon on its own is quieter and the hover still answers. */
+.iconbtn{width:34px;height:34px;border-radius:9px;border:0;background:transparent;
+  display:grid;place-items:center;cursor:pointer;color:var(--cv-muted);padding:0;flex:none}
+.iconbtn:hover{background:var(--cv-sunken);color:var(--cv-ink)}
+.iconbtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8}
 
 
 .sw{position:fixed;bottom:0;left:0;right:0;background:var(--cv-card);border-top:1px solid var(--cv-border-strong);
@@ -110,7 +113,7 @@ body{
 .nav__kb span{font-size:11.5px;color:var(--cv-muted);line-height:1.45}
 
 /* ---------- main ---------- */
-.main{padding:6px 26px 40px;min-width:0}
+.main{padding:26px 26px 44px;min-width:0}
 .head{display:flex;align-items:flex-start;gap:16px;margin-bottom:22px}
 .head h1{font-size:23px;color:var(--cv-ink);font-weight:600;letter-spacing:-.02em}
 .head p{font-size:13px;color:var(--cv-muted);margin-top:3px}
@@ -195,7 +198,7 @@ tbody tr:hover td{background:var(--cv-sunken)}
 /* Floating panel, matching meetings: inset, rounded, background around it. */
 .rail{background:var(--cv-card);border:1px solid var(--cv-border);border-radius:16px;
   box-shadow:var(--shadow);padding:18px 16px;display:flex;flex-direction:column;gap:15px;
-  margin:6px 20px 20px 0;position:sticky;top:20px;align-self:start}
+  margin:26px 20px 24px 0;position:sticky;top:20px;align-self:start}
 .orb-wrap{display:grid;place-items:center;padding:6px 0 2px}
 .orb{width:108px;height:108px;border-radius:50%;position:relative;
   background:radial-gradient(circle at 34% 30%, #8CA4FF 0%, #3B5BFF 42%, #1B2BA8 78%, #0D1540 100%);
