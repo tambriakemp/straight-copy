@@ -137,6 +137,90 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--cv-
 
 .lnk{font-size:13px;color:var(--cv-accent);font-weight:500;text-decoration:none;white-space:nowrap}
 
+/* ---------- a task ---------- */
+.tsplit{display:grid;grid-template-columns:1fr 400px;gap:0;align-items:start;
+  border:1px solid var(--cv-border);border-radius:16px;background:var(--cv-card);box-shadow:var(--shadow);overflow:hidden}
+.tmain{padding:22px 26px 26px;min-width:0}
+.tkind{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--cv-muted);
+  background:var(--cv-sunken);border:1px solid var(--cv-border-strong);border-radius:99px;padding:4px 12px}
+.ttitle{font-size:27px;font-weight:600;color:var(--cv-ink);letter-spacing:-.025em;line-height:1.2;margin:14px 0 16px}
+.props{display:grid;grid-template-columns:1fr 1fr;gap:1px 36px}
+.prop{display:flex;align-items:center;gap:10px;padding:7px 0;min-width:0}
+.prop__l{width:132px;flex:none;display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--cv-muted)}
+.prop__l svg{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8}
+.prop__v{font-size:13.5px;color:var(--cv-ink);min-width:0;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.prop__e{color:var(--cv-faint)}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--cv-border-strong);background:var(--cv-sunken);
+  border-radius:7px;padding:3px 9px;font-size:12.5px;font-weight:600;color:var(--cv-body);cursor:pointer}
+.pill:hover{border-color:var(--cv-accent)}
+.who{width:23px;height:23px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;color:#fff}
+
+.tsec{border-top:1px solid var(--cv-border);margin-top:20px;padding-top:16px}
+.tsec__h{display:flex;align-items:center;gap:9px;margin-bottom:11px}
+.tsec__t{font-size:14px;font-weight:600;color:var(--cv-ink)}
+.tsec__n{font-size:12px;font-weight:700;color:var(--cv-faint)}
+.tsec__a{margin-left:auto;display:flex;gap:6px}
+.desc{font-size:14px;color:var(--cv-body);line-height:1.65}
+.desc .ph{color:var(--cv-faint)}
+
+/* acceptance criteria — hers, and better than a generic checklist */
+.ac{display:flex;gap:11px;align-items:flex-start;padding:8px 0}
+.ac__box{width:17px;height:17px;border-radius:5px;border:1.6px solid var(--cv-border-strong);flex:none;margin-top:1px}
+.ac__box--on{background:var(--cv-green-fg);border-color:var(--cv-green-fg);display:grid;place-items:center}
+.ac__box--on svg{width:11px;height:11px;stroke:var(--cv-card);fill:none;stroke-width:3}
+.ac__t{font-size:13.5px;color:var(--cv-body);line-height:1.5}
+.ac__box--on + .ac__t{color:var(--cv-faint);text-decoration:line-through}
+
+/* custom fields */
+.fld{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:8px;min-width:0}
+.fld:hover{background:var(--cv-sunken)}
+.fld__l{width:210px;flex:none;display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--cv-body)}
+.fld__l svg{width:13px;height:13px;flex:none;stroke:var(--cv-faint);fill:none;stroke-width:1.8}
+.fld__scope{font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:99px;white-space:nowrap}
+.fld__scope--all{background:var(--cv-violet-bg);color:var(--cv-violet-fg)}
+.fld__scope--proj{background:var(--cv-blue-bg);color:var(--cv-blue-fg)}
+.fld__v{flex:1;min-width:0;font-size:13.5px;color:var(--cv-ink)}
+.fld__v .ph{color:var(--cv-faint)}
+.fldprog{height:6px;background:var(--cv-border);border-radius:99px;overflow:hidden;flex:1;max-width:260px}
+.fldprog i{display:block;height:100%;background:var(--cv-accent)}
+.ghost{border:1px dashed var(--cv-border-strong);background:transparent;border-radius:8px;padding:7px 12px;
+  font:inherit;font-size:13px;color:var(--cv-faint);cursor:pointer}
+.ghost:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+.tact{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid var(--cv-border)}
+
+/* comments */
+.cmts{border-left:1px solid var(--cv-border);background:var(--cv-sunken);display:flex;flex-direction:column;
+  min-height:620px;align-self:stretch}
+.cmts__h{display:flex;align-items:center;gap:9px;padding:18px 18px 13px;border-bottom:1px solid var(--cv-border)}
+.cmts__t{font-size:15px;font-weight:600;color:var(--cv-ink)}
+.cmts__m{font-size:12.5px;color:var(--cv-faint)}
+.cmts__b{flex:1;overflow:auto;padding:14px 18px}
+.cmt{display:flex;gap:11px;padding:11px 0}
+.cmt__av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;flex:none}
+.cmt__b{min-width:0;flex:1}
+.cmt__h{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.cmt__n{font-size:13.5px;font-weight:600;color:var(--cv-ink)}
+.cmt__w{font-size:11.5px;color:var(--cv-faint);margin-left:auto}
+.cmt__t{font-size:13.5px;color:var(--cv-body);line-height:1.6;margin-top:4px}
+.cmt__t b{color:var(--cv-ink);font-weight:600}
+.cmt--agent{background:var(--cv-accent-tint);border:1px solid color-mix(in srgb,var(--cv-accent) 20%,transparent);
+  border-radius:11px;padding:11px 12px;margin:6px -4px}
+.agchip{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+  background:var(--cv-accent);color:#fff;padding:1px 7px;border-radius:99px}
+.mention{color:var(--cv-accent);font-weight:600}
+.cmts__f{border-top:1px solid var(--cv-border);padding:13px 18px}
+.cbox{border:1px solid var(--cv-border-strong);background:var(--cv-card);border-radius:10px;padding:10px 12px}
+.cbox span{font-size:13.5px;color:var(--cv-faint)}
+.cbox__r{display:flex;align-items:center;gap:9px;margin-top:11px}
+.cbox__r .icb{width:28px;height:28px}
+.csend{margin-left:auto;width:30px;height:30px;border-radius:8px;background:var(--cv-accent);display:grid;place-items:center}
+.csend svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2}
+.ctabs{display:flex;gap:3px;margin-bottom:10px}
+.ctabs button{border:0;background:transparent;font:inherit;font-size:13px;font-weight:600;color:var(--cv-muted);
+  padding:4px 9px;border-radius:7px;cursor:pointer}
+.ctabs button.on{background:var(--cv-card);color:var(--cv-ink);box-shadow:var(--shadow)}
+@media(max-width:1400px){.tsplit{grid-template-columns:1fr}.props{grid-template-columns:1fr}}
+
 /* ---------- projects directory ---------- */
 .toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:16px}
 .seg2{display:flex;background:var(--cv-sunken);border:1px solid var(--cv-border-strong);border-radius:9px;padding:2px;gap:2px}
@@ -499,7 +583,7 @@ tbody tr:hover td{background:var(--cv-sunken)}
               </div>
               <div class="kbc">
                 <div class="kbc__h"><span class="kbc__t">Blocked</span><span class="kbc__n">2</span></div>
-                <div class="tk" style="border-color:var(--cv-red-fg)"><div class="tk__t">Connect the booking system</div>
+                <div class="tk" style="border-color:var(--cv-red-fg)" onclick="go('task')"><div class="tk__t">Connect the booking system</div>
                   <div class="tk__m"><span class="chip chip--red">9 days</span><span class="tk__d">API key</span></div></div>
                 <div class="tk" style="border-color:var(--cv-red-fg)"><div class="tk__t">Sync practitioner availability</div>
                   <div class="tk__m"><span class="chip chip--red">9 days</span><span class="tk__d">Blocked by ↑</span></div></div>
@@ -633,6 +717,157 @@ tbody tr:hover td{background:var(--cv-sunken)}
         </aside>
       </div>
     </div>
+
+    <!-- ============ ONE TASK ============ -->
+    <div id="viewTask" class="hide">
+      <div class="crumb"><a onclick="go('list')">Projects</a> › <a onclick="go('project')">Menovia.ai</a> › <span>Task</span></div>
+
+      <div class="tsplit">
+        <div class="tmain">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="tkind"><svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>Task</span>
+            <div style="margin-left:auto;display:flex;gap:7px">
+              <button class="icb" title="Copy link"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></button>
+              <button class="icb" title="More"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/><circle cx="5" cy="12" r="1.6"/></svg></button>
+            </div>
+          </div>
+
+          <h1 class="ttitle">Connect the booking system</h1>
+
+          <div class="props">
+            <div class="prop"><span class="prop__l"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/></svg>Status</span>
+              <span class="prop__v"><span class="chip chip--red">Blocked</span></span></div>
+            <div class="prop"><span class="prop__l"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>Assignee</span>
+              <span class="prop__v"><i class="who" style="background:#3B5BFF">BK</i>Bree Kemp</span></div>
+
+            <div class="prop"><span class="prop__l"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>Due</span>
+              <span class="prop__v">6 Jan 2027</span></div>
+            <div class="prop"><span class="prop__l"><svg viewBox="0 0 24 24"><path d="M4 21V4h9l1 2h6v9h-6l-1-2H4"/></svg>Priority</span>
+              <span class="prop__v"><span style="color:var(--cv-red-fg);font-weight:600">⚑ Urgent</span></span></div>
+
+            <div class="prop"><span class="prop__l"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>Epic</span>
+              <span class="prop__v"><span class="pill">Booking &amp; scheduling</span></span></div>
+            <div class="prop"><span class="prop__l"><svg viewBox="0 0 24 24"><path d="M20.6 13.4 12 22l-9-9V3h10z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg>Tags</span>
+              <span class="prop__v"><span class="chip chip--gray">integration</span><span class="chip chip--gray">blocked-external</span></span></div>
+
+            <div class="prop"><span class="prop__l"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Blocked by</span>
+              <span class="prop__v"><span class="pill" style="border-color:var(--cv-red-fg)">Booking API key · missing</span></span></div>
+            <div class="prop"><span class="prop__l"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Size</span>
+              <span class="prop__v">2 days</span></div>
+
+            <div class="prop"><span class="prop__l"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>URL</span>
+              <span class="prop__v prop__e">Empty</span></div>
+            <div class="prop"><span class="prop__l"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg>Design</span>
+              <span class="prop__v prop__e">Empty</span></div>
+          </div>
+
+          <div class="tsec">
+            <div class="tsec__h"><span class="tsec__t">Description</span></div>
+            <p class="desc">Wire the practitioner booking widget to Menovia's existing scheduling system so appointments made on the site land in the same calendar the practice already uses. <span class="ph">Blocked until the API key arrives — see the credential on this project.</span></p>
+          </div>
+
+          <!-- Hers, and a better fit than a generic checklist: these are what
+               "done" means, and the board already stores them. -->
+          <div class="tsec">
+            <div class="tsec__h"><span class="tsec__t">Acceptance criteria</span><span class="tsec__n">1 / 4</span>
+              <div class="tsec__a"><button class="ghost">+ Add</button></div></div>
+            <div class="ac"><div class="ac__box ac__box--on"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div><div class="ac__t">Booking widget renders on the practitioner page</div></div>
+            <div class="ac"><div class="ac__box"></div><div class="ac__t">A booking made on the site appears in the practice calendar within a minute</div></div>
+            <div class="ac"><div class="ac__box"></div><div class="ac__t">Double-booking is refused, with a message the patient understands</div></div>
+            <div class="ac"><div class="ac__box"></div><div class="ac__t">Confirmation email sends from the practice address, not ours</div></div>
+          </div>
+
+          <!-- Optional, and scoped. Nothing here is required to create a task. -->
+          <div class="tsec">
+            <div class="tsec__h">
+              <span class="tsec__t">Fields</span>
+              <span class="tsec__n">optional</span>
+              <div class="tsec__a"><button class="ghost">+ Add field</button></div>
+            </div>
+            <div class="fld">
+              <span class="fld__l"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Project phase
+                <span class="fld__scope fld__scope--all">All projects</span></span>
+              <span class="fld__v"><span class="chip chip--violet">Build</span></span>
+            </div>
+            <div class="fld">
+              <span class="fld__l"><svg viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></svg>Progress
+                <span class="fld__scope fld__scope--all">All projects</span></span>
+              <span class="fld__v" style="display:flex;align-items:center;gap:11px"><span class="fldprog"><i style="width:35%"></i></span>35%</span>
+            </div>
+            <div class="fld">
+              <span class="fld__l"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Billable
+                <span class="fld__scope fld__scope--proj">This project</span></span>
+              <span class="fld__v">Yes · included in retainer</span>
+            </div>
+            <div class="fld">
+              <span class="fld__l"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>Waiting on
+                <span class="fld__scope fld__scope--proj">This project</span></span>
+              <span class="fld__v">Client</span>
+            </div>
+            <div style="padding:9px 10px"><button class="ghost" style="border:0;padding:0;color:var(--cv-accent)">⌃ Hide 6 empty fields</button></div>
+          </div>
+
+          <div class="tsec">
+            <div class="tsec__h"><span class="tsec__t">Subtasks</span><span class="tsec__n">0</span></div>
+            <div class="tact" style="margin:0;padding:0;border:0">
+              <button class="ghost">+ Add subtask</button>
+              <button class="ghost">+ Relate or add a dependency</button>
+              <button class="ghost">+ Attach a file</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- COMMENTS -->
+        <aside class="cmts">
+          <div class="cmts__h">
+            <span class="cmts__t">Comments</span>
+            <span class="cmts__m">· 4</span>
+            <button class="icb" style="margin-left:auto"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button>
+          </div>
+          <div class="cmts__b">
+            <div class="cmt">
+              <div class="cmt__av" style="background:#3B5BFF">BK</div>
+              <div class="cmt__b"><div class="cmt__h"><span class="cmt__n">Bree Kemp</span><span class="cmt__w">15 Dec</span></div>
+                <div class="cmt__t">Requested the API key from Menovia's office manager. Should have it this week.</div></div>
+            </div>
+
+            <!-- An agent writes here like anyone else. The tint and the chip
+                 are the only difference, because you need to know whether a
+                 person or an agent said it -- not a separate feed. -->
+            <div class="cmt cmt--agent">
+              <div class="cmt__av" style="background:#1F6B3A">NC</div>
+              <div class="cmt__b"><div class="cmt__h"><span class="cmt__n">Nicole</span><span class="agchip">Agent</span><span class="cmt__w">22 Dec</span></div>
+                <div class="cmt__t">Still no credential after 7 days. The staging booking widget is rendering but every submission 401s, so I have left it off the preview rather than show the client a broken form.</div></div>
+            </div>
+
+            <div class="cmt">
+              <div class="cmt__av" style="background:#9B5BFF">KK</div>
+              <div class="cmt__b"><div class="cmt__h"><span class="cmt__n">Dr. Khadra Kahin</span><span class="cmt__w">26 Dec</span></div>
+                <div class="cmt__t">Sorry — nobody told me this was holding things up. Sending it today.</div></div>
+            </div>
+
+            <div class="cmt cmt--agent">
+              <div class="cmt__av" style="background:#1F6B3A">NC</div>
+              <div class="cmt__b"><div class="cmt__h"><span class="cmt__n">Nicole</span><span class="agchip">Agent</span><span class="cmt__w">26 Dec · 8:31 PM</span></div>
+                <div class="cmt__t"><span class="mention">@Bree</span> picked this up from the Menovia check-in. Moving the due date to <b>6 Jan</b> and keeping the task blocked until the key is on the project's credentials.</div></div>
+            </div>
+          </div>
+          <div class="cmts__f">
+            <div class="ctabs"><button class="on">Comment</button><button>Post</button><button>Email</button></div>
+            <div class="cbox">
+              <span>Mention @Nicole or @Camille to hand this over…</span>
+              <div class="cbox__r">
+                <button class="icb"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+                <button class="icb"><svg viewBox="0 0 24 24"><path d="M21 15l-5-5L5 21"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg></button>
+                <button class="icb"><svg viewBox="0 0 24 24"><path d="M12 2a4 4 0 0 1 4 4v5a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+                <div class="csend"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
   </main>
 </div>
 
@@ -640,6 +875,7 @@ tbody tr:hover td{background:var(--cv-sunken)}
   <b>Mock states</b>
   <button class="on" id="s1" onclick="go('list')">1 · Projects</button>
   <button id="s2" onclick="go('project')">2 · A project</button>
+  <button id="s3" onclick="go('task')">3 · One task</button>
   <div class="right"><button onclick="toggleTheme()">Light / dark</button></div>
 </div>
 
@@ -649,6 +885,10 @@ tbody tr:hover td{background:var(--cv-sunken)}
   <p style="margin-top:10px"><b>The one-to-many is handled by disclosure, not structure.</b> Menovia's details are reachable from four projects and editable in all of them, so the panel says so in the only place it matters. <b>Their projects · 4</b> sits right above it, so the other three are one click away and you can see at a glance that this client is not a one-project client.</p>
   <p style="margin-top:10px"><b>Archiving is load-bearing here.</b> Projects becomes the most-opened page in the app, and your real list already carries <code>Test</code>, <code>Test App</code> and <code>Market</code>. Two are hidden in this mock behind a "show them" link — without that the list degrades into noise within a year.</p>
   <p style="margin-top:10px"><b>Tabs</b> are Tasks · Files · Money · Proposals · Client · Credentials — no Feedback, no Audits, and no Client portal, per Bree. The portal is <em>not another view of this project's data</em>; it is the same work seen as the client sees it, so it belongs as a door out rather than a section sitting alongside Tasks and Money. It is the first card in the panel, with <b>View as Dr. Khadra Kahin</b> and the date she last opened it — which is itself worth knowing before you chase her.</p>
+  <p style="margin-top:10px"><b>The task page (state 3) is almost free.</b> Every property on it is a column <code>project_tasks</code> already has — status, assignee, due date, priority, epic, tags, blocked_by, size, url, design_url — and comments, attachments and activity already have their own tables. The only genuinely new thing is custom fields.</p>
+  <p style="margin-top:10px"><b>Custom fields, as Bree specified them: optional, and scoped.</b> Two tables. <code>task_field_defs</code> (label, type, options, <code>scope</code>, <code>client_project_id</code>, order, archived) where scope is <em>all projects</em> or <em>this project</em>; and <code>task_field_values</code> (task, field, value). The scope shows on every row as a chip, because a field you set on one task and expected everywhere is the mistake this design has to prevent. Nothing is required to create a task — the section can be empty, and empty fields collapse behind a "hide" link as in the reference.</p>
+  <p style="margin-top:10px"><b>Acceptance criteria instead of a generic checklist.</b> <code>project_tasks.acceptance_criteria</code> already exists and is a better thing than "subtask 1, subtask 2": it is what <em>done</em> means, written before the work starts. Subtasks sit below it for the cases where the work really does break into pieces.</p>
+  <p style="margin-top:10px"><b>Agents comment in the same thread as people.</b> Not a separate feed — a tint and an <b>Agent</b> chip, so you can tell who said it without losing the order it was said in. The last comment on this task is Nicole picking up a date change from the Menovia call and saying what she did with it, which is the behaviour worth designing for: an agent that reports a decision in the place the decision lives.</p>
   <p style="margin-top:10px"><b>One consequence to decide on:</b> the panel is hidden on the Tasks tab, so the portal link is not reachable from the board. Switching tabs is the current answer. If that is one step too many, the obvious home for it is the ⋯ menu in the project header, where it would be on every tab. Credentials is mocked properly because it has a real job here: a <em>missing</em> credential is a blocker, and the booking API key on this project is exactly that, which is why it shows in red and matches the two blocked tasks on the board.</p>
 </div>
 
@@ -659,8 +899,10 @@ const $=id=>document.getElementById(id);
 function go(v){
   $('viewList').classList.toggle('hide',v!=='list');
   $('viewProject').classList.toggle('hide',v!=='project');
+  $('viewTask').classList.toggle('hide',v!=='task');
   $('s1').classList.toggle('on',v==='list');
   $('s2').classList.toggle('on',v==='project');
+  $('s3').classList.toggle('on',v==='task');
   if(v==='project') pt('tasks');
   window.scrollTo(0,0);
 }
