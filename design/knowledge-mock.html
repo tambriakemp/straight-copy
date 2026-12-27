@@ -8,29 +8,35 @@
   and serves it, and never owns it. Every row here links back out to the
   real file, because the app is a reader, not a home.
 
-  Paths that are REAL, taken from her script-to-video skill:
-    AGENTS.md
-    03 Brand/Brand Guide and Voice/Cre8 Visions Brand Voice.md
-    06 Products/Skool Community/Claude Screens.md
-    06 Products/Skool Community/Classrooms/
-    06 Products/Skool Community/YouTube Updates/
-  The other top-level folders (01 Admin, 02 Clients, 04 Operations,
-  05 Finance) are placeholders — the numbering pattern is hers, those
-  four names are guesses. Every count is invented.
+  The folder tree and every size on the Library state were READ FROM THE
+  DRIVE on 2026-12-27, not invented:
+    Cre8 Visions                 95,196,978,135 bytes
+    ├── AGENTS.md                         1,467
+    ├── CLAUDE.md                            11   (empty, in effect)
+    ├── 01 Company                   15,379,196
+    ├── 02 Finance                      633,243
+    ├── 03 Brand                      1,756,981
+    ├── 04 Marketing                225,219,711
+    ├── 05 Clients               92,639,897,179   (Active 25.6G, Past 67G)
+    ├── 06 Products               2,314,008,131
+    └── 07 Service Delivery              82,216
+  The sub-folders below the top level, the file names and every document
+  count are still invented. 03 Brand/Brand Guide and Voice/ and
+  06 Products/Skool Community/ come from her script-to-video skill.
 
-  Graphify (Graphify-Labs/graphify, Apache-2.0, Python) is the indexer on
-  the Map and Ask states. Checked today rather than assumed: it is a CLI
-  and an installed assistant skill, it reads a LOCAL FOLDER, it emits
-  graph.json + GRAPH_REPORT.md + a 2D vis.js graph.html, and it has no
-  OneDrive or SharePoint support of any kind. So the chain here is
-  OneDrive cloud -> the sync client on her Mac -> a plain local folder ->
-  graphify. The app reads its output; it never calls graphify itself.
+  Two jobs here, and only one of them needs a filesystem.
 
-  Verified this session and worth knowing before any of this is built:
-  the Microsoft 365 connector is signed in as tambriakemp@outlook.com
-  (personal), has Files.Read.All AND Files.ReadWrite.All granted, and
-  every drive call returns itemNotFound — so the permission is there and
-  the drive is not. See the note at the foot of the page.
+  READING OneDrive — the tree, the files, the text, and the link back out
+  — goes through Microsoft Graph from an edge function. No local machine.
+  Confirmed working against the live drive today: the tree below was read
+  from it, and the connector hands back a web link per folder.
+
+  BUILDING THE GRAPH is Graphify (Graphify-Labs/graphify, Apache-2.0,
+  Python, also a Claude Code skill). Checked rather than assumed: it reads
+  a LOCAL FOLDER, emits graph.json + GRAPH_REPORT.md + a 2D vis.js
+  graph.html, and has no OneDrive or SharePoint support of any kind. It
+  needs files on a disk — but that disk can be a scheduled cloud job
+  rather than her Mac, and the size numbers below are why that is easy.
 -->
 <html lang="en">
 <head>
@@ -432,19 +438,21 @@ tbody tr:hover .ext{border-color:var(--cv-border-strong);color:var(--cv-accent)}
         <!-- the folder tree, mirroring OneDrive exactly. Not a taxonomy the app
              invented: if she moves a file, this moves. -->
         <aside class="tree">
-          <div class="tree__h"><svg viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>Cre8 Visions</div>
+          <div class="tree__h"><svg viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>Cre8 Visions<span class="tn__c" style="margin-left:auto">95 GB</span></div>
           <div class="tn tn--root"><svg class="tn__i" viewBox="0 0 24 24"><path d="M14 2H6.5A1.5 1.5 0 0 0 5 3.5v17A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 2v5h5"/></svg><span class="tn__n">AGENTS.md</span><span class="chip chip--violet chip--sm">rules</span></div>
-          <div class="tn"><svg class="tn__i" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="tn__n">01 Admin</span><span class="tn__c">34</span></div>
-          <div class="tn"><svg class="tn__i" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="tn__n">02 Clients</span><span class="tn__c">148</span></div>
-          <div class="tn tn--on"><svg class="tn__i" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="tn__n">03 Brand</span><span class="tn__c">41</span></div>
+          <div class="tn tn--root"><svg class="tn__i" viewBox="0 0 24 24"><path d="M14 2H6.5A1.5 1.5 0 0 0 5 3.5v17A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 2v5h5"/></svg><span class="tn__n">CLAUDE.md</span><span class="chip chip--amber chip--sm">11 bytes</span></div>
+          <div class="tn"><svg class="tn__i" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="tn__n">01 Company</span><span class="tn__c">15 MB</span></div>
+          <div class="tn"><svg class="tn__i" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="tn__n">02 Finance</span><span class="tn__c">633 KB</span></div>
+          <div class="tn tn--on"><svg class="tn__i" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="tn__n">03 Brand</span><span class="tn__c">1.8 MB</span></div>
           <div class="tn tn--sub"><span class="tn__n">Brand Guide and Voice</span><span class="tn__c">6</span></div>
-          <div class="tn tn--sub"><span class="tn__n">Logos and Marks</span><span class="tn__c">22</span></div>
-          <div class="tn tn--sub"><span class="tn__n">Colour and Type</span><span class="tn__c">9</span></div>
-          <div class="tn"><svg class="tn__i" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="tn__n">04 Operations</span><span class="tn__c">57</span></div>
-          <div class="tn"><svg class="tn__i" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="tn__n">05 Finance</span><span class="tn__c">29</span></div>
-          <div class="tn"><svg class="tn__i" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="tn__n">06 Products</span><span class="tn__c">103</span></div>
-          <div class="tn tn--sub"><span class="tn__n">Skool Community</span><span class="tn__c">88</span></div>
-          <div class="tree__f">The tree <b style="color:var(--cv-body)">is</b> OneDrive. Move a file there and it moves here on the next sync — there is no second filing system to keep in step.</div>
+          <div class="tn"><svg class="tn__i" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="tn__n">04 Marketing</span><span class="tn__c">225 MB</span></div>
+          <div class="tn"><svg class="tn__i" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="tn__n">05 Clients</span><span class="tn__c">92.6 GB</span></div>
+          <div class="tn tn--sub"><span class="tn__n">Active</span><span class="tn__c">25.6 GB</span></div>
+          <div class="tn tn--sub" style="opacity:.5"><span class="tn__n">Past</span><span class="chip chip--gray chip--sm">excluded</span></div>
+          <div class="tn tn--sub"><span class="tn__n">Client Index.md</span><span class="tn__c">1.7 KB</span></div>
+          <div class="tn"><svg class="tn__i" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="tn__n">06 Products</span><span class="tn__c">2.3 GB</span></div>
+          <div class="tn"><svg class="tn__i" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg><span class="tn__n">07 Service Delivery</span><span class="tn__c">82 KB</span></div>
+          <div class="tree__f">Real tree, real sizes, read from the drive today. <b style="color:var(--cv-body)">95 GB in total and almost none of it is words</b> — 92.6 of those gigabytes are in 05 Clients, and 67 are in <b style="color:var(--cv-body)">Past</b> alone. The documents weigh about 20 MB.</div>
         </aside>
 
         <div>
@@ -485,7 +493,7 @@ tbody tr:hover .ext{border-color:var(--cv-border-strong);color:var(--cv-accent)}
                 <tr>
                   <td>
                     <div class="dn"><svg viewBox="0 0 24 24"><path d="M14 2H6.5A1.5 1.5 0 0 0 5 3.5v17A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 2v5h5"/></svg>Menovia — scope and phases.docx</div>
-                    <div class="dp">02 Clients / Menovia / 01 Scope /</div>
+                    <div class="dp">05 Clients / Active / Menovia /</div>
                   </td>
                   <td>Word</td><td class="num">96 KB</td><td>21 Dec</td>
                   <td><span class="chip chip--green">Text · 23 chunks</span></td>
@@ -494,7 +502,7 @@ tbody tr:hover .ext{border-color:var(--cv-border-strong);color:var(--cv-accent)}
                 <tr>
                   <td>
                     <div class="dn"><svg viewBox="0 0 24 24"><path d="M14 2H6.5A1.5 1.5 0 0 0 5 3.5v17A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 2v5h5"/></svg>2026 Service Agreement — template.pdf</div>
-                    <div class="dp">01 Admin / Contracts /</div>
+                    <div class="dp">01 Company / Contracts /</div>
                   </td>
                   <td>PDF</td><td class="num">412 KB</td><td>3 Nov</td>
                   <td><span class="chip chip--green">Text · 31 chunks</span></td>
@@ -503,7 +511,7 @@ tbody tr:hover .ext{border-color:var(--cv-border-strong);color:var(--cv-accent)}
                 <tr>
                   <td>
                     <div class="dn"><svg viewBox="0 0 24 24"><path d="M14 2H6.5A1.5 1.5 0 0 0 5 3.5v17A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 2v5h5"/></svg>Retainer pricing 2026.xlsx</div>
-                    <div class="dp">05 Finance / Pricing /</div>
+                    <div class="dp">02 Finance / Pricing /</div>
                   </td>
                   <td>Excel</td><td class="num">61 KB</td><td>8 Dec</td>
                   <td><span class="chip chip--green">Sheets · 3 tabs</span></td>
@@ -530,7 +538,7 @@ tbody tr:hover .ext{border-color:var(--cv-border-strong);color:var(--cv-accent)}
                 <tr class="muted-row">
                   <td>
                     <div class="dn"><svg viewBox="0 0 24 24"><path d="M14 2H6.5A1.5 1.5 0 0 0 5 3.5v17A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 2v5h5"/></svg>Client logins (old).docx</div>
-                    <div class="dp">02 Clients / _archive /</div>
+                    <div class="dp">05 Clients / Past /</div>
                   </td>
                   <td>Word</td><td class="num">24 KB</td><td>2 Oct</td>
                   <td><span class="chip chip--red">Skipped · looks like credentials</span></td>
@@ -625,7 +633,7 @@ tbody tr:hover .ext{border-color:var(--cv-border-strong);color:var(--cv-accent)}
             <div class="lnkrow"><span class="lnkrow__n">AGENTS.md</span><span class="lnkrow__m">rules</span></div>
             <div class="lnkrow"><span class="lnkrow__n">Lesson 1 — script as spoken.md</span><span class="lnkrow__m">06 Products</span></div>
             <div class="lnkrow"><span class="lnkrow__n">YouTube description template.md</span><span class="lnkrow__m">06 Products</span></div>
-            <div class="lnkrow"><span class="lnkrow__n">Menovia — tone notes.docx</span><span class="lnkrow__m">02 Clients</span></div>
+            <div class="lnkrow"><span class="lnkrow__n">Menovia — tone notes.docx</span><span class="lnkrow__m">05 Clients</span></div>
           </div>
 
           <div class="rc rc--note">
@@ -653,12 +661,12 @@ tbody tr:hover .ext{border-color:var(--cv-border-strong);color:var(--cv-accent)}
         <div class="map__hud">
           <div class="map__legend">
             <b>Folders</b>
-            <div class="lg"><i style="background:#8CA4FF"></i>02 Clients<span>148</span></div>
+            <div class="lg"><i style="background:#8CA4FF"></i>05 Clients<span>148</span></div>
             <div class="lg"><i style="background:#C099F0"></i>06 Products<span>103</span></div>
-            <div class="lg"><i style="background:#6FD494"></i>04 Operations<span>57</span></div>
+            <div class="lg"><i style="background:#6FD494"></i>04 Marketing<span>57</span></div>
             <div class="lg"><i style="background:#F2A866"></i>03 Brand<span>41</span></div>
-            <div class="lg"><i style="background:#F08C7C"></i>01 Admin<span>34</span></div>
-            <div class="lg"><i style="background:#5BC8E0"></i>05 Finance<span>29</span></div>
+            <div class="lg"><i style="background:#F08C7C"></i>01 Company<span>34</span></div>
+            <div class="lg"><i style="background:#5BC8E0"></i>02 Finance<span>29</span></div>
           </div>
         </div>
         <div class="map__tools">
@@ -679,7 +687,7 @@ tbody tr:hover .ext{border-color:var(--cv-border-strong);color:var(--cv-accent)}
           <span class="chip chip--violet chip--sm">GRAPH_REPORT.md</span>
           <a class="ctl" href="#" style="margin-left:auto;height:30px;font-size:13px">Open the full report</a>
         </div>
-        <p style="font-size:14px;line-height:1.7;color:var(--cv-body)">None of this is written by hand or computed here — Graphify emits it alongside the graph, and the page just renders it. The lobes are its community detection, and they fall out of the edges rather than being drawn from the folder names. The useful readings are the ones the tree cannot give you: <b>02 Clients splits into four lobes</b>, because each client's paperwork only ever refers to its own; and <b>the one bridge between 03 Brand and 06 Products is a single file</b> — the brand voice guide, which Graphify flags as the most-connected node in the whole folder. Cut it and half the product folder loses the reason it is written the way it is.</p>
+        <p style="font-size:14px;line-height:1.7;color:var(--cv-body)">None of this is written by hand or computed here — Graphify emits it alongside the graph, and the page just renders it. The lobes are its community detection, and they fall out of the edges rather than being drawn from the folder names. The useful readings are the ones the tree cannot give you: <b>05 Clients splits into four lobes</b>, because each client's paperwork only ever refers to its own; and <b>the one bridge between 03 Brand and 06 Products is a single file</b> — the brand voice guide, which Graphify flags as the most-connected node in the whole folder. Cut it and half the product folder loses the reason it is written the way it is.</p>
         <p style="font-size:14px;line-height:1.7;color:var(--cv-body);margin-top:10px">The drift on the far left matters most in practice: <b>31 documents with no edge to anything</b>. Nothing refers to them, they share no concepts with the rest, and no agent has ever read one. That is either dead filing or a gap in how everything else is written — and a folder list cannot show it to you at all.</p>
         <p style="font-size:13px;line-height:1.65;color:var(--cv-muted);margin-top:10px">Graphify also writes <b>suggested questions</b> from the graph. Three of them, today: <em>"Which client documents never reference the service agreement?"</em> · <em>"What changed in Brand after Lesson 3 was written?"</em> · <em>"Which pricing figures appear in more than one place?"</em> — each one goes straight to Ask.</p>
       </div>
@@ -690,7 +698,7 @@ tbody tr:hover .ext{border-color:var(--cv-border-strong);color:var(--cv-accent)}
       <div class="qbox">
         <span>Ask about anything in the folder…</span>
         <div class="qbox__r">
-          <select class="sel"><option>All 412 documents</option><option>03 Brand only</option><option>02 Clients only</option><option>06 Products only</option></select>
+          <select class="sel"><option>All 412 documents</option><option>03 Brand only</option><option>05 Clients only</option><option>06 Products only</option></select>
           <span style="font-size:12.5px;color:var(--cv-faint)">Answers cite the file and link to it</span>
           <div class="qsend"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
         </div>
@@ -734,7 +742,7 @@ tbody tr:hover .ext{border-color:var(--cv-border-strong);color:var(--cv-accent)}
               <div class="src__n">2</div>
               <div class="src__b">
                 <div class="src__t">Retainer pricing 2026.xlsx</div>
-                <div class="src__p">05 Finance / Pricing / — tab "Community"</div>
+                <div class="src__p">02 Finance / Pricing / — tab "Community"</div>
                 <div class="src__x">"Skool · monthly · 47.00 · active from 2026-09-01"</div>
               </div>
               <div class="src__sc">0.84</div>
@@ -799,8 +807,8 @@ tbody tr:hover .ext{border-color:var(--cv-border-strong);color:var(--cv-accent)}
             <div class="syrow">
               <div class="syrow__i"><svg viewBox="0 0 24 24"><path d="M6.5 18a4 4 0 0 1-.4-8A6 6 0 0 1 17.6 9.3 3.5 3.5 0 0 1 17.5 18z"/></svg></div>
               <div class="syrow__b">
-                <div class="syrow__t">Microsoft 365 <span class="chip chip--amber chip--sm">check this</span></div>
-                <div class="syrow__m">Signed in as tambriakemp@outlook.com · Files.Read.All granted</div>
+                <div class="syrow__t">Microsoft 365 <span class="chip chip--green chip--sm">reachable</span></div>
+                <div class="syrow__m">tambriakemp@outlook.com · Files.Read.All · drive 491325512C84E532 · 398 items at the root</div>
               </div>
               <div class="syrow__a"><button class="ghost">Change account</button></div>
             </div>
@@ -815,8 +823,8 @@ tbody tr:hover .ext{border-color:var(--cv-border-strong);color:var(--cv-accent)}
             <div class="syrow">
               <div class="syrow__i"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
               <div class="syrow__b">
-                <div class="syrow__t">Graphify <span class="chip chip--gray chip--sm">runs on your Mac</span></div>
-                <div class="syrow__m mono" style="font-size:12px">~/OneDrive/Cre8 Visions → graphify-out/graph.json · v8 · built 14 min ago</div>
+                <div class="syrow__t">Graphify <span class="chip chip--blue chip--sm">scheduled job</span></div>
+                <div class="syrow__m mono" style="font-size:12px">pull 18 MB of documents → graphify . → graph.json · v8 · built 14 min ago</div>
               </div>
               <div class="syrow__a"><div class="sw2"></div></div>
             </div>
@@ -880,8 +888,8 @@ tbody tr:hover .ext{border-color:var(--cv-border-strong);color:var(--cv-accent)}
 
         <aside style="display:flex;flex-direction:column;gap:13px">
           <div class="rc" style="background:var(--cv-amber-bg);border-color:var(--cv-amber-fg)">
-            <div class="rc__l" style="color:var(--cv-amber-fg)"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2.4 17.4A1.9 1.9 0 0 0 4 20.3h16a1.9 1.9 0 0 0 1.6-2.9L13.7 3.9a1.9 1.9 0 0 0-3.4 0z"/></svg>Found today, before building</div>
-            <p style="font-size:13px;color:var(--cv-amber-fg);line-height:1.6">The connector holds <b>Files.Read.All</b> and <b>Files.ReadWrite.All</b> for tambriakemp@outlook.com, and every call for a drive comes back <code style="background:transparent;border:0;padding:0">itemNotFound</code>. The permission is there; the drive is not. Reading the files survives this, because Graphify reads the synced folder on disk — but <b>every "Open in OneDrive" link on this page needs Microsoft to resolve a path to a URL</b>, so the links are what breaks until the account question is settled.</p>
+            <div class="rc__l" style="color:var(--cv-amber-fg)"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2.4 17.4A1.9 1.9 0 0 0 4 20.3h16a1.9 1.9 0 0 0 1.6-2.9L13.7 3.9a1.9 1.9 0 0 0-3.4 0z"/></svg>Measured today, and it decides the build</div>
+            <p style="font-size:13px;color:var(--cv-amber-fg);line-height:1.6"><b>95 GB in the folder; about 18 MB of it is words.</b> 92.6 GB sits in 05 Clients, and 67 GB of that is <b>Past</b> alone. So the thing that sounded like it needed a big machine needs a small one: exclude Past and the media, and the whole document set is a download a scheduled job finishes in under a minute.</p>
           </div>
 
           <div class="rc">
@@ -930,13 +938,17 @@ tbody tr:hover .ext{border-color:var(--cv-border-strong);color:var(--cv-accent)}
 <div class="note">
   <p><b>OneDrive is the source of truth and this page never writes to it.</b> That single rule is the whole design, and it is there because a wiki was deleted from this repo in December for going stale. That one failed for a structural reason, not a design one: it was a second place to put things, so keeping it current was a separate chore, and separate chores do not get done. Here there is nothing to keep in step. Bree writes in the folder she already writes in; the app reads. Every row, every citation and every document page carries a link straight back out to the file — <b>Open the file</b> and <b>Open the folder</b> on the document, an arrow on every table row, and <b>Open in OneDrive</b> in the page header.</p>
 
-  <p style="margin-top:10px"><b>The first thing to know about Graphify is that it has never heard of OneDrive.</b> I checked the repo rather than guessing from the name: <code>Graphify-Labs/graphify</code>, Apache-2.0, Python, a CLI that also installs itself as a Claude Code skill. It walks a <em>local folder</em>, parses what it finds, and writes three things — <code>graph.json</code>, <code>GRAPH_REPORT.md</code>, and a 2D <code>graph.html</code>. There is no OneDrive or SharePoint support anywhere in it, and no amount of configuration adds any.</p>
+  <p style="margin-top:10px"><b>There are two jobs here, and only one of them needs a filesystem.</b> Keeping them apart is what makes this straightforward, and running them together is what makes it sound hard.</p>
 
-  <p style="margin-top:10px">That is not a problem, because the OneDrive sync client already puts the folder on disk. So the chain is five steps and only one of them is new:</p>
+  <p style="margin-top:10px"><b>Job one — read OneDrive.</b> The tree, the files, the text, and the link back out. This runs in the cloud through Microsoft Graph, from an edge function, with no machine of Bree's involved. It is confirmed working: the folder tree and every size on the Library state were read from the live drive today, and Graph hands back a web link per folder, which is exactly what every <b>Open in OneDrive</b> on this page needs.</p>
 
-  <p style="margin-top:10px;font-family:ui-monospace,SFMono-Regular,monospace;font-size:13px;color:var(--cv-body);background:var(--cv-sunken);border:1px solid var(--cv-border);border-radius:9px;padding:13px 15px;line-height:1.9">OneDrive (cloud) → sync client → <b>~/OneDrive/Cre8 Visions</b> → <code style="background:transparent;border:0;padding:0">graphify .</code> → graph.json → <b>this page</b></p>
+  <p style="margin-top:10px"><b>Job two — build the graph.</b> This is Graphify, and Graphify has never heard of OneDrive. Checked rather than guessed from the name: <code>Graphify-Labs/graphify</code>, Apache-2.0, Python, also a Claude Code skill. It walks a <em>local folder</em> and writes <code>graph.json</code>, <code>GRAPH_REPORT.md</code> and a 2D <code>graph.html</code>. There is no OneDrive or SharePoint support in it and no setting adds any. It needs files on a disk.</p>
 
-  <p style="margin-top:10px"><b>The consequence worth saying out loud: her Mac becomes the indexer.</b> Graphify is not something a Supabase edge function can run — it is Python, it wants tree-sitter and a local filesystem, and Deno Deploy has none of that. So the graph is exactly as fresh as the last time that machine was awake with the folder synced. For a one-person agency that is probably fine; it is also the single biggest thing to agree on before building, because the alternative — reimplementing the indexing in an edge function against Microsoft Graph — is a different and much larger project that happens to produce a worse graph.</p>
+  <p style="margin-top:10px"><b>But "a disk" is not the same as "Bree's Mac"</b> — and the folder's actual shape makes the difference free. 95 GB sounds like something that has to live on a laptop. It is not: <b>92.6 of those gigabytes are in 05 Clients, and 67 are in <code>Past</code> alone</b>. Exclude the archive and the media and the entire document set is about 18 MB. So job two is a scheduled job that pulls 18 MB, runs <code>graphify .</code>, and uploads <code>graph.json</code>:</p>
+
+  <p style="margin-top:10px;font-family:ui-monospace,SFMono-Regular,monospace;font-size:13px;color:var(--cv-body);background:var(--cv-sunken);border:1px solid var(--cv-border);border-radius:9px;padding:13px 15px;line-height:1.9">Graph API → 18 MB of documents → <code style="background:transparent;border:0;padding:0">graphify .</code> → graph.json → Postgres → <b>this page</b></p>
+
+  <p style="margin-top:10px">Running it on her Mac instead is a perfectly good first version — the folder is already synced there, and it is one command. The point is that it is a <em>choice</em>, not a constraint, and nothing about the page changes if it moves later.</p>
 
   <p style="margin-top:10px"><b>What is actually possible, honestly.</b> Split by who does the work:</p>
 
@@ -951,15 +963,17 @@ tbody tr:hover .ext{border-color:var(--cv-border-strong);color:var(--cv-accent)}
       <tr><td>Browse, search and read the graph in the admin</td><td><span class="chip chip--blue">Us</span></td><td>The page you are looking at. Read <code>graph.json</code> into <code>kb_documents</code> / <code>kb_edges</code> / <code>kb_chunks</code> and serve it.</td></tr>
       <tr><td>Search by meaning</td><td><span class="chip chip--blue">Us</span></td><td>pgvector is already in this project. ~1,500 chunks is a small index. Or skip it — Graphify ships an MCP server and the agents could query the graph directly.</td></tr>
       <tr><td>Agents read it</td><td><span class="chip chip--blue">Us</span></td><td>One entry in <code>_shared/agents/table-access.ts</code> and all six get it at once. That file is the security boundary, since agents run as service role and bypass RLS.</td></tr>
-      <tr><td><b>Links back to OneDrive</b></td><td><span class="chip chip--amber">Microsoft</span></td><td>The one thing neither Graphify nor a local path can give you. A browser cannot open <code>~/OneDrive/…</code>, so each file needs its <code>webUrl</code> resolved once through Graph and stored. <b>This is the only reason this page needs the Microsoft connector at all</b> — and see the finding below.</td></tr>
-      <tr><td>Run Graphify from the app</td><td><span class="chip chip--red">No</span></td><td>Python, tree-sitter, local disk. Not a Deno edge function, not on Lovable Cloud. It runs where the folder is.</td></tr>
+      <tr><td><b>Links back to OneDrive</b></td><td><span class="chip chip--green">Microsoft</span></td><td>Neither Graphify nor a local path can give you this — a browser cannot open <code>~/OneDrive/…</code>. Graph can, and does: it returns a web link per item. Confirmed against the live drive today.</td></tr>
+      <tr><td>Run Graphify inside a Supabase edge function</td><td><span class="chip chip--red">No</span></td><td>Python, tree-sitter, a real filesystem. Deno Deploy has none of those. It runs somewhere else — her Mac, or a scheduled job — and the app only ever reads its output.</td></tr>
       <tr><td>Edit a file from this page</td><td><span class="chip chip--red">Not doing it</span></td><td>Graph would allow it — <code>Files.ReadWrite.All</code> is already granted. Declined on purpose: a page that can write is a page that can disagree with OneDrive, and that is exactly the failure being designed out.</td></tr>
     </tbody>
   </table>
 
-  <p style="margin-top:10px"><b>One finding from today that changes the order of work.</b> The Microsoft 365 connector in this session is signed in as <b>tambriakemp@outlook.com</b>, a personal account. It has <code>Files.Read.All</code> and <code>Files.ReadWrite.All</code> granted — and three different drive calls (folder search, content search, and a bare one-word search) all came back <code>itemNotFound</code> at the drive level, not as an empty result. So the permission is in place and the drive is not reachable from it. Either "Cre8 Visions" lives on a different Microsoft account, or that personal OneDrive is not provisioned. Because Graphify reads the synced folder, <b>this does not block indexing</b> — but it does block every <b>Open in OneDrive</b> link on this page, which is half of what was asked for. Worth settling first, and it is a five-minute answer rather than a build.</p>
+  <p style="margin-top:10px"><b>A correction to something I said an hour ago.</b> I reported that the drive was unreachable, because the connector's two <em>search</em> tools returned <code>itemNotFound</code> on every query. That was a fault in those tools, not in the drive. Reading the drive directly works fine — <code>drive:///users/me</code> resolves, the root lists 398 items, and the whole "Cre8 Visions" tree reads back with sizes and web links. Everything on the Library state's folder tree came from that. The practical upshot is the opposite of what I said: <b>the cloud path is open</b>, and OneDrive can be read, indexed and linked without any machine of Bree's. What the broken search does mean is that search has to be built on our own index rather than handed to Microsoft — which is what this page was already going to do.</p>
 
-  <p style="margin-top:10px"><b>The map is flat SVG here on purpose, and Graphify's own viewer is flat too.</b> Its <code>graph.html</code> renders with vis.js on a 2D canvas — no three.js, no WebGL. So if the 3D look is wanted, that is a separate choice (<code>react-force-graph</code> over the same <code>graph.json</code>), and it should be made after the layout and the readings have been judged, not before. Drawing it flat first is how you find out whether the clusters say anything — and these three do: <b>02 Clients splitting into four lobes</b> because no client's paperwork refers to another's, <b>one file bridging Brand and Products</b>, and <b>31 documents with no edge to anything at all</b>. The third is the one worth having, and no folder list can show it to you.</p>
+  <p style="margin-top:10px"><b>Two things in the real tree worth a second look.</b> <code>CLAUDE.md</code> at the folder root is <b>11 bytes</b> — effectively empty, sitting next to a 1,467-byte <code>AGENTS.md</code> that is doing the actual work. And <code>05 Clients</code> already carries <code>Client Index.md</code>, <code>CONTEXT.md</code> and a <code>_Client Template</code> folder. That last one matters more than it looks: the filing is <em>already</em> written for agents to read, which is most of the reason to think this knowledge base will stick where the December wiki did not.</p>
+
+  <p style="margin-top:10px"><b>The map is flat SVG here on purpose, and Graphify's own viewer is flat too.</b> Its <code>graph.html</code> renders with vis.js on a 2D canvas — no three.js, no WebGL. So if the 3D look is wanted, that is a separate choice (<code>react-force-graph</code> over the same <code>graph.json</code>), and it should be made after the layout and the readings have been judged, not before. Drawing it flat first is how you find out whether the clusters say anything — and these three do: <b>05 Clients splitting into four lobes</b> because no client's paperwork refers to another's, <b>one file bridging Brand and Products</b>, and <b>31 documents with no edge to anything at all</b>. The third is the one worth having, and no folder list can show it to you.</p>
 
   <p style="margin-top:10px"><b>Scores are on show in Ask, deliberately.</b> A knowledge base that answers confidently off one weak match is worse than none, because you stop checking. Source 3 in the mocked answer scored 0.62 and matched on a <em>filename</em> — and the page says so, so the claim can be weighed rather than believed. The two "make a task" links in the rail are the other half of it: an answer that only tells you something is a dead end, and the board is already there to take the work.</p>
 
@@ -1004,20 +1018,20 @@ function pt(v){
    so the same shape comes back every time and the readings in the note
    below stay true. */
 const CLUSTERS=[
-  {k:'02 Clients',  c:'#8CA4FF', n:16, at:[0.30,0.42], sub:4},
+  {k:'05 Clients',  c:'#8CA4FF', n:16, at:[0.30,0.42], sub:4},
   {k:'06 Products', c:'#C099F0', n:13, at:[0.66,0.34], sub:2},
-  {k:'04 Operations',c:'#6FD494',n:9,  at:[0.74,0.68], sub:1},
+  {k:'04 Marketing',c:'#6FD494',n:9,  at:[0.74,0.68], sub:1},
   {k:'03 Brand',    c:'#F2A866', n:8,  at:[0.50,0.22], sub:1},
-  {k:'01 Admin',    c:'#F08C7C', n:7,  at:[0.44,0.76], sub:1},
-  {k:'05 Finance',  c:'#5BC8E0', n:6,  at:[0.22,0.72], sub:1}
+  {k:'01 Company',    c:'#F08C7C', n:7,  at:[0.44,0.76], sub:1},
+  {k:'02 Finance',  c:'#5BC8E0', n:6,  at:[0.22,0.72], sub:1}
 ];
 const NAMES={
-  '02 Clients':['Menovia — scope and phases','Menovia — tone notes','Menovia — kickoff notes','Sims — scope','Sims — audit findings','Magna — intake','Magna — site copy','Khadra — onboarding'],
+  '05 Clients':['Menovia — scope and phases','Menovia — tone notes','Menovia — kickoff notes','Sims — scope','Sims — audit findings','Magna — intake','Magna — site copy','Khadra — onboarding'],
   '06 Products':['Lesson 1 — script as spoken','Lesson 2 — script','Lesson 3 — script','Claude Screens','YouTube description template','Classroom outline','Launch checklist'],
-  '04 Operations':['Weekly routine','Proposal process','Handover checklist','Agent briefs','Queue runbook'],
+  '04 Marketing':['Weekly routine','Proposal process','Handover checklist','Agent briefs','Queue runbook'],
   '03 Brand':['Cre8 Visions Brand Voice','Colour and type','Logo usage','Corner Glow recipe','Name cards'],
-  '01 Admin':['2026 Service Agreement','W-9','Insurance','Filing calendar'],
-  '05 Finance':['Retainer pricing 2026','Invoice template','Revenue 2026','Tax notes']
+  '01 Company':['2026 Service Agreement','W-9','Insurance','Filing calendar'],
+  '02 Finance':['Retainer pricing 2026','Invoice template','Revenue 2026','Tax notes']
 };
 let _seed=20261227;
 const rnd=()=>{_seed=(_seed*1103515245+12345)&0x7fffffff;return _seed/0x7fffffff;};
