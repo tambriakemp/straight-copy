@@ -34,7 +34,8 @@
   --cv-red-bg:#FBE9E7;--cv-red-fg:#A32A1C;--cv-blue-bg:#E7EEFF;--cv-blue-fg:#2447C0;
   --cv-violet-bg:#F3E8FF;--cv-violet-fg:#6B2FB8;--cv-gray-bg:#EEF0F5;--cv-gray-fg:#3D4556;
   --hero-bg:#0E1116;--hero-ink:#FFF;--hero-muted:#9AA3B5;
-  --shadow:0 1px 2px rgba(14,17,22,.04),0 8px 24px rgba(14,17,22,.05);--live:#E5484D;
+  --shadow:0 1px 2px rgba(14,17,22,.04),0 8px 24px rgba(14,17,22,.05);
+  --glow:radial-gradient(1500px 560px at 44% -200px, rgba(59,91,255,.16), transparent 66%),radial-gradient(1000px 440px at 82% -150px, rgba(140,100,255,.11), transparent 70%),linear-gradient(180deg, rgba(59,91,255,.04), transparent 220px);--live:#E5484D;
 }
 :root[data-theme="dark"]{
   --cv-bg:#0A0D13;--cv-card:#141922;--cv-sunken:#0F141C;--cv-border:#202733;--cv-border-strong:#2C3542;
@@ -44,9 +45,23 @@
   --cv-red-bg:#3A1714;--cv-red-fg:#F08C7C;--cv-blue-bg:#1A2340;--cv-blue-fg:#8CA4FF;
   --cv-violet-bg:#271A3C;--cv-violet-fg:#C099F0;--cv-gray-bg:#202733;--cv-gray-fg:#B8C0CE;
   --hero-bg:linear-gradient(148deg,#27336E 0%,#1A2142 58%,#141A30 100%);--hero-ink:#FFF;--hero-muted:#9AA3B5;
-  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);--live:#FF5A5F;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+  --glow:radial-gradient(1500px 560px at 44% -170px, rgba(96,128,255,.42), transparent 64%),radial-gradient(1000px 440px at 82% -120px, rgba(156,116,255,.26), transparent 68%),radial-gradient(800px 380px at 6% -110px, rgba(58,176,255,.18), transparent 70%),linear-gradient(180deg, rgba(120,150,255,.08), transparent 240px);--live:#FF5A5F;
 }
 *{box-sizing:border-box;margin:0;padding:0}
+/* The ambient top light. A dark page with no light in it reads as flat
+   grey; this is what gives it a top and a bottom. Sits behind everything
+   in the document rather than fixed to the viewport, so it belongs to the
+   top of the page and scrolls away like the reference. The nav and the
+   right panel have their own solid backgrounds, so it only shows through
+   the content area between them. */
+body{position:relative}
+body::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:640px;
+  background:var(--glow);pointer-events:none;z-index:0;
+}
+.shell{position:relative;z-index:1}
+
 body{font-family:'Poppins',system-ui,sans-serif;background:var(--cv-bg);color:var(--cv-body);-webkit-font-smoothing:antialiased;transition:background .2s,color .2s;padding-bottom:58px}
 .shell{display:grid;grid-template-columns:232px 1fr 358px;min-height:100vh}
 .shell--wide{grid-template-columns:232px 1fr 318px}
