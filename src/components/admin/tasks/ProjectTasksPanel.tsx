@@ -5,7 +5,7 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { filtersFromSearch, searchFromFilters, type BoardFilters } from "@/lib/taskBoardUrl";
 import { LayoutGrid, List, Plus, Trash2, X, ExternalLink, Paperclip, Calendar, Tag, Flag, Copy, ChevronDown, ChevronUp, Layers, Pencil, Upload, CalendarDays, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { supabase } from "@/integrations/supabase/client";
 import { agentState, boardPulse, claimRunUrl, pulseSentence, type AgentState, type AgentTone } from "@/lib/taskAgentState";
+import TaskDetailModal from "./TaskDetailModal";
 import {
   tasksApi, TASK_STATUSES, STATUS_LABELS, STATUS_COLORS, PRIORITIES, PRIORITY_COLORS,
   TASK_SIZES, TASK_PLATFORMS, MENTIONABLE_HANDLES,
@@ -127,7 +128,10 @@ export default function ProjectTasksPanel({ clientProjectId, syncUrl = false }: 
   // choice across a reload, because the default IS the useful state and
   // you should get it back every time you open the board.
   const [openLanes, setOpenLanes] = useState<Set<TaskStatus>>(() => new Set<TaskStatus>());
-  const navigate = useNavigate();
+  // The task opens OVER the board. A page took her off the lane she was
+  // reading to change a due date and handed back the browser's back
+  // button to find the way home — which is the thing a board is for.
+  const [modalTaskId, setModalTaskId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [epicsOpen, setEpicsOpen] = useState(false);
   const [filterEpic, setFilterEpic] = useState<string>(seed.epic);
@@ -497,7 +501,7 @@ export default function ProjectTasksPanel({ clientProjectId, syncUrl = false }: 
                     name: "Untitled task",
                   });
                   await reload();
-                  navigate(`/admin/tasks/${task.id}`);
+                  setModalTaskId(task.id);
                 } catch (e) {
                   toast.error(e instanceof Error ? e.message : "Create failed");
                 } finally {
@@ -534,7 +538,7 @@ export default function ProjectTasksPanel({ clientProjectId, syncUrl = false }: 
                     if (next.has(s)) next.delete(s); else next.add(s);
                     return next;
                   })}
-                  onOpen={(id) => navigate(`/admin/tasks/${id}`)}
+                  onOpen={setModalTaskId}
                   onQuickEdit={setOpenTaskId}
                   projectsById={aggregated ? projectsById : undefined}
                 />
@@ -549,10 +553,12 @@ export default function ProjectTasksPanel({ clientProjectId, syncUrl = false }: 
           </DragOverlay>
         </DndContext>
       ) : view === "list" ? (
-        <ListView tasks={topLevel} epics={epics} subtasksByParent={subtasksByParent} onOpen={(id) => navigate(`/admin/tasks/${id}`)} onChanged={reload} projectsById={aggregated ? projectsById : undefined} />
+        <ListView tasks={topLevel} epics={epics} subtasksByParent={subtasksByParent} onOpen={setModalTaskId} onChanged={reload} projectsById={aggregated ? projectsById : undefined} />
       ) : (
-        <CalendarView tasks={topLevel} onOpen={(id) => navigate(`/admin/tasks/${id}`)} projectsById={aggregated ? projectsById : undefined} />
+        <CalendarView tasks={topLevel} onOpen={setModalTaskId} projectsById={aggregated ? projectsById : undefined} />
       )}
+
+      <TaskDetailModal taskId={modalTaskId} onClose={() => { setModalTaskId(null); void reload(); }} />
 
       {openTask && (
         <TaskDetailSheet
