@@ -6,7 +6,7 @@
 import { describe, it, expect } from "vitest";
 import {
   addDays, attendeeNames, dayLayout, durationLabel, eventsOn, initials,
-  liveNow, monthCells, nowOffset, rangeLabel, recentEvents, sameDay,
+  dayWindow, liveNow, monthCells, nowOffset, rangeLabel, recentEvents, sameDay,
   startOfDay, startOfWeek, tintFor, upNext, type CalendarEvent,
 } from "@/lib/calendarEvents";
 
@@ -197,6 +197,50 @@ describe("dayLayout", () => {
   it("skips all-day events — they are not a block on the schedule", () => {
     expect(dayLayout([ev({ all_day: true, starts_at: at(2026, 12, 28, 0, 0) })], day, 7, 20))
       .toHaveLength(0);
+  });
+});
+
+describe("dayWindow", () => {
+  const day = new Date(2026, 11, 27);
+
+  it("is the working day when nothing falls outside it", () => {
+    expect(dayWindow([ev({
+      starts_at: at(2026, 12, 27, 9, 0), ends_at: at(2026, 12, 27, 10, 0),
+    })], day)).toEqual({ start: 7, end: 20 });
+  });
+
+  it("widens for a late meeting rather than hiding it", () => {
+    // The whole reason this exists: a fixed 7am–8pm window did not crop
+    // a 10:45pm meeting, it dropped it — on the calendar, in the
+    // database, and nowhere on the page.
+    expect(dayWindow([ev({
+      starts_at: at(2026, 12, 27, 22, 45), ends_at: at(2026, 12, 27, 23, 15),
+    })], day)).toEqual({ start: 7, end: 23 });
+  });
+
+  it("widens for an early one", () => {
+    expect(dayWindow([ev({
+      starts_at: at(2026, 12, 27, 5, 30), ends_at: at(2026, 12, 27, 6, 15),
+    })], day)).toEqual({ start: 5, end: 20 });
+  });
+
+  it("does not add an empty hour for a meeting ending on the hour", () => {
+    expect(dayWindow([ev({
+      starts_at: at(2026, 12, 27, 21, 0), ends_at: at(2026, 12, 27, 22, 0),
+    })], day).end).toBe(21);
+  });
+
+  it("stays inside the clock", () => {
+    const w = dayWindow([ev({
+      starts_at: at(2026, 12, 27, 23, 30), ends_at: at(2026, 12, 28, 0, 30),
+    })], day);
+    expect(w.end).toBe(23);
+    expect(w.start).toBeLessThanOrEqual(w.end);
+  });
+
+  it("ignores all-day events, which are not hours", () => {
+    expect(dayWindow([ev({ all_day: true, starts_at: at(2026, 12, 27, 0, 0) })], day))
+      .toEqual({ start: 7, end: 20 });
   });
 });
 

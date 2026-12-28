@@ -6348,7 +6348,12 @@ body:has(.ws__aside-grip.is-dragging) { user-select: none; cursor: col-resize; }
 /* ---- the calendar rail ----
    Taller than the assistant rail and it scrolls, because a day drawn
    from 7am to 8pm does not fit in a card sized to four suggestions. */
-.cv-rail--cal { height: calc(100vh - 44px); overflow: hidden; gap: 13px; }
+/* 59px of app bar, 20px of sticky offset, 24px of margin at the foot.
+   The first version subtracted only the last two, so the rail ran one
+   app bar past the bottom of the scrollport and its footer button —
+   Add another calendar — sat below the fold with nothing to scroll to,
+   because .cv-shell is the thing with overflow: hidden. */
+.cv-rail--cal { height: calc(100vh - 103px); overflow: hidden; gap: 13px; }
 @media (max-width: 1240px) { .cv-rail--cal { height: auto; } }
 .cv-rail--cal ::-webkit-scrollbar { width: 0; height: 0; display: none; }
 .cv-rail--cal * { scrollbar-width: none; -ms-overflow-style: none; }

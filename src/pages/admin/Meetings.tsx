@@ -27,14 +27,12 @@ import {
 } from "lucide-react";
 import { useCalendarConnections, PROVIDER_LABEL } from "@/lib/calendarConnections";
 import {
-  addDays, attendeeNames, dayLayout, durationLabel, eventsOn, initials,
+  addDays, attendeeNames, dayLayout, dayWindow, durationLabel, eventsOn, initials,
   liveNow, monthCells, nowOffset, rangeLabel, recentEvents, sameDay,
   startOfDay, startOfWeek, tintFor, timeLabel, upNext,
   useCalendarEvents, type CalendarEvent,
 } from "@/lib/calendarEvents";
 
-const DAY_START = 7;
-const DAY_END = 20;
 type RailView = "day" | "week" | "month";
 
 /** How long ago, in the one unit that matters at that distance. */
@@ -127,7 +125,11 @@ export default function Meetings() {
   const sync = useCallback(async (quiet = false) => {
     setSyncing(true);
     const { data, error } = await supabase.functions.invoke("calendar-sync", { body: {} });
-    const out = data as { error?: string; failed?: { provider: string; error: string }[] } | null;
+    const out = data as {
+      error?: string;
+      failed?: { provider: string; error: string }[];
+      synced?: { calendars: number; raw: number; kept: number; issues: string[] }[];
+    } | null;
     setSyncing(false);
     if (error || out?.error) {
       // Quiet on the automatic pass. A failed background sync that shouts
@@ -138,6 +140,21 @@ export default function Meetings() {
     }
     if (out?.failed?.length && !quiet) {
       toast.error(out.failed.map((f) => `${f.provider}: ${f.error}`).join(" · "));
+    } else if (!quiet) {
+      // Say what came back, including when the answer is nothing. A sync
+      // that finds no events and says only "done" is indistinguishable
+      // from a calendar that is genuinely empty, which is how the first
+      // version of this hid a broken request for a day.
+      const r = out?.synced ?? [];
+      const kept = r.reduce((a, b) => a + b.kept, 0);
+      const issues = r.flatMap((x) => x.issues);
+      if (issues.length) {
+        toast.error("The calendar answered with a problem", { description: issues.join(" · ") });
+      } else {
+        toast.success(kept ? `${kept} event${kept === 1 ? "" : "s"} synced` : "Synced — no events found", {
+          description: `${r.reduce((a, b) => a + b.calendars, 0)} calendar(s) read`,
+        });
+      }
     }
     reload();
     reloadConns();
@@ -172,9 +189,14 @@ export default function Meetings() {
       ? `${Array.from({ length: 7 }, (_, i) => eventsOn(events, addDays(startOfWeek(anchor), i)).length).reduce((a, b) => a + b, 0)} this week`
       : `${events.filter((e) => { const s = e.starts_at ? new Date(e.starts_at) : null; return s && s.getMonth() === anchor.getMonth() && s.getFullYear() === anchor.getFullYear(); }).length} this month`;
 
-  const slots = dayLayout(events, anchor, DAY_START, DAY_END);
-  const nowPct = sameDay(anchor, now) ? nowOffset(now, DAY_START, DAY_END) : null;
-  const hours = Array.from({ length: DAY_END - DAY_START + 1 }, (_, i) => DAY_START + i);
+  // Drawn from the day's own events, not a fixed 7am–8pm. dayLayout
+  // DROPS what falls outside the window, so the old constant did not
+  // crop a 10:45pm meeting — it hid one that had synced correctly.
+  const { start: dayStart, end: dayEnd } = useMemo(
+    () => dayWindow(events, anchor), [events, anchor]);
+  const slots = dayLayout(events, anchor, dayStart, dayEnd);
+  const nowPct = sameDay(anchor, now) ? nowOffset(now, dayStart, dayEnd) : null;
+  const hours = Array.from({ length: dayEnd - dayStart + 1 }, (_, i) => dayStart + i);
 
   // Open the day where the day is. A schedule that starts at 7am puts
   // the afternoon below the fold, so without this an evening meeting is
@@ -215,16 +237,22 @@ export default function Meetings() {
                 {headSub}
               </p>
             </div>
+            {/* Sync only. Managing calendars lives at the foot of the
+                rail, next to the calendars themselves — two buttons for
+                the same destination, one of them beside a control that
+                does something else entirely, is how you click the wrong
+                one. */}
             <div style={{ marginLeft: "auto", display: "flex", gap: 9, flexWrap: "wrap" }}>
               {connected.length ? (
                 <button type="button" className="cv-dash__range" onClick={() => void sync()} disabled={syncing}>
                   <RefreshCw size={15} className={syncing ? "cv-spin" : undefined} />
                   {syncing ? "Syncing…" : "Sync now"}
                 </button>
-              ) : null}
-              <Link to="/admin/settings?tab=connections" className="cv-dash__range">
-                <Plus size={15} /> {connected.length ? "Manage calendars" : "Connect a calendar"}
-              </Link>
+              ) : (
+                <Link to="/admin/settings?tab=connections" className="cv-dash__range">
+                  <Plus size={15} /> Connect a calendar
+                </Link>
+              )}
             </div>
           </header>
 
