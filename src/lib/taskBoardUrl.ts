@@ -25,10 +25,11 @@ export interface BoardFilters {
 }
 
 export const BOARD_DEFAULTS: BoardFilters = {
-  // List, not kanban: the board is the better view for moving work along,
-  // the list for "what is on my plate", and opening this cold is usually
-  // the second question. Matches the panel's own default.
-  view: "list",
+  // Kanban. This was list on the reasoning that opening a project cold
+  // asks "what is on my plate" — but you open a PROJECT to move its work
+  // along, and the lanes are where that happens. Bree asked for the board
+  // back. Matches the panel's own default.
+  view: "kanban",
   project: "all",
   epic: "all",
   assignee: "all",

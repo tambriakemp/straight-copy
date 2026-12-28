@@ -180,7 +180,7 @@ export default function TaskDetail() {
   const toggleCriterion = (c: AcceptanceCriterion) => {
     if (!task) return;
     void patch({
-      acceptance_criteria: task.acceptance_criteria.map((x) =>
+      acceptance_criteria: (task.acceptance_criteria ?? []).map((x) =>
         x.id === c.id ? { ...x, done: !x.done } : x),
     });
   };
@@ -191,7 +191,7 @@ export default function TaskDetail() {
     setNewCriterion("");
     void patch({
       acceptance_criteria: [
-        ...task.acceptance_criteria,
+        ...(task.acceptance_criteria ?? []),
         { id: crypto.randomUUID(), text, done: false },
       ],
     });
@@ -228,7 +228,14 @@ export default function TaskDetail() {
     );
   }
 
-  const done = task.acceptance_criteria.filter((c) => c.done).length;
+  // Defensive on purpose. The Task type says these are always arrays and
+  // the columns default to '[]', but the board has rows older than those
+  // defaults and the edge function passes through whatever it reads — so
+  // one null here took the whole page down rather than one row of it.
+  const criteria = task.acceptance_criteria ?? [];
+  const tags = task.tags ?? [];
+  const blockedBy = task.blocked_by ?? [];
+  const done = criteria.filter((c) => c.done).length;
   const boardUrl = project ? `/admin/projects/${project.id}` : "/admin/tasks";
 
   return (
@@ -322,18 +329,18 @@ export default function TaskDetail() {
               </Prop>
 
               <Prop icon={<Tag size={13} />} label="Tags">
-                {task.tags.length
-                  ? task.tags.map((t) => <span className="cv-chip cv-chip--gray" key={t}>{t}</span>)
+                {tags.length
+                  ? tags.map((t) => <span className="cv-chip cv-chip--gray" key={t}>{t}</span>)
                   : <span className="cv-prop__e">Empty</span>}
               </Prop>
 
               <Prop icon={<AlertTriangle size={13} />} label="Blocked by">
-                {task.blocked_by.length || task.manual_prereqs ? (
+                {blockedBy.length || task.manual_prereqs ? (
                   <>
                     {task.manual_prereqs
                       ? <span className="cv-pill cv-pill--red">{task.manual_prereqs}</span> : null}
-                    {task.blocked_by.length
-                      ? <span className="cv-pill cv-pill--red">{task.blocked_by.length} task(s)</span>
+                    {blockedBy.length
+                      ? <span className="cv-pill cv-pill--red">{blockedBy.length} task(s)</span>
                       : null}
                   </>
                 ) : <span className="cv-prop__e">Nothing</span>}
@@ -378,9 +385,9 @@ export default function TaskDetail() {
             <section className="cv-tsec">
               <div className="cv-tsec__h">
                 <span className="cv-tsec__t">Acceptance criteria</span>
-                <span className="cv-tsec__n">{done} / {task.acceptance_criteria.length}</span>
+                <span className="cv-tsec__n">{done} / {criteria.length}</span>
               </div>
-              {task.acceptance_criteria.map((c) => (
+              {criteria.map((c) => (
                 <button
                   type="button" className="cv-ac" key={c.id}
                   onClick={() => toggleCriterion(c)}
