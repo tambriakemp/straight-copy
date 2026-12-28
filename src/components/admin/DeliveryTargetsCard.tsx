@@ -240,64 +240,75 @@ export default function DeliveryTargetsCard({ clientProjectId }: { clientProject
   );
 }
 
+// On .cv-* tokens. These were --crm-*: a serif title, uppercase tracked
+// buttons and a 2%-white card, which is the old admin's language and
+// reads as another product the moment the panel opens over a page that
+// speaks none of it.
 const cardStyle: React.CSSProperties = {
-  border: "1px solid var(--crm-border-dark)",
-  borderRadius: 12,
-  padding: 24,
-  background: "hsl(40 20% 97% / 0.02)",
+  border: "1px solid var(--cv-border)",
+  borderRadius: 14,
+  padding: 20,
+  background: "var(--cv-card)",
 };
 
 const eyebrowStyle: React.CSSProperties = {
-  fontSize: 13,
-  letterSpacing: "0.3em",
+  fontSize: 11,
+  fontWeight: 700,
+  letterSpacing: "0.1em",
   textTransform: "uppercase",
-  color: "var(--crm-accent)",
+  color: "var(--cv-faint)",
 };
 
 const titleStyle: React.CSSProperties = {
-  fontFamily: "var(--crm-font-serif)",
-  fontSize: 26,
-  color: "var(--crm-warm-white)",
-  margin: "6px 0 0",
+  fontFamily: "var(--cv-font-sans)",
+  fontSize: 17,
+  fontWeight: 600,
+  letterSpacing: "-0.01em",
+  color: "var(--cv-ink)",
+  margin: "7px 0 0",
 };
 
 const hintStyle: React.CSSProperties = {
-  color: "var(--crm-taupe)",
-  fontSize: 15,
-  marginTop: 8,
+  color: "var(--cv-muted)",
+  fontSize: 13.5,
+  lineHeight: 1.6,
+  marginTop: 7,
 };
 
 const labelStyle: React.CSSProperties = {
   display: "block",
-  color: "var(--crm-warm-white)",
-  fontSize: 15,
+  color: "var(--cv-body)",
+  fontSize: 13.5,
+  fontWeight: 500,
   marginBottom: 6,
 };
 
 const inputStyle: React.CSSProperties = {
   width: "100%",
-  padding: "10px 12px",
-  fontSize: 15,
-  color: "var(--crm-warm-white)",
-  background: "transparent",
-  border: "1px solid var(--crm-border-dark)",
-  borderRadius: 4,
+  padding: "9px 12px",
+  fontSize: 14,
+  fontFamily: "inherit",
+  color: "var(--cv-ink)",
+  background: "var(--cv-sunken)",
+  border: "1px solid var(--cv-border-strong)",
+  borderRadius: 9,
 };
 
 const errorStyle: React.CSSProperties = {
-  color: "hsl(0 55% 65%)",
-  fontSize: 14,
+  color: "var(--cv-tone-red-fg)",
+  fontSize: 13,
   marginTop: 6,
 };
 
 const btnPrimary: React.CSSProperties = {
-  background: "transparent",
-  border: "1px solid var(--crm-accent)",
-  color: "var(--crm-warm-white)",
-  padding: "10px 18px",
-  fontSize: 15,
-  letterSpacing: "0.15em",
-  textTransform: "uppercase",
+  background: "var(--cv-accent)",
+  border: "1px solid var(--cv-accent)",
+  color: "#fff",
+  padding: "0 16px",
+  height: 35,
+  fontSize: 14,
+  fontWeight: 600,
+  fontFamily: "inherit",
   cursor: "pointer",
-  borderRadius: 4,
+  borderRadius: 9,
 };

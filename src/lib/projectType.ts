@@ -40,6 +40,11 @@ const TYPES: Record<string, ProjectTypeStyle> = {
   site_preview: { label: "Preview", bg: "#EEF0F5", fg: "#3D4556", dot: "#8B93A5", tone: "gray" },
 };
 
+/** The types a project can be CREATED as, in the order they are offered.
+ *  Read from the map rather than written out again, so a type added above
+ *  appears in the picker without a second edit. */
+export const PROJECT_TYPE_KEYS = Object.keys(TYPES);
+
 const UNKNOWN: Omit<ProjectTypeStyle, "label"> = {
   bg: "#EEF0F5", fg: "#3D4556", dot: "#8B93A5", tone: "gray",
 };

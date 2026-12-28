@@ -9,10 +9,11 @@
 
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import PageHeader from "@/components/admin/cv/PageHeader";
 import EmptyState from "@/components/admin/cv/EmptyState";
+import NewProjectPanel from "@/components/admin/cv/NewProjectPanel";
 import { projectTypeStyle } from "@/lib/projectType";
 import {
   EMPTY_FILTERS,
@@ -30,6 +31,7 @@ export default function Projects() {
   const { rows, clients, loading } = useProjectDirectory();
   const [filters, setFilters] = useState<ProjectFilters>(EMPTY_FILTERS);
   const [grouped, setGrouped] = useState(true);
+  const [newOpen, setNewOpen] = useState(false);
 
   const set = <K extends keyof ProjectFilters>(key: K, value: ProjectFilters[K]) =>
     setFilters((f) => ({ ...f, [key]: value }));
@@ -53,6 +55,15 @@ export default function Projects() {
             ? "Loading…"
             : `${activeCount} active across ${clientCount} ${clientCount === 1 ? "client" : "clients"}` +
               (archivedCount > 0 ? ` · ${archivedCount} archived` : "")}
+          // The directory listed every project and offered no way to make
+          // one. The only route was through a client's page, if you
+          // remembered it was there.
+          right={
+            <button type="button" className="cv-dash__range cv-dash__range--p"
+              onClick={() => setNewOpen(true)}>
+              <Plus size={15} /> New project
+            </button>
+          }
         />
 
         <div className="cv-searchbar">
@@ -162,6 +173,11 @@ export default function Projects() {
             </table>
           )}
         </section>
+        <NewProjectPanel
+          open={newOpen}
+          onClose={() => setNewOpen(false)}
+          clients={clients}
+        />
       </div>
     </AdminLayout>
   );
