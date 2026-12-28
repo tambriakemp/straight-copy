@@ -22,7 +22,7 @@ import {
 import AdminLayout from "@/components/admin/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { formatMoney, loadAdminOperations, type AdminOperations } from "@/lib/adminOperations";
-import { byClient, collectedByMonth, isChase, type MoneyInvoice } from "@/lib/moneyRollup";
+import { byClient, collectedByMonth, isChase, OTHER_PAYMENTS, type MoneyInvoice } from "@/lib/moneyRollup";
 import { useNeedsYouNow } from "@/lib/needsYouNow";
 import { useBriefs } from "@/lib/briefs";
 import { projectSignal, useProjectDirectory } from "@/lib/projectDirectory";
@@ -105,7 +105,7 @@ export default function Today() {
   const mix = useMemo(() => {
     const ids = [...new Set(invoices.map((i) => i.client_id))];
     const rows = byClient(invoices, ids)
-      .map((c) => ({ id: c.clientId, name: ops?.clientNames?.[c.clientId] ?? "Unknown", cents: c.paidCents }))
+      .map((c) => ({ id: c.clientId, name: c.clientId === OTHER_PAYMENTS ? "Other payments" : ops?.clientNames?.[c.clientId] ?? "Unknown", cents: c.paidCents }))
       .filter((c) => c.cents > 0)
       .sort((a, b) => b.cents - a.cents);
     const top = rows.slice(0, 4);

@@ -17,6 +17,7 @@ import AdminLayout from "@/components/admin/AdminLayout";
 import PageHeader from "@/components/admin/cv/PageHeader";
 import SecretRow from "@/components/admin/cv/SecretRow";
 import CalendarConnections from "@/components/admin/cv/CalendarConnections";
+import PaymentConnections from "@/components/admin/cv/PaymentConnections";
 import EmptyState from "@/components/admin/cv/EmptyState";
 import { supabase } from "@/integrations/supabase/client";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
@@ -69,7 +70,7 @@ export default function Settings() {
         <PageHeader
           eyebrow="Account"
           title="Profile & settings"
-          subtitle="Your sign-in, the API and MCP connection, and every key the briefs, prospect approvals and automations need."
+          subtitle="Your sign-in, your Stripe, SureCart and calendar connections, the API and MCP connection, and every key the briefs, prospect approvals and automations need."
         />
         <div className="cv-settings" style={{ padding: "8px 32px 32px" }}>
           <nav className="cv-settings__rail" aria-label="Settings">
@@ -92,7 +93,7 @@ export default function Settings() {
 
           <div className="cv-settings__body">
             {tab === "profile" && <ProfileTab />}
-            {tab === "connections" && <CalendarConnections />}
+            {tab === "connections" && <><PaymentConnections /><CalendarConnections /></>}
             {tab === "api" && <ApiTab />}
             {tab === "keys" && <KeysTab />}
           </div>

@@ -7,9 +7,10 @@ import SidePanel from "@/components/admin/SidePanel";
 import { supabase } from "@/integrations/supabase/client";
 import { loadAdminOperations, projectMap, type AdminOperations } from "@/lib/adminOperations";
 import { usd } from "@/lib/clientBalance";
+import { syncPaymentsIfStale } from "@/lib/paymentConnections";
 import {
   bucketInvoices, collectedByMonth, byClient, daysUnpaid, isOverdue, billsWhen,
-  type MoneyInvoice,
+  OTHER_PAYMENTS, type MoneyInvoice,
 } from "@/lib/moneyRollup";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
@@ -35,7 +36,12 @@ export default function Payments() {
   const navigate = useNavigate();
   const [data, setData] = useState<AdminOperations | null>(null);
   const reload = () => loadAdminOperations().then(setData).catch((error) => toast.error(error.message || "Failed to load payments"));
-  useEffect(() => { reload(); }, []);
+  useEffect(() => {
+    reload();
+    // Stripe and SureCart are read from a stored copy; top it up when it
+    // is over half an hour old, then show the fresher figures.
+    void syncPaymentsIfStale().then((refreshed) => { if (refreshed) reload(); });
+  }, []);
   // --- Schedules (CRE-332 Phase 5) --------------------------------------
   // --- New payment schedule -------------------------------------------------
   const [open, setOpen] = useState(false);
@@ -240,7 +246,8 @@ export default function Payments() {
   const year = new Date().getFullYear();
 
   const whoFor = (i: MoneyInvoice) =>
-    [data?.clientNames[i.client_id], projects[i.client_project_id]?.name].filter(Boolean).join(" · ");
+    [data?.clientNames[i.client_id], projects[i.client_project_id]?.name, i.source && `via ${i.source}`]
+      .filter(Boolean).join(" · ");
 
   const run = async (key: string, body: Record<string, unknown>, ok: string) => {
     setActing(key);
@@ -278,7 +285,8 @@ export default function Payments() {
           <div style={{ flex: "1 1 300px", minWidth: 0 }}>
             <h1 className="cv-page-title">Money</h1>
             <p className="cv-page-sub">
-              Client invoices across every project: what's been collected,
+              Client invoices across every project, plus what Stripe and SureCart
+              took once they're connected: what's been collected,
               what's owed and what bills next.
             </p>
           </div>
@@ -291,7 +299,7 @@ export default function Payments() {
           <div className="cv-card cv-stat cv-stat--left cv-stat--dark">
             <span>Collected in {year}</span>
             <b>{usd(buckets.collectedCents)}</b>
-            <small>{buckets.paid.length} invoice{buckets.paid.length === 1 ? "" : "s"} paid</small>
+            <small>{buckets.paid.length} payment{buckets.paid.length === 1 ? "" : "s"} received</small>
           </div>
           <div className="cv-card cv-stat cv-stat--left">
             <span>Owed to you</span>
@@ -482,10 +490,13 @@ export default function Payments() {
                       type="button"
                       className={`cv-inv ${n === 0 ? "cv-inv--first" : ""}`}
                       style={{ width: "100%", background: "none", border: 0, font: "inherit", cursor: "pointer", textAlign: "left" }}
+                      disabled={r.clientId === OTHER_PAYMENTS}
                       onClick={() => navigate(`/admin/clients/${r.clientId}`)}
                     >
                       <span className="cv-what">
-                        {data.clientNames[r.clientId] ?? "Client"}
+                        {r.clientId === OTHER_PAYMENTS
+                          ? "Other payments (no matching client)"
+                          : data.clientNames[r.clientId] ?? "Client"}
                         <small>{parts.length ? parts.join(" · ") : "No invoices yet"}</small>
                       </span>
                       <span className={`cv-money-amt ${r.totalCents ? "" : "cv-money-amt--none"}`}>

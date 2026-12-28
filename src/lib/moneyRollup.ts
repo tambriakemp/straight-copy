@@ -20,6 +20,8 @@ export interface MoneyInvoice {
   voided_at?: string | null;
   trigger?: string | null;
   due_days?: number | null;
+  /** "Stripe" or "SureCart" when this row is a payment rather than an invoice. */
+  source?: string;
 }
 
 /** Cancelled money is not money, however it was spelled. */
@@ -164,4 +166,75 @@ export function billsWhen(i: MoneyInvoice): string {
       : i.due_date ? `Bills on ${i.due_date}`
         : "No trigger set";
   return i.due_days ? `${when} · due ${i.due_days} days after sending` : when;
+}
+
+// ------------------------------------------------- Stripe and SureCart
+
+/** One payment as Stripe or SureCart recorded it (payment_transactions). */
+export interface ProcessorPayment {
+  provider: string;
+  external_id: string;
+  /** On a SureCart payment taken through Stripe: the Stripe charge id. */
+  processor_ref?: string | null;
+  checkout_id?: string | null;
+  amount_cents: number;
+  refunded_cents: number;
+  status: string;
+  live_mode: boolean;
+  paid_at: string | null;
+  customer_name?: string | null;
+  customer_email?: string | null;
+  description?: string | null;
+  client_id: string | null;
+}
+
+/** The client_id carried by a payment no client could be matched to. */
+export const OTHER_PAYMENTS = "__other_payments__";
+
+export const PROVIDER_NAME: Record<string, string> = { stripe: "Stripe", surecart: "SureCart" };
+
+/**
+ * The Stripe and SureCart payments that are money on top of the invoices,
+ * shaped as paid invoices so every total, chart and by-client split counts
+ * them with the same code.
+ *
+ * The whole job is not counting a payment twice:
+ *   - a payment that settled an invoice already marked paid IS that
+ *     invoice, so it is left out;
+ *   - a SureCart payment taken through Stripe shows up in both, so the
+ *     Stripe copy is left out;
+ *   - a refund comes off, and a fully refunded payment is not money;
+ *   - test-mode payments are not money either.
+ */
+export function paymentsAsInvoices(
+  payments: ProcessorPayment[],
+  invoices: Array<MoneyInvoice & { surecart_checkout_id?: string | null }>,
+): MoneyInvoice[] {
+  const paidCheckouts = new Set(
+    invoices.filter((i) => isPaid(i) && i.surecart_checkout_id).map((i) => i.surecart_checkout_id as string),
+  );
+  const seenThroughSurecart = new Set(
+    payments.filter((p) => p.provider === "surecart" && p.processor_ref).map((p) => p.processor_ref as string),
+  );
+  const out: MoneyInvoice[] = [];
+  for (const p of payments) {
+    if (p.status !== "succeeded" || !p.live_mode || !p.paid_at) continue;
+    if (p.provider === "stripe" && seenThroughSurecart.has(p.external_id)) continue;
+    if (p.checkout_id && paidCheckouts.has(p.checkout_id)) continue;
+    const net = p.amount_cents - (p.refunded_cents ?? 0);
+    if (net <= 0) continue;
+    const name = PROVIDER_NAME[p.provider] ?? p.provider;
+    out.push({
+      id: `payment:${p.provider}:${p.external_id}`,
+      client_id: p.client_id ?? OTHER_PAYMENTS,
+      client_project_id: "",
+      label: p.description || p.customer_name || p.customer_email || `${name} payment`,
+      amount_cents: net,
+      status: "paid",
+      due_date: null,
+      paid_at: p.paid_at,
+      source: name,
+    });
+  }
+  return out;
 }

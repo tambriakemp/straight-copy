@@ -1,3 +1,5 @@
+import { loadProcessorPayments } from "@/lib/paymentConnections";
+import { paymentsAsInvoices, type MoneyInvoice } from "@/lib/moneyRollup";
 import { supabase } from "@/integrations/supabase/client";
 
 export type ClientSignals = {
@@ -38,6 +40,10 @@ export type InvoiceRollup = {
    *  page's six-month bars both key off this rather than due_date. */
   paid_at: string | null;
   status: string;
+  surecart_checkout_id?: string | null;
+  /** "Stripe" or "SureCart" when the row is a payment those brought in,
+   *  not an invoice raised here. See paymentsAsInvoices. */
+  source?: string;
 };
 
 export type ProjectRollup = {
@@ -64,7 +70,7 @@ export type AdminOperations = {
 };
 
 export async function loadAdminOperations(): Promise<AdminOperations> {
-  const [proposalsRes, invoicesRes, projectsRes, previewsRes, approvalsRes, clientsRes] = await Promise.all([
+  const [proposalsRes, invoicesRes, projectsRes, previewsRes, approvalsRes, clientsRes, payments] = await Promise.all([
     supabase.from("client_proposals")
       // The whole trail, not just status: the Proposals page reads where a
       // proposal got to from its timestamps, because `status` is kept by
@@ -72,7 +78,7 @@ export async function loadAdminOperations(): Promise<AdminOperations> {
       .select("id, client_id, client_project_id, title, status, sent_at, first_viewed_at, client_signed_at, agency_countersigned_at, declined_at, decline_reason, created_at, total_cents, version, version_group_id")
       .order("created_at", { ascending: false }),
     supabase.from("project_invoices")
-      .select("id, client_id, client_project_id, schedule_id, label, amount_cents, currency, due_date, paid_at, status")
+      .select("id, client_id, client_project_id, schedule_id, label, amount_cents, currency, due_date, paid_at, status, surecart_checkout_id")
       .order("due_date", { ascending: true, nullsFirst: false }),
     supabase.from("client_projects").select("id, client_id, name, status").order("created_at", { ascending: false }),
     supabase.from("preview_projects")
@@ -80,6 +86,9 @@ export async function loadAdminOperations(): Promise<AdminOperations> {
       .eq("archived", false),
     supabase.from("preview_approvals").select("project_id"),
     supabase.from("clients").select("id, business_name, contact_name"),
+    // Never fatal: a Stripe or SureCart hiccup must not blank the page
+    // that shows the invoices.
+    loadProcessorPayments().catch(() => []),
   ]);
 
   const error = proposalsRes.error ?? invoicesRes.error ?? projectsRes.error
@@ -87,7 +96,15 @@ export async function loadAdminOperations(): Promise<AdminOperations> {
   if (error) throw error;
 
   const proposals = (proposalsRes.data ?? []) as ProposalRollup[];
-  const invoices = (invoicesRes.data ?? []) as InvoiceRollup[];
+  const ownInvoices = (invoicesRes.data ?? []) as InvoiceRollup[];
+  // Payments Stripe and SureCart took that no invoice here accounts for,
+  // counted as paid alongside the invoices so every money figure agrees.
+  const invoices: InvoiceRollup[] = [
+    ...ownInvoices,
+    ...paymentsAsInvoices(payments, ownInvoices as MoneyInvoice[]).map((p) => ({
+      ...p, schedule_id: null, currency: "usd", paid_at: p.paid_at ?? null,
+    })),
+  ];
   const projects = (projectsRes.data ?? []) as ProjectRollup[];
   const approvedPreviewIds = new Set((approvalsRes.data ?? []).map((row) => row.project_id));
   const previewsAwaitingApproval = ((previewsRes.data ?? []) as PreviewRollup[])

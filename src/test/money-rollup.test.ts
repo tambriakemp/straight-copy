@@ -162,3 +162,65 @@ describe("billsWhen", () => {
     expect(billsWhen(inv({ id: "a" }))).toBe("No trigger set");
   });
 });
+
+// Stripe and SureCart payments counted next to invoices. Every case here
+// is a way the same money could be counted twice, or money that is not
+// money could be counted at all.
+import { paymentsAsInvoices, OTHER_PAYMENTS, type ProcessorPayment } from "@/lib/moneyRollup";
+
+describe("paymentsAsInvoices", () => {
+  const pay = (o: Partial<ProcessorPayment> & { external_id: string }): ProcessorPayment => ({
+    provider: "stripe", amount_cents: 50_000, refunded_cents: 0, status: "succeeded",
+    live_mode: true, paid_at: "2026-11-03T12:00:00Z", client_id: "c1", ...o,
+  });
+
+  it("counts a payment no invoice accounts for, as paid, on its date", () => {
+    const [row] = paymentsAsInvoices([pay({ external_id: "ch_1", description: "Social plan" })], []);
+    expect(row).toMatchObject({
+      amount_cents: 50_000, status: "paid", paid_at: "2026-11-03T12:00:00Z",
+      client_id: "c1", label: "Social plan", source: "Stripe",
+    });
+    expect(bucketInvoices([row], 2026).collectedCents).toBe(50_000);
+  });
+
+  it("leaves out a payment that settled an invoice already marked paid", () => {
+    const invoices = [{ ...inv({ id: "i1", status: "paid", paid_at: "2026-11-03T12:00:00Z" }), surecart_checkout_id: "co_1" }];
+    const rows = paymentsAsInvoices([pay({ provider: "surecart", external_id: "sc_1", checkout_id: "co_1" })], invoices);
+    expect(rows).toEqual([]);
+  });
+
+  it("still counts the payment when its invoice was never marked paid", () => {
+    const invoices = [{ ...inv({ id: "i1", status: "sent" }), surecart_checkout_id: "co_1" }];
+    const rows = paymentsAsInvoices([pay({ provider: "surecart", external_id: "sc_1", checkout_id: "co_1" })], invoices);
+    expect(rows).toHaveLength(1);
+  });
+
+  it("counts a SureCart payment taken through Stripe once, not once per connection", () => {
+    const rows = paymentsAsInvoices([
+      pay({ provider: "surecart", external_id: "sc_1", processor_ref: "ch_9" }),
+      pay({ provider: "stripe", external_id: "ch_9" }),
+    ], []);
+    expect(rows.map((r) => r.source)).toEqual(["SureCart"]);
+  });
+
+  it("takes a partial refund off and drops a full one", () => {
+    const rows = paymentsAsInvoices([
+      pay({ external_id: "ch_part", refunded_cents: 20_000 }),
+      pay({ external_id: "ch_full", refunded_cents: 50_000 }),
+    ], []);
+    expect(rows.map((r) => r.amount_cents)).toEqual([30_000]);
+  });
+
+  it("does not count test-mode or unsuccessful payments", () => {
+    const rows = paymentsAsInvoices([
+      pay({ external_id: "ch_test", live_mode: false }),
+      pay({ external_id: "ch_failed", status: "failed" }),
+    ], []);
+    expect(rows).toEqual([]);
+  });
+
+  it("files a payment with no matching client under Other payments", () => {
+    const [row] = paymentsAsInvoices([pay({ external_id: "ch_x", client_id: null })], []);
+    expect(row.client_id).toBe(OTHER_PAYMENTS);
+  });
+});

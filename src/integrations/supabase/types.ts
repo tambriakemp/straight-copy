@@ -2820,6 +2820,70 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_connections: {
+        Row: {
+          account_label: string | null
+          connected_at: string | null
+          created_at: string
+          last_error: string | null
+          last_sync_at: string | null
+          live_mode: boolean | null
+          provider: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_label?: string | null
+          connected_at?: string | null
+          created_at?: string
+          last_error?: string | null
+          last_sync_at?: string | null
+          live_mode?: boolean | null
+          provider: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          account_label?: string | null
+          connected_at?: string | null
+          created_at?: string
+          last_error?: string | null
+          last_sync_at?: string | null
+          live_mode?: boolean | null
+          provider?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      payment_credentials: {
+        Row: {
+          provider: string
+          secret: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          provider: string
+          secret: string
+          updated_at?: string
+        }
+        Update: {
+          provider?: string
+          secret?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_credentials_provider_fkey"
+            columns: ["provider"]
+            isOneToOne: true
+            referencedRelation: "payment_connections"
+            referencedColumns: ["provider"]
+          },
+        ]
+      }
       payment_schedules: {
         Row: {
           client_id: string
@@ -2881,6 +2945,78 @@ export type Database = {
             columns: ["proposal_id"]
             isOneToOne: true
             referencedRelation: "client_proposals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_transactions: {
+        Row: {
+          amount_cents: number
+          checkout_id: string | null
+          client_id: string | null
+          created_at: string
+          currency: string
+          customer_email: string | null
+          customer_name: string | null
+          customer_ref: string | null
+          description: string | null
+          external_id: string
+          id: string
+          live_mode: boolean
+          paid_at: string | null
+          processor_ref: string | null
+          provider: string
+          refunded_cents: number
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents?: number
+          checkout_id?: string | null
+          client_id?: string | null
+          created_at?: string
+          currency?: string
+          customer_email?: string | null
+          customer_name?: string | null
+          customer_ref?: string | null
+          description?: string | null
+          external_id: string
+          id?: string
+          live_mode?: boolean
+          paid_at?: string | null
+          processor_ref?: string | null
+          provider: string
+          refunded_cents?: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount_cents?: number
+          checkout_id?: string | null
+          client_id?: string | null
+          created_at?: string
+          currency?: string
+          customer_email?: string | null
+          customer_name?: string | null
+          customer_ref?: string | null
+          description?: string | null
+          external_id?: string
+          id?: string
+          live_mode?: boolean
+          paid_at?: string | null
+          processor_ref?: string | null
+          provider?: string
+          refunded_cents?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_transactions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
             referencedColumns: ["id"]
           },
         ]

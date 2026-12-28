@@ -478,6 +478,10 @@
   display: flex; align-items: center; gap: 8px;
   padding: 0 26px; height: 58px; border-bottom: 1px solid var(--cv-rule);
   background: transparent; flex-shrink: 0;
+  /* Above the page below it. Every child of .cv-main sits at z-index 1,
+     and the page comes later in the markup, so at the same level the
+     profile menu opened underneath whatever the page drew first. */
+  z-index: 70;
 }
 .cv-topbar__spacer { margin-left: auto; }
 

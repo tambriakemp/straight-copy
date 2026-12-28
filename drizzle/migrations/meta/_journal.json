@@ -155,6 +155,13 @@
       "when": 1796703054951,
       "tag": "0021_protect_paperclip_project_task_counts",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798420593831,
+      "tag": "0022_payment_connections",
+      "breakpoints": true
     }
   ]
 }
