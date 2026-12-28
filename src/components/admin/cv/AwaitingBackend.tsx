@@ -20,7 +20,7 @@ export default function AwaitingBackend({
   /** One sentence: what this page shows once it has data. */
   what: string;
   /** What has to exist first, in the order it has to happen. */
-  steps: Array<{ title: string; detail: string; mine: boolean }>;
+  steps: Array<{ title: string; detail: string; mine: boolean; done?: boolean }>;
   note?: ReactNode;
 }) {
   return (
@@ -34,8 +34,10 @@ export default function AwaitingBackend({
             <span className="cv-await__b">
               <span className="cv-await__t">
                 {s.title}
-                <span className={`cv-chip cv-chip--${s.mine ? "blue" : "amber"} cv-await__who`}>
-                  {s.mine ? "Build work" : "Needs you"}
+                <span
+                  className={`cv-chip cv-chip--${s.done ? "green" : s.mine ? "blue" : "amber"} cv-await__who`}
+                >
+                  {s.done ? "Done" : s.mine ? "Build work" : "Needs you"}
                 </span>
               </span>
               <span className="cv-await__d">{s.detail}</span>

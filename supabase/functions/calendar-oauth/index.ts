@@ -98,13 +98,73 @@ async function fail(
   return json({ error: message }, status);
 }
 
+/** The admin behind this request, or a Response saying why not.
+ *
+ * Only the disconnect path needs this. The exchange authenticates with
+ * the one-time state instead, and has to: the provider sends the browser
+ * back to us on a plain redirect, and no session header survives that.
+ */
+async function requireAdmin(
+  req: Request, db: ReturnType<typeof serviceClient>,
+): Promise<{ userId: string } | Response> {
+  const auth = req.headers.get("Authorization");
+  if (!auth?.startsWith("Bearer ")) return json({ error: "Unauthorized" }, 401);
+  const token = auth.slice(7).trim();
+
+  const userClient = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_ANON_KEY")!,
+    { global: { headers: { Authorization: auth } } },
+  );
+  const { data, error } = await userClient.auth.getUser(token);
+  if (error || !data?.user) return json({ error: "Unauthorized" }, 401);
+
+  const { data: admin } = await db.from("admin_users")
+    .select("id").eq("user_id", data.user.id).maybeSingle();
+  if (!admin) return json({ error: "Forbidden" }, 403);
+  return { userId: data.user.id };
+}
+
+/** Ask the provider to invalidate the refresh token.
+ *
+ * Best effort on purpose. If the provider refuses or cannot be reached we
+ * still delete our own copy and report what happened, because a token we
+ * no longer hold cannot be used from here — whereas keeping the row so a
+ * revoke can be retried later is the exact bug this path exists to fix.
+ */
+async function revokeAt(
+  provider: Provider, region: string, refreshToken: string,
+): Promise<string | null> {
+  try {
+    if (provider === "zoho_calendar") {
+      const host = ZOHO_HOSTS[region] ?? ZOHO_HOSTS.com;
+      const res = await fetch(
+        `https://${host}/oauth/v2/token/revoke?token=${encodeURIComponent(refreshToken)}`,
+        { method: "POST" },
+      );
+      return res.ok ? null : `Zoho would not revoke the token (HTTP ${res.status}).`;
+    }
+    // The Microsoft v2 platform has no per-token revoke endpoint —
+    // consent is withdrawn from the account's own "app permissions" list.
+    // Deleting our copy is everything this side can do, so say so rather
+    // than reporting a revoke that did not happen.
+    return "Outlook access is withdrawn from your Microsoft account's app list; "
+      + "this removed the app's stored token.";
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
 
   const db = serviceClient();
 
-  let body: { provider?: string; code?: string; state?: string; redirect_uri?: string; region?: string };
+  let body: {
+    provider?: string; code?: string; state?: string;
+    redirect_uri?: string; region?: string; action?: string; scopes?: string[];
+  };
   try {
     body = await req.json();
   } catch {
@@ -113,6 +173,44 @@ Deno.serve(async (req) => {
 
   const provider = body.provider === "zoho_calendar" || body.provider === "microsoft_calendar" ? body.provider : null;
   if (!provider) return json({ error: "Unknown provider" }, 400);
+
+  // --- disconnect
+  //
+  // This exists because the browser CANNOT do it. oauth_tokens has no
+  // admin RLS policy, which is the whole point of that table, so a
+  // disconnect done client-side could clear the connection row and leave
+  // a live refresh token to Bree's calendar sitting in the database
+  // forever. "Disconnected" has to mean the token is gone.
+  if (body.action === "disconnect") {
+    const who = await requireAdmin(req, db);
+    if (who instanceof Response) return who;
+
+    const { data: tokRaw } = await db.from("oauth_tokens")
+      .select("refresh_token").eq("provider", provider).maybeSingle();
+    const refresh = (tokRaw as { refresh_token?: string | null } | null)?.refresh_token ?? null;
+
+    const revokeNote = refresh
+      ? await revokeAt(provider, body.region ?? "com", refresh)
+      : null;
+
+    const { error: delErr } = await db.from("oauth_tokens").delete().eq("provider", provider);
+    if (delErr) return json({ error: `Could not remove the stored token: ${delErr.message}` }, 500);
+
+    const { error: upErr } = await db.from("oauth_connections").update({
+      status: "disconnected",
+      account_email: null,
+      scopes: [],
+      oauth_state: null,
+      oauth_state_expires_at: null,
+      connected_at: null,
+      last_error: null,
+      updated_at: new Date().toISOString(),
+    }).eq("provider", provider);
+    if (upErr) return json({ error: upErr.message }, 500);
+
+    return json({ ok: true, provider, revoked: refresh !== null, note: revokeNote });
+  }
+
   if (!body.code) return fail(db, provider, "The provider sent no authorisation code.");
   if (!body.redirect_uri) return json({ error: "No redirect_uri" }, 400);
 
@@ -186,9 +284,15 @@ Deno.serve(async (req) => {
 
   const email = await whoAmI(provider, tok.access_token);
 
+  // `scopes` is what the browser asked consent for, passed through rather
+  // than restated here. Zoho does not echo the granted scopes on a
+  // calendar token, so the alternative was a second copy of the scope
+  // list in this file that nothing would catch drifting out of step with
+  // the one that actually builds the consent URL.
   const { error: upErr } = await db.from("oauth_connections").update({
     status: "connected",
     account_email: email,
+    scopes: Array.isArray(body.scopes) ? body.scopes : [],
     connected_at: new Date().toISOString(),
     oauth_state: null,
     oauth_state_expires_at: null,

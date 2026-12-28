@@ -111,6 +111,10 @@ function ProviderCard({
         status: "pending",
         oauth_state: state,
         oauth_state_expires_at: new Date(Date.now() + 10 * 60_000).toISOString(),
+        // Recorded here because this is where they are decided. The card
+        // shows what the connection can reach, and a connected row with
+        // an empty scope list reads as "connected to nothing".
+        scopes: SCOPES[provider],
         last_error: null,
         updated_at: new Date().toISOString(),
       }).eq("provider", provider);
@@ -126,25 +130,26 @@ function ProviderCard({
 
   const disconnect = async () => {
     setBusy(true);
-    const { error } = await (supabase as unknown as {
-      from: (t: string) => {
-        update: (v: Record<string, unknown>) => { eq: (a: string, b: string) => Promise<{ error: { message: string } | null }> };
-      };
-    }).from("oauth_connections").update({
-      status: "disconnected",
-      account_email: null,
-      oauth_state: null,
-      oauth_state_expires_at: null,
-      connected_at: null,
-      last_error: null,
-      updated_at: new Date().toISOString(),
-    }).eq("provider", provider);
+    // Through the function, not a row update from here.
+    //
+    // This used to clear the connection row directly, which looked right
+    // and was not: oauth_tokens is service-role-only by design, so the
+    // browser cannot delete the refresh token. The card went back to
+    // "Disconnected" while a live credential to the calendar stayed in
+    // the database. The function revokes it at the provider and deletes
+    // our copy before it touches the row.
+    const { data, error } = await supabase.functions.invoke("calendar-oauth", {
+      body: { provider, action: "disconnect", region },
+    });
+    const bodyOut = data as { error?: string; note?: string } | null;
     setBusy(false);
-    if (error) { toast.error(error.message); return; }
-    // The tokens are not deleted from here — the browser cannot reach
-    // that table, by design. The callback function clears them when it
-    // next runs for this provider.
-    toast.success(`${PROVIDER_LABEL[provider]} disconnected`);
+    if (error || bodyOut?.error) {
+      toast.error(bodyOut?.error ?? error?.message ?? "Could not disconnect.");
+      return;
+    }
+    toast.success(`${PROVIDER_LABEL[provider]} disconnected`, {
+      description: bodyOut?.note ?? undefined,
+    });
     onChanged();
   };
 
