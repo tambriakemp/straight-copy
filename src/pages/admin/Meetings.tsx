@@ -27,12 +27,22 @@ import {
 } from "lucide-react";
 import { useCalendarConnections, PROVIDER_LABEL } from "@/lib/calendarConnections";
 import {
-  addDays, attendeeNames, dayLayout, dayWindow, durationLabel, eventsOn, initials,
+  addDays, attendeeNames, dayLayout, durationLabel, eventsOn, initials,
   liveNow, monthCells, nowOffset, rangeLabel, recentEvents, sameDay,
   startOfDay, startOfWeek, tintFor, timeLabel, upNext,
   useCalendarEvents, type CalendarEvent,
 } from "@/lib/calendarEvents";
 
+// The WHOLE day, every hour, and the pane scrolls to now.
+//
+// This was 7am–8pm, twice. The first time it cropped the schedule; the
+// second it widened to fit whatever was on the day, which is cleverer and
+// still wrong — an empty day drew 7am–8pm, so the one hour you wanted to
+// check for a meeting you had just booked at 10:45pm was the hour that
+// was not there. A midnight-to-midnight day can hide nothing, and the
+// scroll costs less than the rule it replaces.
+const DAY_START = 0;
+const DAY_END = 23;
 type RailView = "day" | "week" | "month";
 
 /** How long ago, in the one unit that matters at that distance. */
@@ -189,14 +199,9 @@ export default function Meetings() {
       ? `${Array.from({ length: 7 }, (_, i) => eventsOn(events, addDays(startOfWeek(anchor), i)).length).reduce((a, b) => a + b, 0)} this week`
       : `${events.filter((e) => { const s = e.starts_at ? new Date(e.starts_at) : null; return s && s.getMonth() === anchor.getMonth() && s.getFullYear() === anchor.getFullYear(); }).length} this month`;
 
-  // Drawn from the day's own events, not a fixed 7am–8pm. dayLayout
-  // DROPS what falls outside the window, so the old constant did not
-  // crop a 10:45pm meeting — it hid one that had synced correctly.
-  const { start: dayStart, end: dayEnd } = useMemo(
-    () => dayWindow(events, anchor), [events, anchor]);
-  const slots = dayLayout(events, anchor, dayStart, dayEnd);
-  const nowPct = sameDay(anchor, now) ? nowOffset(now, dayStart, dayEnd) : null;
-  const hours = Array.from({ length: dayEnd - dayStart + 1 }, (_, i) => dayStart + i);
+  const slots = dayLayout(events, anchor, DAY_START, DAY_END);
+  const nowPct = sameDay(anchor, now) ? nowOffset(now, DAY_START, DAY_END) : null;
+  const hours = Array.from({ length: DAY_END - DAY_START + 1 }, (_, i) => DAY_START + i);
 
   // Open the day where the day is. A schedule that starts at 7am puts
   // the afternoon below the fold, so without this an evening meeting is
@@ -210,8 +215,9 @@ export default function Meetings() {
     const key = `${view}:${anchor.toDateString()}`;
     if (view !== "day" || !el || scrolledTo.current === key) return;
     scrolledTo.current = key;
-    const at = nowPct ?? (slots.length ? slots[0].top : null);
-    if (at === null) return;
+    // Now, else the first meeting, else the working morning — never the
+    // top, which on a midnight-to-midnight day is six hours of nothing.
+    const at = nowPct ?? (slots.length ? slots[0].top : (8 / 24) * 100);
     el.scrollTop = Math.max(0, (at / 100) * el.scrollHeight - el.clientHeight / 2);
   }, [view, anchor, nowPct, slots]);
 

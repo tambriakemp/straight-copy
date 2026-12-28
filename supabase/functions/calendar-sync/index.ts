@@ -98,6 +98,10 @@ interface Report {
   kept: number;
   droppedNoStart: number;
   droppedCancelled: number;
+  /** Rows the provider sent more than once, or that two slices both
+   *  returned. Counted rather than silently merged, because a large
+   *  number here means the slicing is wrong. */
+  duplicates: number;
   removed: number;
   /** A date string we could not parse, kept verbatim — a format we have
    *  not seen should be readable off the result, not guessed at. */
@@ -107,7 +111,7 @@ interface Report {
 
 const newReport = (): Report => ({
   calendars: 0, raw: 0, kept: 0, droppedNoStart: 0, droppedCancelled: 0,
-  removed: 0, unparsedDate: null, issues: [],
+  duplicates: 0, removed: 0, unparsedDate: null, issues: [],
 });
 
 // ------------------------------------------------------------------ auth
@@ -331,7 +335,15 @@ async function fetchZoho(
 
         rows.push({
           provider: "zoho_calendar",
-          external_id: uid,
+          // The occurrence, not the series. Zoho hands back the same uid
+          // for every instance of a repeating event, and two rows with
+          // one key in a single upsert is what Postgres refuses with
+          // "ON CONFLICT DO UPDATE command cannot affect row a second
+          // time" — the error that ate the first real sync. Keying on
+          // the start makes each instance its own row, which is also
+          // what a schedule needs: a weekly check-in is eight meetings,
+          // not one.
+          external_id: startsAt ? `${uid}@${startsAt}` : uid,
           calendar_id: cal.uid,
           title: typeof ev.title === "string" ? ev.title : null,
           description,
@@ -462,12 +474,22 @@ async function syncProvider(
   // Cancelled events are not written. The provider still returns them for
   // a while, and a meeting that was called off should leave the schedule
   // rather than sit on it greyed out.
-  const keep: EventRow[] = [];
+  // Deduped on the way in, by the same key the table is unique on.
+  //
+  // Two routes to a duplicate and the fix is the same for both: an event
+  // that straddles the boundary between two 28-day slices comes back in
+  // each of them, and a provider is free to repeat itself. Postgres
+  // refuses a batch that touches one row twice, and it refuses the WHOLE
+  // batch — so one repeated event means no events at all.
+  const byKey = new Map<string, EventRow>();
   for (const r of rows) {
     if (r.status === "cancelled") { report.droppedCancelled++; continue; }
     if (!r.starts_at) { report.droppedNoStart++; continue; }
-    keep.push(r);
+    const key = `${r.provider}:${r.external_id}`;
+    if (byKey.has(key)) { report.duplicates++; continue; }
+    byKey.set(key, r);
   }
+  const keep = [...byKey.values()];
   report.kept = keep.length;
 
   if (keep.length) {
