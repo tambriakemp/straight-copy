@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Globe, KeyRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import SidePanel from "@/components/admin/SidePanel";
 import { toast } from "sonner";
 
 interface SecretRow {
@@ -10,8 +10,10 @@ interface SecretRow {
   updated_at: string;
 }
 
+type SecretKey = "surecontact_api_key" | "surecontact_mcp_url";
+
 const FIELDS: Array<{
-  key: "surecontact_api_key" | "surecontact_mcp_url";
+  key: SecretKey;
   label: string;
   description: string;
   placeholder: string;
@@ -35,13 +37,20 @@ const FIELDS: Array<{
   },
 ];
 
-export default function ProjectSecretsPanel({ clientProjectId }: { clientProjectId: string }) {
+export default function ProjectSecretsPanel({
+  clientProjectId, projectName,
+}: {
+  clientProjectId: string;
+  projectName?: string;
+}) {
   const [secrets, setSecrets] = useState<Record<string, SecretRow>>({});
   const [values, setValues] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [focusKey, setFocusKey] = useState<SecretKey>(FIELDS[0].key);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     const { data, error } = await supabase
       .from("project_secrets")
@@ -55,94 +64,148 @@ export default function ProjectSecretsPanel({ clientProjectId }: { clientProject
       setSecrets(map);
     }
     setLoading(false);
+  }, [clientProjectId]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const openPanel = (key: SecretKey = FIELDS[0].key) => {
+    setFocusKey(key);
+    setValues({});
+    setEditing(true);
   };
 
-  useEffect(() => { load(); }, [clientProjectId]);
+  const save = async () => {
+    const pending = FIELDS.filter((f) => (values[f.key] ?? "").trim());
+    if (!pending.length) { toast.error("Enter a value to update"); return; }
 
-  const save = async (key: string) => {
-    const value = (values[key] ?? "").trim();
-    if (!value) { toast.error("Enter a value first"); return; }
-    setSaving(key);
+    setSaving(true);
+    const saved: SecretKey[] = [];
     try {
       const { data: { session } } = await supabase.auth.getSession();
       const token = session?.access_token;
       if (!token) throw new Error("Not signed in");
-      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/add-project-secret`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ client_project_id: clientProjectId, key, value }),
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body?.error ?? res.statusText);
-      toast.success("Saved");
-      setValues((v) => ({ ...v, [key]: "" }));
+
+      // Blank fields keep their stored value. Saving only the fields that
+      // were filled also means editing the MCP URL never wipes the API key.
+      for (const field of pending) {
+        const value = values[field.key].trim();
+        const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/add-project-secret`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ client_project_id: clientProjectId, key: field.key, value }),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(`${field.label}: ${body?.error ?? res.statusText}`);
+        saved.push(field.key);
+        setValues((current) => ({ ...current, [field.key]: "" }));
+      }
+
+      toast.success(saved.length === 1 ? `${pending[0].label} saved` : "SureContact credentials saved");
+      setEditing(false);
       await load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Save failed");
+      if (saved.length) await load();
     } finally {
-      setSaving(null);
+      setSaving(false);
     }
   };
 
-  return (
-    <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 24 }}>
-      <div>
-        <h3 style={{ fontSize: 20, fontWeight: 500, color: "hsl(30 12% 20%)", marginBottom: 4 }}>
-          SureContact credentials
-        </h3>
-        <p style={{ fontSize: 16, color: "hsl(30 8% 50%)" }}>
-          Per-project secrets, encrypted at rest. The automation orchestrator uses these to build the
-          client's lists, tags, nurture sequence, and landing-page assets in their SureContact account.
-        </p>
-      </div>
+  const hasCredentials = FIELDS.some((f) => secrets[f.key]);
 
-      {FIELDS.map((f) => {
-        const existing = secrets[f.key];
-        return (
-          <div key={f.key} style={{
-            border: "1px solid hsl(30 12% 88%)", borderRadius: 8, padding: 16,
-            display: "flex", flexDirection: "column", gap: 10, background: "hsl(30 20% 99%)",
-          }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
-              <Label htmlFor={`secret-${f.key}`} style={{ fontSize: 16, fontWeight: 500 }}>
-                {f.label}
-              </Label>
-              <span style={{ fontSize: 14, color: existing ? "hsl(140 40% 35%)" : "hsl(30 8% 55%)" }}>
+  return (
+    <>
+      <section className="cv-card cv-card-pad" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
+          <div style={{ flex: "1 1 240px" }}>
+            <h2 className="cv-card-title">SureContact credentials</h2>
+            <p style={{ margin: "2px 0 0", fontSize: 13, color: "var(--cv-muted)" }}>
+              Connection details for this project's SureContact account. Values stay hidden and encrypted.
+            </p>
+          </div>
+          <button
+            type="button" className="cv-open cv-open--dark" style={{ padding: "0 20px" }}
+            onClick={() => openPanel()}
+          >
+            {hasCredentials ? "Edit credentials" : "+ Add credentials"}
+          </button>
+        </div>
+
+        {FIELDS.map((f) => {
+          const existing = secrets[f.key];
+          const Icon = f.isSecret ? KeyRound : Globe;
+          return (
+            <div key={f.key} className="cv-lg">
+              <span
+                className="cv-ic"
+                style={f.isSecret
+                  ? { background: "#F3E8FF", color: "#6B2FB8" }
+                  : { background: "#E7EEFF", color: "#2447C0" }}
+              >
+                <Icon size={22} />
+              </span>
+              <span className="cv-lg__who">
+                <b>{f.label}</b>
+                <small>{f.description}</small>
+              </span>
+              <span className={`cv-chip ${existing ? "cv-chip--green" : "cv-chip--gray"}`}>
                 {loading ? "…" : existing
-                  ? `Saved · updated ${new Date(existing.updated_at).toLocaleDateString()}`
+                  ? `Saved · ${new Date(existing.updated_at).toLocaleDateString()}`
                   : "Not set"}
               </span>
+              <span className="cv-lg__bt">
+                <button type="button" className="cv-mini" onClick={() => openPanel(f.key)}>
+                  Edit
+                </button>
+              </span>
             </div>
-            <p style={{ fontSize: 15, color: "hsl(30 8% 50%)", margin: 0 }}>{f.description}</p>
-            <div style={{ display: "flex", gap: 8 }}>
-              <Input
-                id={`secret-${f.key}`}
+          );
+        })}
+      </section>
+
+      <SidePanel
+        open={editing}
+        onClose={() => { if (!saving) setEditing(false); }}
+        title="SureContact credentials"
+        subtitle={projectName}
+        width={480}
+      >
+        <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
+          <p style={{ margin: 0, fontSize: 13, color: "var(--cv-muted)", lineHeight: 1.5 }}>
+            Enter only the values you want to replace. Leave a field blank to keep its current value.
+          </p>
+          {FIELDS.map((f) => (
+            <label className="cv-field" key={f.key}>
+              {f.label}
+              <input
+                className="cv-input"
                 type={f.isSecret ? "password" : "text"}
                 value={values[f.key] ?? ""}
-                onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
-                placeholder={existing ? "Enter new value to replace…" : f.placeholder}
+                autoFocus={focusKey === f.key}
+                onChange={(e) => setValues((current) => ({ ...current, [f.key]: e.target.value }))}
+                placeholder={secrets[f.key] ? "Leave blank to keep the current value" : f.placeholder}
                 autoComplete="off"
-                style={{ flex: 1 }}
               />
-              <button
-                type="button"
-                onClick={() => save(f.key)}
-                disabled={saving === f.key || !(values[f.key] ?? "").trim()}
-                style={{
-                  padding: "0 16px", borderRadius: 6, border: "1px solid hsl(30 12% 30%)",
-                  background: "hsl(30 12% 20%)", color: "hsl(30 20% 96%)",
-                  cursor: saving === f.key ? "default" : "pointer",
-                  opacity: saving === f.key || !(values[f.key] ?? "").trim() ? 0.5 : 1,
-                  fontSize: 15,
-                }}
-              >
-                {saving === f.key ? "Saving…" : existing ? "Replace" : "Save"}
-              </button>
-            </div>
+              <span style={{ fontSize: 12, lineHeight: 1.5 }}>{f.description}</span>
+            </label>
+          ))}
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <button
+              type="button" className="cv-open cv-open--dark" style={{ padding: "0 22px" }}
+              onClick={() => void save()} disabled={saving}
+            >
+              {saving ? "Saving…" : "Save changes"}
+            </button>
+            <button
+              type="button" className="cv-open" style={{ padding: "0 22px" }}
+              onClick={() => setEditing(false)} disabled={saving}
+            >
+              Cancel
+            </button>
           </div>
-        );
-      })}
-    </div>
+        </div>
+      </SidePanel>
+    </>
   );
 }

@@ -367,7 +367,6 @@ export default function AppDevelopmentView({
             nothing about which credential opens which of three. */}
         {tab === "credentials" && (
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-            <ProjectSecretsPanel clientProjectId={project.id} />
             <ProjectLoginsSection
               clientId={clientId}
               clientProjectId={project.id}
@@ -375,6 +374,7 @@ export default function AppDevelopmentView({
               clientName={client?.contact_name || client?.business_name || "there"}
               clientEmail={client?.contact_email ?? null}
             />
+            <ProjectSecretsPanel clientProjectId={project.id} projectName={project.name} />
           </div>
         )}
 
