@@ -28,13 +28,13 @@ describe("filtersFromSearch", () => {
 
   it("falls back to the default view for a value it does not know", () => {
     // "board" is what someone types from memory, and old links carry it.
-    // Showing the list beats showing nothing.
-    expect(filtersFromSearch("?view=board").view).toBe("list");
+    // Showing the default beats showing nothing.
+    expect(filtersFromSearch("?view=board").view).toBe("kanban");
   });
 
   it("keeps the other filters when the view is unrecognised", () => {
     const f = filtersFromSearch("?view=nonsense&project=p1");
-    expect(f.view).toBe("list");
+    expect(f.view).toBe("kanban");
     expect(f.project).toBe("p1");
   });
 
@@ -55,8 +55,10 @@ describe("searchFromFilters", () => {
   });
 
   it("orders keys the same way every time", () => {
-    const a: BoardFilters = { ...BOARD_DEFAULTS, status: "blocked", view: "kanban", project: "p1" };
-    expect(searchFromFilters(a)).toBe("?view=kanban&project=p1&status=blocked");
+    // `view` has to be a NON-default one to appear at all, which is the
+    // point of the rule above it.
+    const a: BoardFilters = { ...BOARD_DEFAULTS, status: "blocked", view: "list", project: "p1" };
+    expect(searchFromFilters(a)).toBe("?view=list&project=p1&status=blocked");
   });
 
   it("round-trips", () => {

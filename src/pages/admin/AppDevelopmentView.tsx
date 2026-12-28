@@ -293,15 +293,13 @@ export default function AppDevelopmentView({
             cards is the one thing on this page that can always use more
             room, and there is no rail here to give up. */}
         {tab === "tasks" && (
-          // On the dark ground the board was built for. Its 2,685 lines
-          // still style themselves from the legacy --warm-white tokens
-          // rather than --cv-*, so on a light page it would be a dark
-          // slab in the middle of a pale one. Given that ground it reads
-          // as a deliberate dark surface, which is what it is on
-          // /admin/tasks today. Restyling it onto --cv-* is a PR of its
-          // own and does not block using it.
-          <div className="crm-shell crm-shell--embedded crm-shell--dark"
-            style={{ borderRadius: "var(--cv-r)", padding: 18 }}>
+          // No crm-shell--dark, and no rounded padded box. That wrapper
+          // painted an opaque panel over the page, which is what stopped
+          // the app bar's glow reaching the board and gave the tab a
+          // background of its own that matched nothing. The embedded
+          // shell on its own is transparent; it is kept only for the
+          // scrollbar styling the legacy list view still relies on.
+          <div className="crm-shell crm-shell--embedded">
             <ProjectTasksPanel clientProjectId={project.id} />
           </div>
         )}

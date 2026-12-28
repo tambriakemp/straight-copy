@@ -111,9 +111,8 @@ export default function ProjectTasksPanel({ clientProjectId, syncUrl = false }: 
   const [epics, setEpics] = useState<Epic[]>([]);
   const [projectLookup, setProjectLookup] = useState<ProjectLookup[]>([]);
   const [loading, setLoading] = useState(true);
-  // List is the default everywhere now, not just on a phone. The board is the
-  // better view for moving work along a pipeline; the list is the better view
-  // for "what is on my plate", which is what opening this is usually asking.
+  // The board is the default — see BOARD_DEFAULTS. You open a project to
+  // move its work along, and the lanes are where that happens.
   const [searchParams, setSearchParams] = useSearchParams();
   // Read once, at mount. The URL seeds the filters; after that the filters
   // own the URL (the effect below). Reading it on every render instead
@@ -399,7 +398,11 @@ export default function ProjectTasksPanel({ clientProjectId, syncUrl = false }: 
   return (
     <AgentStatusContext.Provider value={agentStates}>
     <BlockerNamesContext.Provider value={openBlockerNames}>
-    <div className="text-warm-white">
+    {/* No text-warm-white here any more. It forced one colour on every
+        descendant, which is why the restyled toolbar and board looked
+        right in dark and wrong everywhere else — the page's own tokens
+        could not reach them. */}
+    <div>
       <style>{"@keyframes tp-pulse{0%,100%{opacity:1}50%{opacity:0.25}}"}</style>
       <QueuePulseStrip pulse={pulse} loading={loading} />
       {/* Toolbar.
@@ -887,35 +890,27 @@ function ListView({ tasks, epics, subtasksByParent, onOpen, onChanged, projectsB
   return (
     <div>
       {selected.size > 0 && (
-        <div style={{
-          display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", marginBottom: 10,
-          border: "1px solid hsl(var(--warm-white) / 0.18)", borderRadius: 8,
-          background: "rgba(255,255,255,0.04)", color: "hsl(var(--warm-white))", fontSize: 16,
-        }}>
-          <span style={{ letterSpacing: "0.06em" }}>{selected.size} selected</span>
+        <div className="cv-bulk">
+          <span>{selected.size} selected</span>
           <div style={{ flex: 1 }} />
           <select
+            className="cv-select cv-select--sm"
             value={bulkStatus}
             onChange={(e) => setBulkStatus(e.target.value as TaskStatus | "")}
-            style={{
-              background: "hsl(40 8% 10%)", color: "hsl(var(--warm-white))",
-              border: "1px solid hsl(var(--warm-white) / 0.18)", padding: "6px 10px",
-              fontSize: 15, borderRadius: 4,
-            }}
           >
             <option value="">Change status…</option>
             {TASK_STATUSES.map((s) => (
               <option key={s} value={s}>{STATUS_LABELS[s]}</option>
             ))}
           </select>
-          <Button size="sm" disabled={!bulkStatus || applying} onClick={applyBulkStatus}
-            className="bg-accent !text-accent-foreground hover:bg-accent/90">
+          <button type="button" className="cv-dash__range cv-dash__range--p"
+            disabled={!bulkStatus || applying} onClick={applyBulkStatus}>
             {applying ? "Applying…" : "Apply"}
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Clear</Button>
+          </button>
+          <button type="button" className="cv-lnk" onClick={() => setSelected(new Set())}>Clear</button>
         </div>
       )}
-      <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+      <div className="cv-lv">
         {grouped.map(({ status, items }) => {
           const isCollapsed = collapsed.has(status);
           const groupIds = items.map((t) => t.id);
@@ -930,46 +925,30 @@ function ListView({ tasks, epics, subtasksByParent, onOpen, onChanged, projectsB
             });
           };
           return (
-            <div key={status} style={{ border: "1px solid hsl(var(--warm-white) / 0.12)", borderRadius: 8, overflow: "hidden" }}>
-              <div
-                onClick={() => toggleGroup(status)}
-                style={{
-                  display: "flex", alignItems: "center", gap: 10, padding: "10px 14px",
-                  background: "rgba(255,255,255,0.04)", cursor: "pointer",
-                  borderBottom: isCollapsed ? "none" : "1px solid hsl(var(--warm-white) / 0.12)",
-                }}
-              >
-                <span style={{ color: "hsl(var(--warm-white) / 0.7)", fontSize: 13, width: 12, display: "inline-block" }}>
-                  {isCollapsed ? "▸" : "▾"}
-                </span>
-                <span style={{
-                  display: "inline-flex", alignItems: "center", gap: 8,
-                  padding: "3px 10px", borderRadius: 4,
-                  background: STATUS_COLORS[status], color: "hsl(40 8% 10%)",
-                  fontSize: 13, letterSpacing: "0.12em", textTransform: "uppercase", fontWeight: 600,
-                }}>
-                  {STATUS_LABELS[status]}
-                </span>
-                <span style={{ color: "hsl(var(--warm-white) / 0.6)", fontSize: 15 }}>{items.length}</span>
-              </div>
+            <section className="cv-lv__g" key={status}>
+              <button type="button" className="cv-lv__h" onClick={() => toggleGroup(status)}>
+                {isCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+                <span className="cv-kbs__dot" style={{ background: STATUS_COLORS[status] }} />
+                <span className="cv-lv__t">{STATUS_LABELS[status]}</span>
+                <span className="cv-lv__n">{items.length}</span>
+              </button>
               {!isCollapsed && (
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 17 }}>
+                <table className="cv-lv__tbl">
                   <thead>
-                    <tr style={{ background: "rgba(255,255,255,0.02)", color: "hsl(var(--warm-white) / 0.7)", textAlign: "left", fontSize: 15, letterSpacing: "0.08em", textTransform: "uppercase" }}>
-                      <th style={{ ...th, width: 36 }}>
+                    <tr>
+                      <th style={{ width: 36 }}>
                         <input
                           type="checkbox"
                           checked={groupAllSel}
                           ref={(el) => { if (el) el.indeterminate = groupSomeSel; }}
                           onChange={toggleGroupSel}
                           aria-label={`Select all ${STATUS_LABELS[status]}`}
-                          style={{ cursor: "pointer" }}
                         />
                       </th>
-                      <th style={th}>Name</th>
-                      {projectsById && <th style={th}>Client</th>}
-                      <th style={th}>Priority</th>
-                      <th style={th}>Epic</th><th style={th}>Assignee</th><th style={th}>Due</th><th style={th}>Subs</th>
+                      <th>Name</th>
+                      {projectsById && <th>Client</th>}
+                      <th>Priority</th>
+                      <th>Epic</th><th>Assignee</th><th>Due</th><th>Subs</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -977,55 +956,45 @@ function ListView({ tasks, epics, subtasksByParent, onOpen, onChanged, projectsB
                       const isSel = selected.has(t.id);
                       return (
                         <tr key={t.id}
-                          style={{
-                            borderTop: "1px solid hsl(var(--warm-white) / 0.12)",
-                            color: "hsl(var(--warm-white))",
-                            cursor: "pointer",
-                            background: isSel ? "rgba(255,255,255,0.04)" : undefined,
-                          }}
+                          className={isSel ? "cv-lv__r cv-lv__r--on" : "cv-lv__r"}
                           onClick={(e) => {
                             const target = e.target as HTMLElement;
                             if (target.closest('input[type="checkbox"]')) return;
                             onOpen(t.id);
                           }}
                         >
-                          <td style={td} onClick={(e) => e.stopPropagation()}>
+                          <td onClick={(e) => e.stopPropagation()}>
                             <input
                               type="checkbox"
                               checked={isSel}
                               onChange={() => toggleOne(t.id)}
                               aria-label={`Select ${t.name}`}
-                              style={{ cursor: "pointer" }}
                             />
                           </td>
-                          <td style={td}>
-                            <div>{t.name}</div>
-                            <div style={{ marginTop: 3 }}><TaskAgentPill taskId={t.id} /></div>
+                          <td>
+                            <div className="cv-lv__name">{t.name}</div>
+                            <TaskAgentPill taskId={t.id} />
                           </td>
                           {projectsById && (
-                            <td style={{ ...td, color: "hsl(var(--warm-white) / 0.7)", fontSize: 15 }}>
+                            <td className="cv-lv__dim">
                               {projectsById.get(t.client_project_id)?.client_name ?? "—"}
                             </td>
                           )}
-                          <td style={{ ...td, color: PRIORITY_COLORS[t.priority] }}>{t.priority}</td>
-                          <td style={td}>{epics.find((e) => e.id === t.epic_id)?.name ?? "—"}</td>
-                          <td style={td}>{t.assignee_kind}</td>
-                          <td style={td}>{t.due_date ?? "—"}</td>
-                          <td style={td}>{(subtasksByParent.get(t.id) ?? []).length}</td>
+                          <td style={{ color: PRIORITY_COLORS[t.priority] }}>{t.priority}</td>
+                          <td className="cv-lv__dim">{epics.find((e) => e.id === t.epic_id)?.name ?? "—"}</td>
+                          <td className="cv-lv__dim">{t.assignee_kind}</td>
+                          <td className="cv-lv__dim">{t.due_date ?? "—"}</td>
+                          <td className="cv-lv__dim">{(subtasksByParent.get(t.id) ?? []).length}</td>
                         </tr>
                       );
                     })}
                   </tbody>
                 </table>
               )}
-            </div>
+            </section>
           );
         })}
-        {tasks.length === 0 && (
-          <div style={{ padding: 24, textAlign: "center", color: "hsl(var(--warm-white) / 0.7)", border: "1px solid hsl(var(--warm-white) / 0.12)", borderRadius: 8 }}>
-            No tasks.
-          </div>
-        )}
+        {tasks.length === 0 && <div className="cv-m__empty"><p>No tasks.</p></div>}
       </div>
     </div>
   );
@@ -1073,112 +1042,61 @@ function CalendarView({ tasks, onOpen, projectsById }: {
   const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 
   return (
-    <div>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
-        <button onClick={goPrev} style={calNavBtn}><ChevronLeft size={14} /></button>
-        <button onClick={goNext} style={calNavBtn}><ChevronRight size={14} /></button>
-        <button onClick={goToday} style={{ ...calNavBtn, padding: "4px 10px", fontSize: 14, letterSpacing: "0.1em", textTransform: "uppercase" }}>Today</button>
-        <span style={{ fontSize: 18, color: "hsl(var(--warm-white))", letterSpacing: "0.06em" }}>{monthName}</span>
-        <span style={{ marginLeft: "auto", color: "hsl(var(--warm-white) / 0.6)", fontSize: 15 }}>
-          {tasks.filter((t) => t.due_date).length} dated · {undated.length} undated
+    <div className="cv-cal">
+      <div className="cv-cal__h">
+        <button type="button" className="cv-icb" onClick={goPrev} aria-label="Previous month">
+          <ChevronLeft size={14} />
+        </button>
+        <button type="button" className="cv-icb" onClick={goNext} aria-label="Next month">
+          <ChevronRight size={14} />
+        </button>
+        <button type="button" className="cv-dash__range" onClick={goToday}>Today</button>
+        <span className="cv-cal__m">{monthName}</span>
+        {/* The undated count stays as a NUMBER. The block of chips it used
+            to open at the foot of the month was a second board below the
+            calendar — and every task on it was there precisely because it
+            has no place on a calendar. The list view is where they live. */}
+        <span className="cv-cal__n">
+          {tasks.filter((t) => t.due_date).length} dated · {undated.length} with no due date
         </span>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 1, background: "hsl(var(--warm-white) / 0.08)", border: "1px solid hsl(var(--warm-white) / 0.12)", borderRadius: 8, overflow: "hidden" }}>
+      <div className="cv-cal__grid">
         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
-          <div key={d} style={{ background: "rgba(255,255,255,0.04)", padding: "8px 10px", fontSize: 13, letterSpacing: "0.16em", textTransform: "uppercase", color: "hsl(var(--warm-white) / 0.6)" }}>
-            {d}
-          </div>
+          <div key={d} className="cv-cal__dow">{d}</div>
         ))}
         {cells.map((cell, i) => {
           const dayTasks = cell.iso ? (tasksByDate.get(cell.iso) ?? []) : [];
           const isToday = cell.iso === todayIso;
           return (
-            <div key={i} style={{
-              background: "hsl(40 8% 10%)",
-              minHeight: 110,
-              padding: 6,
-              opacity: cell.date ? 1 : 0.3,
-              outline: isToday ? "1px solid hsl(var(--accent))" : undefined,
-            }}>
-              {cell.date && (
-                <div style={{ fontSize: 14, color: isToday ? "hsl(var(--accent))" : "hsl(var(--warm-white) / 0.7)", marginBottom: 4 }}>
-                  {cell.date.getDate()}
-                </div>
-              )}
-              <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+            <div key={i} className={`cv-cal__c${cell.date ? "" : " cv-cal__c--out"}${isToday ? " cv-cal__c--today" : ""}`}>
+              {cell.date && <div className="cv-cal__d">{cell.date.getDate()}</div>}
+              <div className="cv-cal__b">
                 {dayTasks.slice(0, 4).map((t) => {
                   const proj = projectsById?.get(t.client_project_id);
                   return (
-                    <button key={t.id} onClick={() => onOpen(t.id)}
-                      style={{
-                        textAlign: "left",
-                        background: "rgba(255,255,255,0.06)",
-                        border: `1px solid ${STATUS_COLORS[t.status]}`,
-                        borderLeftWidth: 3,
-                        padding: "3px 6px",
-                        fontSize: 14,
-                        color: "hsl(var(--warm-white))",
-                        borderRadius: 3,
-                        cursor: "pointer",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
+                    <button
+                      key={t.id} type="button" className="cv-cal__t"
+                      style={{ borderLeftColor: STATUS_COLORS[t.status] }}
+                      onClick={() => onOpen(t.id)}
                       title={`${proj ? `[${proj.client_name ?? "?"}] ` : ""}${t.name}`}
                     >
-                      {proj && <span style={{ opacity: 0.6, fontSize: 12 }}>{proj.client_name ?? "?"} · </span>}
+                      {proj && <span className="cv-cal__tp">{proj.client_name ?? "?"} · </span>}
                       {t.name}
                     </button>
                   );
                 })}
                 {dayTasks.length > 4 && (
-                  <span style={{ fontSize: 13, color: "hsl(var(--warm-white) / 0.6)" }}>+{dayTasks.length - 4} more</span>
+                  <span className="cv-cal__more">+{dayTasks.length - 4} more</span>
                 )}
               </div>
             </div>
           );
         })}
       </div>
-
-      {undated.length > 0 && (
-        <div style={{ marginTop: 14, padding: 12, border: "1px dashed hsl(var(--warm-white) / 0.18)", borderRadius: 8 }}>
-          <div style={{ fontSize: 13, letterSpacing: "0.2em", textTransform: "uppercase", color: "hsl(var(--warm-white) / 0.6)", marginBottom: 8 }}>
-            No due date ({undated.length})
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-            {undated.map((t) => {
-              const proj = projectsById?.get(t.client_project_id);
-              return (
-                <button key={t.id} onClick={() => onOpen(t.id)} style={{
-                  background: "rgba(255,255,255,0.04)",
-                  border: `1px solid ${STATUS_COLORS[t.status]}`,
-                  borderLeftWidth: 3,
-                  padding: "4px 8px", fontSize: 14, color: "hsl(var(--warm-white))",
-                  borderRadius: 3, cursor: "pointer",
-                }}>
-                  {proj && <span style={{ opacity: 0.6 }}>{proj.client_name ?? "?"} · </span>}
-                  {t.name}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
-
-const calNavBtn: React.CSSProperties = {
-  background: "transparent",
-  color: "hsl(var(--warm-white))",
-  border: "1px solid hsl(var(--warm-white) / 0.18)",
-  borderRadius: 4,
-  padding: "4px 6px",
-  cursor: "pointer",
-  display: "inline-flex",
-  alignItems: "center",
-};
 
 const th: React.CSSProperties = { padding: "10px 12px" };
 const td: React.CSSProperties = { padding: "10px 12px" };
