@@ -2609,6 +2609,88 @@ export type Database = {
           },
         ]
       }
+      oauth_connections: {
+        Row: {
+          account_email: string | null
+          account_label: string | null
+          connected_at: string | null
+          created_at: string
+          id: string
+          last_error: string | null
+          last_sync_at: string | null
+          oauth_state: string | null
+          oauth_state_expires_at: string | null
+          provider: string
+          scopes: string[]
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_email?: string | null
+          account_label?: string | null
+          connected_at?: string | null
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          last_sync_at?: string | null
+          oauth_state?: string | null
+          oauth_state_expires_at?: string | null
+          provider: string
+          scopes?: string[]
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          account_email?: string | null
+          account_label?: string | null
+          connected_at?: string | null
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          last_sync_at?: string | null
+          oauth_state?: string | null
+          oauth_state_expires_at?: string | null
+          provider?: string
+          scopes?: string[]
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      oauth_tokens: {
+        Row: {
+          access_token: string
+          expires_at: string | null
+          provider: string
+          refresh_token: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_token: string
+          expires_at?: string | null
+          provider: string
+          refresh_token?: string | null
+          updated_at?: string
+        }
+        Update: {
+          access_token?: string
+          expires_at?: string | null
+          provider?: string
+          refresh_token?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "oauth_tokens_provider_fkey"
+            columns: ["provider"]
+            isOneToOne: true
+            referencedRelation: "oauth_connections"
+            referencedColumns: ["provider"]
+          },
+        ]
+      }
       onboarding_chat_requests: {
         Row: {
           created_at: string
