@@ -6406,7 +6406,11 @@ body:has(.ws__aside-grip.is-dragging) { user-select: none; cursor: col-resize; }
 }
 .cv-ev {
   position: absolute; left: 52px; right: 2px; border-radius: 7px; padding: 4px 9px;
-  font-size: 13px; overflow: hidden; z-index: 2;
+  font-size: 13px; overflow: hidden;
+  /* Above the now-line, not under it. Drawn the other way the red rule
+     runs straight through the meeting's title and reads as a strike
+     through it; the line still shows either side of the block. */
+  z-index: 4;
 }
 .cv-ev__t { font-weight: 600; color: var(--cv-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cv-ev__m { font-size: 12px; color: var(--cv-faint); margin-top: 1px; }
