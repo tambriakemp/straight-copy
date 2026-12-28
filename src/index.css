@@ -4859,47 +4859,69 @@ body:has(.ws__aside-grip.is-dragging) { user-select: none; cursor: col-resize; }
    One thing being edited, beside the list it came from. Replaces inline field
    blocks that pushed a list around while you typed in the middle of it.
 --------------------------------------------------------------------------- */
-.crm-shell .sidep { position: fixed; inset: 0; z-index: 80; display: flex; justify-content: flex-end; }
-.crm-shell .sidep__scrim { position: absolute; inset: 0; background: rgba(0,0,0,.55); }
-.crm-shell .sidep__panel {
+/* On .cv-* tokens, and NOT scoped to .crm-shell any more.
+   Ten surfaces use this panel and every one of them sat in the old
+   palette — a hard charcoal slab with a thin serif heading, which is
+   why opening Project settings felt like leaving the app. It follows
+   the theme now, and the selectors stay loose so a panel still styles
+   itself on a page that has left the legacy shell behind. */
+.sidep {
+  position: fixed; inset: 0; z-index: 80; display: flex; justify-content: flex-end;
+  /* The legacy tokens, re-pointed at the current theme — INSIDE the panel
+     only. Ten panels are filled with cards still written against --crm-*,
+     and rewriting every inline style in each of them is a week of work
+     for a result this gets in six lines. Scoped here rather than at the
+     shell on purpose: out there, components that hard-code a dark
+     background alongside --crm-warm-white text would invert into dark on
+     dark the first time someone opens light mode. */
+  --crm-warm-white: var(--cv-ink);
+  --crm-cream: var(--cv-ink);
+  --crm-taupe: var(--cv-muted);
+  --crm-stone: var(--cv-muted);
+  --crm-border-dark: var(--cv-border);
+  --crm-accent: var(--cv-accent);
+  --crm-ink: var(--cv-card);
+  --crm-font-serif: var(--cv-font-sans);
+}
+.sidep__scrim { position: absolute; inset: 0; background: rgba(8, 10, 14, 0.62); backdrop-filter: blur(2px); }
+.sidep__panel {
   position: relative; max-width: 100vw; height: 100%;
   display: flex; flex-direction: column;
-  background: hsl(36 5% 16%);
-  border-left: 1px solid var(--crm-border-dark);
-  box-shadow: -24px 0 60px rgba(0,0,0,.45);
+  background: var(--cv-bg);
+  border-left: 1px solid var(--cv-border-strong);
+  box-shadow: -32px 0 90px -20px rgba(0, 0, 0, 0.7);
   animation: sidep-in 180ms ease-out;
 }
 @keyframes sidep-in { from { transform: translateX(16px); opacity: .6; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) {
-  .crm-shell .sidep__panel { animation: none; }
-}
+@media (prefers-reduced-motion: reduce) { .sidep__panel { animation: none; } }
 
-.crm-shell .sidep__head {
+.sidep__head {
   display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
-  padding: 20px 22px 14px; border-bottom: 1px solid var(--crm-border-dark);
+  padding: 20px 24px 15px; border-bottom: 1px solid var(--cv-border);
 }
-.crm-shell .sidep__title {
-  font-family: var(--crm-font-serif); font-weight: 300; font-size: 26px;
-  color: var(--crm-warm-white); margin: 0; line-height: 1.2;
+/* Inter, not the serif. The serif heading belonged to the old admin and
+   is the single loudest thing saying "different product" when a panel
+   opens over a page that does not use it anywhere else. */
+.sidep__title {
+  font-family: var(--cv-font-sans); font-weight: 600; font-size: 19px;
+  letter-spacing: -0.01em; color: var(--cv-ink); margin: 0; line-height: 1.25;
 }
-.crm-shell .sidep__sub { font-size: 15px; color: var(--crm-taupe); margin: 4px 0 0; }
-.crm-shell .sidep__close {
-  background: transparent; border: 1px solid var(--crm-border-dark);
-  border-radius: 4px; color: var(--crm-taupe); cursor: pointer;
-  padding: 6px; line-height: 0; flex-shrink: 0;
+.sidep__sub { font-size: 13.5px; color: var(--cv-muted); margin: 3px 0 0; }
+.sidep__close {
+  background: transparent; border: 1px solid var(--cv-border-strong);
+  border-radius: 8px; color: var(--cv-muted); cursor: pointer;
+  width: 32px; height: 32px; display: grid; place-items: center; flex-shrink: 0;
 }
-.crm-shell .sidep__close:hover { color: var(--crm-warm-white); }
+.sidep__close:hover { border-color: var(--cv-accent); color: var(--cv-accent); }
 
 /* The body scrolls; the footer does not, so Save is always reachable. */
-.crm-shell .sidep__body { flex: 1; overflow-y: auto; padding: 18px 22px; }
-.crm-shell .sidep__foot {
-  display: flex; gap: 8px; justify-content: flex-end;
-  padding: 14px 22px; border-top: 1px solid var(--crm-border-dark);
+.sidep__body { flex: 1; overflow-y: auto; padding: 18px 24px 24px; display: flex; flex-direction: column; gap: 16px; }
+.sidep__foot {
+  display: flex; gap: 9px; justify-content: flex-end;
+  padding: 14px 24px; border-top: 1px solid var(--cv-border); background: var(--cv-card);
 }
 
-@media (max-width: 560px) {
-  .crm-shell .sidep__panel { width: 100vw !important; }
-}
+@media (max-width: 560px) { .sidep__panel { width: 100vw !important; } }
 
 /* ---------------------------------------------------------------------------
    Companies list (.cmp)
@@ -7006,3 +7028,4 @@ a.cv-dash__range { text-decoration: none; }
   font-size: 12.5px; color: var(--cv-faint); text-decoration: none;
 }
 .cv-modal__full:hover { color: var(--cv-accent); }
+.cv-field__lab { font-size: 13px; font-weight: 500; color: var(--cv-body); }
