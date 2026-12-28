@@ -14,15 +14,25 @@
 // be four more things to maintain that show nothing. It lands with the
 // first real meeting.
 
+import { Link } from "react-router-dom";
 import AdminLayout from "@/components/admin/AdminLayout";
 import AwaitingBackend from "@/components/admin/cv/AwaitingBackend";
 import { CalendarDays, Plus } from "lucide-react";
+import { useCalendarConnections, PROVIDER_LABEL } from "@/lib/calendarConnections";
 
 const DAY_START = 7;
 const DAY_END = 20;
 
 export default function Meetings() {
   const now = new Date();
+  // Read the real connections rather than asserting "none connected".
+  // This page used to hard-code that line and a step saying the app had
+  // no OAuth flow, both of which stopped being true the day Settings →
+  // Connections shipped — so a connected calendar still read as "connect
+  // a calendar", which is the sort of wrong that makes someone go looking
+  // for a bug in the connection they just finished setting up.
+  const { rows, loading } = useCalendarConnections();
+  const connected = rows.filter((r) => r.status === "connected");
   const hours = Array.from({ length: DAY_END - DAY_START + 1 }, (_, i) => DAY_START + i);
   // Where "now" sits in the day, so the line is in the right place even
   // with nothing on the schedule. It is the one thing on this page that
@@ -41,17 +51,30 @@ export default function Meetings() {
               <h1 className="cv-dash__title">Meetings</h1>
               <p className="cv-dash__sub">
                 {now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
-                {" · no calendar connected"}
+                {loading
+                  ? ""
+                  : connected.length
+                    ? ` · ${connected.length === 1 ? "1 calendar" : `${connected.length} calendars`} connected, no sync yet`
+                    : " · no calendar connected"}
               </p>
             </div>
-            <button type="button" className="cv-dash__range" disabled>
-              <Plus size={15} /> Connect a calendar
-            </button>
+            <Link to="/admin/settings?tab=connections" className="cv-dash__range">
+              <Plus size={15} /> {connected.length ? "Manage calendars" : "Connect a calendar"}
+            </Link>
           </header>
 
           <div className="cv-cals">
             <span className="cv-cals__l">Calendars</span>
-            <span className="cv-cals__none">None connected</span>
+            {loading ? null : connected.length === 0 ? (
+              <span className="cv-cals__none">None connected</span>
+            ) : (
+              connected.map((c) => (
+                <span key={c.provider} className="cv-chip cv-chip--green">
+                  {c.account_label ?? PROVIDER_LABEL[c.provider]}
+                  {c.account_email ? ` · ${c.account_email}` : ""}
+                </span>
+              ))
+            )}
           </div>
 
           <AwaitingBackend
@@ -59,12 +82,15 @@ export default function Meetings() {
             steps={[
               {
                 title: "Connect a calendar",
-                detail: "Google, Outlook or Zoom. The connectors exist on your account; the app has no OAuth flow for them yet.",
+                detail: connected.length
+                  ? `${connected.map((c) => c.account_label ?? PROVIDER_LABEL[c.provider]).join(" and ")} connected. Nothing reads it yet — that is the next step.`
+                  : "Zoho or Outlook, in Settings → Connections. The consent flow is built; it needs your client ID and secret from the provider.",
                 mine: false,
+                done: connected.length > 0,
               },
               {
                 title: "A place to keep meetings",
-                detail: "Two tables — the meeting and its attendees — plus a sync that pulls events and keeps them current.",
+                detail: "Two tables — the meeting and its attendees — plus a sync that pulls events from the connected calendar and keeps them current. This is what stands between a connected calendar and this page having anything on it.",
                 mine: true,
               },
               {

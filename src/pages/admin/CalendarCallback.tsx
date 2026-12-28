@@ -16,7 +16,7 @@ import { toast } from "sonner";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  PROVIDER_LABEL, providerFromState, redirectUriFor, isZohoRegion,
+  PROVIDER_LABEL, providerFromState, redirectUriFor, isZohoRegion, SCOPES,
 } from "@/lib/calendarConnections";
 
 export default function CalendarCallback() {
@@ -58,6 +58,9 @@ export default function CalendarCallback() {
         state,
         redirect_uri: redirectUriFor(window.location.origin),
         region: isZohoRegion(storedRegion) ? storedRegion : "com",
+        // What consent was asked for. Sent rather than restated in the
+        // function, so the scope list has exactly one definition.
+        scopes: SCOPES[provider],
       },
     }).then(({ data, error }) => {
       const body = data as { error?: string; account_email?: string } | null;
