@@ -819,6 +819,98 @@ export type Database = {
         }
         Relationships: []
       }
+      calendar_events: {
+        Row: {
+          all_day: boolean
+          attendees: NonNullable<Json>
+          calendar_id: string | null
+          client_id: string | null
+          client_project_id: string | null
+          created_at: string
+          description: string | null
+          ends_at: string | null
+          external_id: string
+          id: string
+          join_url: string | null
+          location: string | null
+          organizer_email: string | null
+          organizer_name: string | null
+          provider: string
+          starts_at: string | null
+          status: string | null
+          synced_at: string
+          title: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          all_day?: boolean
+          attendees?: NonNullable<Json>
+          calendar_id?: string | null
+          client_id?: string | null
+          client_project_id?: string | null
+          created_at?: string
+          description?: string | null
+          ends_at?: string | null
+          external_id: string
+          id?: string
+          join_url?: string | null
+          location?: string | null
+          organizer_email?: string | null
+          organizer_name?: string | null
+          provider: string
+          starts_at?: string | null
+          status?: string | null
+          synced_at?: string
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          all_day?: boolean
+          attendees?: NonNullable<Json>
+          calendar_id?: string | null
+          client_id?: string | null
+          client_project_id?: string | null
+          created_at?: string
+          description?: string | null
+          ends_at?: string | null
+          external_id?: string
+          id?: string
+          join_url?: string | null
+          location?: string | null
+          organizer_email?: string | null
+          organizer_name?: string | null
+          provider?: string
+          starts_at?: string | null
+          status?: string | null
+          synced_at?: string
+          title?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_events_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_events_client_project_id_fkey"
+            columns: ["client_project_id"]
+            isOneToOne: false
+            referencedRelation: "client_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_events_provider_fkey"
+            columns: ["provider"]
+            isOneToOne: false
+            referencedRelation: "oauth_connections"
+            referencedColumns: ["provider"]
+          },
+        ]
+      }
       client_audits: {
         Row: {
           client_name: string
@@ -2621,6 +2713,7 @@ export type Database = {
           oauth_state: string | null
           oauth_state_expires_at: string | null
           provider: string
+          region: string | null
           scopes: string[]
           status: string
           updated_at: string
@@ -2637,6 +2730,7 @@ export type Database = {
           oauth_state?: string | null
           oauth_state_expires_at?: string | null
           provider: string
+          region?: string | null
           scopes?: string[]
           status?: string
           updated_at?: string
@@ -2652,6 +2746,7 @@ export type Database = {
           oauth_state?: string | null
           oauth_state_expires_at?: string | null
           provider?: string
+          region?: string | null
           scopes?: string[]
           status?: string
           updated_at?: string
