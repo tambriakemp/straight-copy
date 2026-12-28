@@ -2659,6 +2659,60 @@ export type Database = {
           },
         ]
       }
+      meeting_notes: {
+        Row: {
+          action_items: NonNullable<Json>
+          created_at: string
+          event_id: string
+          notes: string | null
+          summarised_at: string | null
+          summary: Json | null
+          summary_error: string | null
+          summary_model: string | null
+          transcript: string | null
+          transcript_added_at: string | null
+          transcript_source: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          action_items?: NonNullable<Json>
+          created_at?: string
+          event_id: string
+          notes?: string | null
+          summarised_at?: string | null
+          summary?: Json | null
+          summary_error?: string | null
+          summary_model?: string | null
+          transcript?: string | null
+          transcript_added_at?: string | null
+          transcript_source?: string | null
+          updated_at?: string
+        }
+        Update: {
+          action_items?: NonNullable<Json>
+          created_at?: string
+          event_id?: string
+          notes?: string | null
+          summarised_at?: string | null
+          summary?: Json | null
+          summary_error?: string | null
+          summary_model?: string | null
+          transcript?: string | null
+          transcript_added_at?: string | null
+          transcript_source?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meeting_notes_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: true
+            referencedRelation: "calendar_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       metric_snapshots: {
         Row: {
           captured_on: string
