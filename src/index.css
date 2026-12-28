@@ -6270,16 +6270,181 @@ body:has(.ws__aside-grip.is-dragging) { user-select: none; cursor: col-resize; }
   font-size: 13.5px; color: var(--cv-muted);
   border: 1px dashed var(--cv-border-strong); border-radius: 999px; padding: 4px 12px;
 }
-/* The day, with a line where "now" is. Empty, but the line is true. */
-.cv-day { position: relative; margin-top: 14px; }
-.cv-day__h { display: flex; align-items: center; gap: 9px; height: 34px; }
-.cv-day__lab { flex: none; width: 42px; font-size: 11.5px; color: var(--cv-faint); font-variant-numeric: tabular-nums; }
-.cv-day__line { flex: 1; height: 1px; background: var(--cv-border); }
-.cv-day__now { position: absolute; left: 42px; right: 0; height: 2px; background: var(--cv-live); border-radius: 2px; }
-.cv-day__now::before {
-  content: ""; position: absolute; left: -4px; top: -3px;
+.cv-cals__sync { margin-left: auto; font-size: 13px; color: var(--cv-faint); }
+@keyframes cv-spin { to { transform: rotate(360deg); } }
+.cv-spin { animation: cv-spin 1s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .cv-spin { animation: none; } }
+
+/* ---- the live hero ----
+   The one dark card on this page, and it earns it: it is on screen only
+   while a meeting is actually running, so it never becomes furniture. */
+.cv-live {
+  background: var(--cv-hero-bg); border-radius: 16px; padding: 18px 20px;
+  margin-bottom: 18px; box-shadow: var(--cv-shadow-sm);
+}
+.cv-live__top { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; }
+.cv-live__now {
+  display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--cv-live);
+}
+.cv-live__dot {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--cv-live);
+  flex: none; animation: cv-blink 1.6s ease-in-out infinite;
+}
+@keyframes cv-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .cv-live__dot { animation: none; } }
+.cv-live__open { margin-left: auto; font-size: 14px; color: var(--cv-hero-muted); font-weight: 500; }
+.cv-live__t { font-size: 20px; font-weight: 600; color: var(--cv-hero-ink); letter-spacing: -0.015em; }
+.cv-live__m { font-size: 14.5px; color: var(--cv-hero-muted); margin-top: 3px; }
+.cv-live__btns { display: flex; gap: 9px; margin-top: 14px; flex-wrap: wrap; }
+
+.cv-btn {
+  display: inline-flex; align-items: center; gap: 7px; height: 35px; padding: 0 14px;
+  border-radius: 9px; font: inherit; font-size: 14.5px; font-weight: 600;
+  cursor: pointer; border: 1px solid transparent; text-decoration: none;
+}
+.cv-btn--join { background: #fff; color: #0E1116; }
+.cv-btn--join:hover { background: #ECEFF5; }
+.cv-btn--sm { height: 31px; padding: 0 12px; font-size: 13.5px; }
+.cv-btn--w { background: var(--cv-ink); color: var(--cv-card); }
+
+/* ---- the list ---- */
+.cv-sec { margin-bottom: 18px; }
+.cv-sec__h { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
+.cv-sec__t { font-size: 15px; font-weight: 600; color: var(--cv-ink); }
+.cv-sec__r { margin-left: auto; font-size: 13.5px; color: var(--cv-faint); }
+.cv-sec__note {
+  margin: 12px 0 0; font-size: 13.5px; color: var(--cv-muted);
+  line-height: 1.6; max-width: 76ch;
+}
+.cv-sec__note code {
+  background: var(--cv-sunken); border: 1px solid var(--cv-border);
+  padding: 1px 5px; border-radius: 5px; font-size: 12.5px;
+}
+.cv-m { display: flex; align-items: center; gap: 13px; padding: 13px 15px; border-top: 1px solid var(--cv-border); }
+.cv-m:first-child { border-top: 0; }
+.cv-m:hover { background: var(--cv-sunken); }
+.cv-m__time {
+  width: 62px; flex: none; font-size: 14.5px; font-weight: 600;
+  color: var(--cv-ink); font-variant-numeric: tabular-nums;
+}
+.cv-m__time span { display: block; font-size: 12.5px; color: var(--cv-faint); font-weight: 500; }
+.cv-m__av { display: flex; flex: none; }
+.cv-m__av i {
+  width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 11.5px; font-weight: 600; color: #fff; border: 2px solid var(--cv-card);
+  margin-left: -8px; font-style: normal;
+}
+.cv-m__av i:first-child { margin-left: 0; }
+.cv-m__b { min-width: 0; flex: 1; }
+.cv-m__t { font-size: 14.5px; font-weight: 600; color: var(--cv-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-m__s { font-size: 13px; color: var(--cv-faint); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-m__r { display: flex; align-items: center; gap: 8px; flex: none; }
+.cv-m__empty { padding: 30px 20px; text-align: center; }
+.cv-m__empty p { margin: 0; font-size: 14px; color: var(--cv-muted); }
+.cv-lnk { font-size: 13.5px; color: var(--cv-accent); font-weight: 500; text-decoration: none; white-space: nowrap; }
+.cv-lnk:hover { text-decoration: underline; }
+
+/* ---- the calendar rail ----
+   Taller than the assistant rail and it scrolls, because a day drawn
+   from 7am to 8pm does not fit in a card sized to four suggestions. */
+.cv-rail--cal { height: calc(100vh - 44px); overflow: hidden; gap: 13px; }
+@media (max-width: 1240px) { .cv-rail--cal { height: auto; } }
+.cv-rail--cal ::-webkit-scrollbar { width: 0; height: 0; display: none; }
+.cv-rail--cal * { scrollbar-width: none; -ms-overflow-style: none; }
+.cv-seg2 {
+  display: flex; background: var(--cv-sunken); border: 1px solid var(--cv-border);
+  border-radius: 9px; padding: 2px; gap: 2px; flex: none;
+}
+.cv-seg2 button {
+  flex: 1; height: 27px; border: 0; background: transparent; border-radius: 7px;
+  font: inherit; font-size: 13.5px; font-weight: 600; color: var(--cv-muted); cursor: pointer;
+}
+.cv-seg2 button.on { background: var(--cv-card); color: var(--cv-ink); box-shadow: var(--cv-shadow-sm); }
+.cv-rail__d { display: flex; align-items: flex-start; flex: none; }
+.cv-rail__dt { font-size: 16.5px; font-weight: 600; color: var(--cv-ink); }
+.cv-rail__ds { font-size: 13px; color: var(--cv-faint); margin-top: 1px; }
+.cv-rail__nav { margin-left: auto; display: flex; gap: 4px; flex: none; }
+.cv-rail__nav button {
+  width: 27px; height: 27px; border: 1px solid var(--cv-border-strong); background: transparent;
+  border-radius: 7px; color: var(--cv-muted); cursor: pointer; display: grid; place-items: center;
+}
+.cv-rail__nav button:hover { border-color: var(--cv-accent); color: var(--cv-accent); }
+.cv-rail__pane { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+.cv-rail__pane--scroll { overflow: auto; display: block; }
+.cv-rail__add {
+  display: flex; align-items: center; justify-content: center; gap: 7px; flex: none;
+  height: 34px; border: 1px solid var(--cv-border-strong); border-radius: 9px;
+  font-size: 13.5px; font-weight: 500; color: var(--cv-body); text-decoration: none;
+}
+.cv-rail__add:hover { border-color: var(--cv-accent); color: var(--cv-accent); }
+
+.cv-upnext {
+  background: var(--cv-sunken); border: 1px solid var(--cv-border-strong);
+  border-radius: 12px; padding: 13px; flex: none;
+}
+.cv-upnext__l { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--cv-muted); margin-bottom: 7px; }
+.cv-upnext__t { font-size: 15.5px; font-weight: 600; color: var(--cv-ink); }
+.cv-upnext__m { font-size: 13px; color: var(--cv-faint); margin-top: 2px; }
+.cv-upnext__b { display: flex; gap: 7px; margin-top: 11px; }
+
+/* ---- day: every hour, with a line where "now" is ---- */
+.cv-tl { position: relative; flex: 1; overflow-y: auto; border-top: 1px solid var(--cv-border); min-height: 220px; }
+.cv-tl__in { position: relative; padding: 6px 0 10px; }
+.cv-tl__r { display: flex; height: 44px; position: relative; }
+.cv-tl__h { width: 46px; flex: none; font-size: 12px; color: var(--cv-faint); transform: translateY(-6px); text-align: right; padding-right: 8px; font-variant-numeric: tabular-nums; }
+.cv-tl__l { flex: 1; border-top: 1px solid var(--cv-border); }
+.cv-tl__now { position: absolute; left: 46px; right: 0; top: 0; height: 0; border-top: 1.6px solid var(--cv-live); z-index: 3; }
+.cv-tl__now::before {
+  content: ""; position: absolute; left: -4px; top: -4px;
   width: 8px; height: 8px; border-radius: 50%; background: var(--cv-live);
 }
+.cv-ev {
+  position: absolute; left: 52px; right: 2px; border-radius: 7px; padding: 4px 9px;
+  font-size: 13px; overflow: hidden; z-index: 2;
+}
+.cv-ev__t { font-weight: 600; color: var(--cv-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-ev__m { font-size: 12px; color: var(--cv-faint); margin-top: 1px; }
+.cv-ev--past { background: var(--cv-sunken); border: 1px solid var(--cv-border); opacity: 0.8; }
+.cv-ev--next { background: var(--cv-sunken); border: 1px solid var(--cv-border-strong); }
+.cv-ev--live { background: var(--cv-accent-tint); border: 1px solid var(--cv-accent); }
+
+/* ---- week ---- */
+.cv-wk__d { padding: 12px 2px 13px; border-bottom: 1px solid var(--cv-border); }
+.cv-wk__d:last-child { border-bottom: 0; }
+.cv-wk__h { font-size: 14px; color: var(--cv-faint); margin-bottom: 7px; display: flex; align-items: center; gap: 7px; }
+.cv-wk__h b { color: var(--cv-ink); font-weight: 600; }
+.cv-wk__today { font-size: 11.5px; font-weight: 700; background: var(--cv-accent-tint); color: var(--cv-accent); padding: 1px 7px; border-radius: 999px; }
+.cv-wk__free { font-size: 13.5px; color: var(--cv-faint); }
+.cv-wk__e { display: flex; gap: 11px; padding: 5px 0; align-items: flex-start; }
+.cv-wk__t { width: 58px; flex: none; font-size: 12.5px; color: var(--cv-faint); padding-top: 1px; font-variant-numeric: tabular-nums; }
+.cv-wk__n { font-size: 14px; font-weight: 600; color: var(--cv-ink); line-height: 1.35; }
+.cv-wk__w { font-size: 12.5px; color: var(--cv-faint); margin-top: 1px; }
+.cv-wk__all {
+  background: var(--cv-sunken); border: 1px solid var(--cv-border); border-radius: 999px;
+  padding: 3px 11px; font-size: 13px; color: var(--cv-body); display: inline-block;
+}
+
+/* ---- month ---- */
+.cv-mo__hd { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; padding: 10px 0 6px; }
+.cv-mo__hd span { text-align: center; font-size: 12px; font-weight: 600; color: var(--cv-faint); }
+.cv-mo { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; padding-bottom: 12px; border-bottom: 1px solid var(--cv-border); }
+.cv-mo__c {
+  aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 9px; background: transparent; font: inherit; font-size: 14px;
+  color: var(--cv-body); cursor: pointer; position: relative;
+  /* Room for the busy dot. Without it the dot sits on the digit's
+     baseline in a rail this narrow and reads as a bad render. */
+  padding-bottom: 6px;
+}
+.cv-mo__c:hover { background: var(--cv-sunken); }
+.cv-mo__c--out { color: var(--cv-faint); opacity: 0.5; }
+.cv-mo__c--on { background: var(--cv-accent); color: #fff; font-weight: 600; }
+.cv-mo__c--on .cv-mo__dot { background: #fff; }
+.cv-mo__dot { width: 3.5px; height: 3.5px; border-radius: 50%; background: var(--cv-accent); position: absolute; bottom: 5px; }
+.cv-mo__sel { padding: 13px 2px 4px; }
+.cv-mo__seld { font-size: 14px; color: var(--cv-faint); margin-bottom: 5px; }
+.cv-mo__seld b { color: var(--cv-ink); font-weight: 600; }
 
 /* ---------- Knowledge ---------- */
 .cv-tree { display: flex; flex-direction: column; }
