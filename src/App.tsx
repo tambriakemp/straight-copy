@@ -66,6 +66,7 @@ const ProposalDetail = lazy(() => import("./pages/admin/ProposalDetail.tsx"));
 const ProposalUpload = lazy(() => import("./pages/admin/ProposalUpload.tsx"));
 const FeedbackBoard = lazy(() => import("./pages/admin/FeedbackBoard.tsx"));
 const AllTasks = lazy(() => import("./pages/admin/AllTasks.tsx"));
+const TaskDetail = lazy(() => import("./pages/admin/TaskDetail.tsx"));
 const Proposals = lazy(() => import("./pages/admin/Proposals.tsx"));
 const Payments = lazy(() => import("./pages/admin/Payments.tsx"));
 const Social = lazy(() => import("./pages/admin/Social.tsx"));
@@ -199,6 +200,7 @@ const App = () => (
             <Route path="/admin/audits" element={<RequireAdmin><Audits /></RequireAdmin>} />
             <Route path="/admin/agents" element={<RequireAdmin><Agents /></RequireAdmin>} />
             <Route path="/admin/tasks" element={<RequireAdmin><AllTasks /></RequireAdmin>} />
+            <Route path="/admin/tasks/:id" element={<RequireAdmin><TaskDetail /></RequireAdmin>} />
             <Route path="/admin/today" element={<RequireAdmin><Today /></RequireAdmin>} />
             {/* Pipeline is gone — Bree runs deal stages in SureContact.
                 A redirect rather than a 404, because the path is in

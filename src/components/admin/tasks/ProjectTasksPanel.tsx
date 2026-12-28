@@ -1578,6 +1578,12 @@ function TaskDetailSheet({
                   <Copy size={11} />
                   <span>{idCopied ? "Copied" : shortId}</span>
                 </button>
+                {/* The sheet is right for a quick status change and wrong
+                    for everything else — and it has no URL, which an
+                    agent pointing at a task needs. The page does. */}
+                <a className="tp-id" href={`/admin/tasks/${task.id}`} title="Open the full task page">
+                  <span>Open page</span>
+                </a>
               </div>
               <div className="tp-actions">
                 <span className="tp-statuschip">
