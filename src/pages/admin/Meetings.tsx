@@ -27,9 +27,9 @@ import {
 } from "lucide-react";
 import { useCalendarConnections, PROVIDER_LABEL } from "@/lib/calendarConnections";
 import {
-  addDays, attendeeNames, dayLayout, durationLabel, eventsOn, initials,
-  liveNow, monthCells, nowOffset, rangeLabel, recentEvents, sameDay,
-  startOfDay, startOfWeek, tintFor, timeLabel, upNext,
+  addDays, attendeeNames, cleanLocation, dayLayout, durationLabel, eventsOn,
+  initials, liveNow, monthCells, nowOffset, railFocus, rangeLabel, recentEvents,
+  sameDay, startOfDay, startOfWeek, tintFor, timeLabel,
   useCalendarEvents, type CalendarEvent,
 } from "@/lib/calendarEvents";
 
@@ -76,7 +76,7 @@ function MiniRow({ event, now }: { event: CalendarEvent; now: Date }) {
   const who = attendeeNames(event);
   const live = liveNow([event], now);
   return (
-    <div className="cv-wk__e">
+    <Link className="cv-wk__e" to={`/admin/meetings/${event.id}`}>
       <span className="cv-wk__t">{event.all_day ? "All day" : timeLabel(event.starts_at)}</span>
       <div style={{ minWidth: 0 }}>
         {event.all_day
@@ -85,7 +85,7 @@ function MiniRow({ event, now }: { event: CalendarEvent; now: Date }) {
         {who.length ? <div className="cv-wk__w">{who.join(", ")}</div> : null}
         {live ? <span className="cv-chip cv-chip--red" style={{ marginTop: 4 }}>Now</span> : null}
       </div>
-    </div>
+    </Link>
   );
 }
 
@@ -125,7 +125,7 @@ export default function Meetings() {
   const { events, notMigrated, loading, reload } = useCalendarEvents(from, to);
 
   const live = useMemo(() => liveNow(events, now), [events, now]);
-  const next = useMemo(() => upNext(events, now), [events, now]);
+  const focus = useMemo(() => railFocus(events, now), [events, now]);
   const recent = useMemo(() => recentEvents(events, now, 8), [events, now]);
   const today = useMemo(() => eventsOn(events, now), [events, now]);
   const anchorDay = useMemo(() => eventsOn(events, anchor), [events, anchor]);
@@ -289,18 +289,23 @@ export default function Meetings() {
                 <span className="cv-live__now"><i className="cv-live__dot" />Happening now</span>
                 <span className="cv-live__open">{rangeLabel(live)}</span>
               </div>
-              <div className="cv-live__t">{live.title ?? "Untitled meeting"}</div>
+              <Link className="cv-live__t" to={`/admin/meetings/${live.id}`}>
+                {live.title ?? "Untitled meeting"}
+              </Link>
               <div className="cv-live__m">
                 {attendeeNames(live).join(", ") || live.organizer_name || "No attendees listed"}
-                {live.location ? ` · ${live.location}` : ""}
+                {cleanLocation(live.location) ? ` · ${cleanLocation(live.location)}` : ""}
               </div>
-              {live.join_url ? (
-                <div className="cv-live__btns">
+              <div className="cv-live__btns">
+                {live.join_url ? (
                   <a className="cv-btn cv-btn--join" href={live.join_url} target="_blank" rel="noreferrer">
                     <Video size={15} /> Join <ExternalLink size={11} style={{ opacity: 0.55 }} />
                   </a>
-                </div>
-              ) : null}
+                ) : null}
+                <Link className="cv-btn cv-btn--ghost" to={`/admin/meetings/${live.id}`}>
+                  Open meeting
+                </Link>
+              </div>
             </section>
           ) : null}
 
@@ -327,7 +332,7 @@ export default function Meetings() {
               ) : recent.map((ev) => {
                 const who = attendeeNames(ev);
                 return (
-                  <div className="cv-m" key={ev.id}>
+                  <Link className="cv-m" key={ev.id} to={`/admin/meetings/${ev.id}`}>
                     <div className="cv-m__time">
                       {new Date(ev.starts_at!).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
                       <span>{timeLabel(ev.starts_at)}</span>
@@ -335,17 +340,22 @@ export default function Meetings() {
                     <Avatars event={ev} />
                     <div className="cv-m__b">
                       <div className="cv-m__t">{ev.title ?? "Untitled meeting"}</div>
+                      {/* cleanLocation, not the raw field. Invites put the
+                          whole join URL in there, and 200 characters of
+                          Zoom link pushes out everything the line was
+                          being read for. The link is already a button. */}
                       <div className="cv-m__s">
-                        {[durationLabel(ev), who.length ? who.join(", ") : null, ev.location]
+                        {[durationLabel(ev), who.length ? who.join(", ") : null, cleanLocation(ev.location)]
                           .filter(Boolean).join(" · ") || "No details"}
                       </div>
                     </div>
                     <div className="cv-m__r">
                       {ev.join_url ? (
-                        <a className="cv-lnk" href={ev.join_url} target="_blank" rel="noreferrer">Link ↗</a>
+                        <span className="cv-lnk" aria-hidden>Video</span>
                       ) : null}
+                      <span className="cv-lnk">Open →</span>
                     </div>
-                  </div>
+                  </Link>
                 );
               })}
             </div>
@@ -386,21 +396,34 @@ export default function Meetings() {
 
           {view === "day" ? (
             <div className="cv-rail__pane">
-              {next && sameDay(next.starts_at ? new Date(next.starts_at) : now, now) ? (
+              {/* The one that is running, else the next one. Offering
+                  only "up next" meant the card vanished at the moment it
+                  mattered most: the meeting starts, it stops being next,
+                  and the one control with a Join button on it disappears. */}
+              {focus && sameDay(new Date(focus.event.starts_at!), anchor) ? (
                 <div className="cv-upnext">
-                  <div className="cv-upnext__l"><i className="cv-live__dot" />Up next · {timeLabel(next.starts_at)}</div>
-                  <div className="cv-upnext__t">{next.title ?? "Untitled meeting"}</div>
-                  <div className="cv-upnext__m">
-                    {rangeLabel(next)}
-                    {attendeeNames(next).length ? ` · ${attendeeNames(next).join(", ")}` : ""}
+                  <div className="cv-upnext__l">
+                    <i className="cv-live__dot" />
+                    {focus.live ? "Happening now" : `Up next · ${timeLabel(focus.event.starts_at)}`}
                   </div>
-                  {next.join_url ? (
-                    <div className="cv-upnext__b">
-                      <a className="cv-btn cv-btn--sm cv-btn--w" href={next.join_url} target="_blank" rel="noreferrer">
+                  <Link className="cv-upnext__t" to={`/admin/meetings/${focus.event.id}`}>
+                    {focus.event.title ?? "Untitled meeting"}
+                  </Link>
+                  <div className="cv-upnext__m">
+                    {rangeLabel(focus.event)}
+                    {attendeeNames(focus.event).length ? ` · ${attendeeNames(focus.event).join(", ")}` : ""}
+                  </div>
+                  <div className="cv-upnext__b">
+                    {focus.event.join_url ? (
+                      <a className="cv-btn cv-btn--sm cv-btn--w" href={focus.event.join_url}
+                         target="_blank" rel="noreferrer">
                         <Video size={14} /> Join
                       </a>
-                    </div>
-                  ) : null}
+                    ) : null}
+                    <Link className="cv-btn cv-btn--sm cv-btn--o" to={`/admin/meetings/${focus.event.id}`}>
+                      Open
+                    </Link>
+                  </div>
                 </div>
               ) : null}
 
@@ -420,15 +443,16 @@ export default function Meetings() {
                     const isLive = live?.id === event.id;
                     const past = (event.ends_at ? new Date(event.ends_at) : now) < now;
                     return (
-                      <div
+                      <Link
                         key={event.id}
+                        to={`/admin/meetings/${event.id}`}
                         className={`cv-ev ${isLive ? "cv-ev--live" : past ? "cv-ev--past" : "cv-ev--next"}`}
                         style={{ top: `${top}%`, height: `${height}%` }}
                         title={`${event.title ?? "Untitled"} · ${rangeLabel(event)}`}
                       >
                         <div className="cv-ev__t">{event.title ?? "Untitled"}</div>
                         <div className="cv-ev__m">{rangeLabel(event)}</div>
-                      </div>
+                      </Link>
                     );
                   })}
                   {nowPct !== null ? <div className="cv-tl__now" style={{ top: `${nowPct}%` }} /> : null}

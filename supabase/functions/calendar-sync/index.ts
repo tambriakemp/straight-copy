@@ -209,7 +209,8 @@ async function accessTokenFor(db: Db, provider: Provider, region: string): Promi
  *  Only the first URL, and only from a handful of hosts. Grabbing every
  *  link would put a calendar invite's unsubscribe footer on the Join
  *  button, which is worse than no button. */
-const MEETING_HOSTS = /https?:\/\/[^\s<>"']*(zoom\.us|teams\.microsoft\.com|teams\.live\.com|meet\.google\.com|meet\.zoho\.|whereby\.com|webex\.com|gotomeet)[^\s<>"']*/i;
+const MEETING_HOSTS =
+  /https?:\/\/[^\s<>"']*(zoom\.us|teams\.microsoft\.com|teams\.live\.com|meet\.google\.com|meet\.zoho\.|meeting\.zoho\.|zoho\.com\/meeting|whereby\.com|webex\.com|gotomeet|gotomeeting)[^\s<>"']*/i;
 
 export function findJoinUrl(...parts: (string | null | undefined)[]): string | null {
   for (const part of parts) {
@@ -348,8 +349,17 @@ async function fetchZoho(
           title: typeof ev.title === "string" ? ev.title : null,
           description,
           location,
+          // Zoho hides the join link in whichever of these the event was
+          // made with: a Zoho Meeting lands in conference_data, a Zoom
+          // booked through the add-on in conference, and a link somebody
+          // typed by hand is in the location or the body. Earlier this
+          // read one field named on a guess, which is why a meeting with
+          // a perfectly good Zoom link showed no Join button.
           join_url: findJoinUrl(
             typeof ev.conferencelink === "string" ? ev.conferencelink : null,
+            typeof ev.url === "string" ? ev.url : null,
+            ev.conference_data ? JSON.stringify(ev.conference_data) : null,
+            ev.conference ? JSON.stringify(ev.conference) : null,
             location,
             description,
           ),
@@ -507,17 +517,29 @@ async function syncProvider(
   // pruning on the second would delete a month of real meetings because
   // one request timed out.
   if (!report.issues.length) {
+    // Never prune a meeting Bree has notes on. calendar_events is a
+    // mirror and this delete is how a cancelled invite leaves the
+    // schedule — but meeting_notes cascades off it, so without this a
+    // meeting removed from the calendar takes its transcript and its
+    // summary with it. A stale row on a past day costs nothing; that
+    // does not come back.
+    const { data: keptRaw } = await db.from("meeting_notes").select("event_id");
+    const spared = ((keptRaw ?? []) as { event_id: string }[]).map((r) => r.event_id);
+
     const seen = keep.map((r) => r.external_id);
     const del = db.from("calendar_events").delete({ count: "exact" })
       .eq("provider", provider)
       .gte("starts_at", from.toISOString())
       .lt("starts_at", to.toISOString());
-    const { count, error: delErr } = seen.length
-      // Postgrest's `not in` wants a parenthesised list, and an id with a
-      // comma in it would break it — both providers use url-safe ids, and
-      // quoting each guards the rest.
-      ? await del.not("external_id", "in", `(${seen.map((s) => `"${s}"`).join(",")})`)
-      : await del;
+    // Postgrest's `not in` wants a parenthesised list, and an id with a
+    // comma in it would break it — both providers use url-safe ids, and
+    // quoting each guards the rest.
+    const narrowed = seen.length
+      ? del.not("external_id", "in", `(${seen.map((s) => `"${s}"`).join(",")})`)
+      : del;
+    const { count, error: delErr } = spared.length
+      ? await narrowed.not("id", "in", `(${spared.join(",")})`)
+      : await narrowed;
     if (delErr) throw new Error(`Could not clear removed events: ${delErr.message}`);
     report.removed = count ?? 0;
   }

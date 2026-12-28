@@ -6,7 +6,7 @@
 import { describe, it, expect } from "vitest";
 import {
   addDays, attendeeNames, dayLayout, durationLabel, eventsOn, initials,
-  liveNow, monthCells, nowOffset, rangeLabel, recentEvents, sameDay,
+  cleanLocation, liveNow, railFocus, monthCells, nowOffset, rangeLabel, recentEvents, sameDay,
   startOfDay, startOfWeek, tintFor, upNext, type CalendarEvent,
 } from "@/lib/calendarEvents";
 
@@ -140,6 +140,47 @@ describe("upNext", () => {
   it("does not count a meeting already under way", () => {
     const running = ev({ starts_at: at(2026, 12, 28, 9, 45), ends_at: at(2026, 12, 28, 10, 45) });
     expect(upNext([running], now)).toBeNull();
+  });
+});
+
+describe("railFocus", () => {
+  const now = new Date(2026, 11, 28, 10, 0);
+
+  it("prefers the meeting that is running", () => {
+    // The card used to offer only "up next", so it vanished at the exact
+    // moment it mattered: the meeting starts, it stops being next, and
+    // the one control with a Join button on it disappears.
+    const live = ev({ starts_at: at(2026, 12, 28, 9, 45), ends_at: at(2026, 12, 28, 10, 45) });
+    const later = ev({ starts_at: at(2026, 12, 28, 14, 0) });
+    expect(railFocus([later, live], now)).toEqual({ event: live, live: true });
+  });
+
+  it("falls back to the next one", () => {
+    const later = ev({ starts_at: at(2026, 12, 28, 14, 0) });
+    expect(railFocus([later], now)).toEqual({ event: later, live: false });
+  });
+
+  it("is null with nothing running and nothing ahead", () => {
+    expect(railFocus([ev({ starts_at: at(2026, 12, 28, 8, 0), ends_at: at(2026, 12, 28, 9, 0) })], now))
+      .toBeNull();
+  });
+});
+
+describe("cleanLocation", () => {
+  it("strips the join URL invites leave in the location field", () => {
+    expect(cleanLocation("info · https://us06web.zoom.us/j/81857321656?pwd=ibFRL9hSObtprWRJ"))
+      .toBe("info");
+    expect(cleanLocation("https://zoom.us/j/123")).toBeNull();
+  });
+
+  it("keeps a real location untouched", () => {
+    expect(cleanLocation("Zoom")).toBe("Zoom");
+    expect(cleanLocation("  Office, 2nd floor  ")).toBe("Office, 2nd floor");
+  });
+
+  it("is null for nothing", () => {
+    expect(cleanLocation(null)).toBeNull();
+    expect(cleanLocation("   ")).toBeNull();
   });
 });
 

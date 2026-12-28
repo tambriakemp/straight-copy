@@ -37,6 +37,9 @@ export interface CalendarEvent {
   organizer_email: string | null;
   attendees: EventAttendee[];
   client_id: string | null;
+  /** Set by hand on the meeting page. It is what decides where an action
+   *  item from the summary lands on the board. */
+  client_project_id?: string | null;
 }
 
 // ------------------------------------------------------------------ dates
@@ -141,6 +144,39 @@ export function recentEvents(events: CalendarEvent[], now: Date, limit = 6): Cal
     })
     .sort((a, b) => (b.starts_at ?? "").localeCompare(a.starts_at ?? ""))
     .slice(0, limit);
+}
+
+/**
+ * What the rail's card should show: the meeting running now, else the
+ * next one.
+ *
+ * It only offered "up next" before, which meant the card vanished at the
+ * exact moment it mattered most — the meeting starts, it stops being
+ * next, and the one control with a Join button on it disappears.
+ */
+export function railFocus(
+  events: CalendarEvent[], now: Date,
+): { event: CalendarEvent; live: boolean } | null {
+  const live = liveNow(events, now);
+  if (live) return { event: live, live: true };
+  const next = upNext(events, now);
+  return next ? { event: next, live: false } : null;
+}
+
+/** A location worth printing.
+ *
+ *  Calendar invites put the whole join URL in the location field, and a
+ *  200-character Zoom link in a one-line subtitle pushes out the things
+ *  a person was reading the line for. The link is already a button; this
+ *  keeps whatever words were around it. */
+export function cleanLocation(value: string | null | undefined): string | null {
+  const text = (value ?? "")
+    .replace(/https?:\/\/\S+/gi, " ")
+    .replace(/\s*[·|,;-]\s*$/g, "")
+    .replace(/^\s*[·|,;-]\s*/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  return text.length ? text : null;
 }
 
 export interface DaySlot {
@@ -282,6 +318,48 @@ function normalise(row: RawRow): CalendarEvent {
 
 const COLUMNS = "id, provider, title, description, location, join_url, starts_at, ends_at,"
   + " all_day, organizer_name, organizer_email, attendees, client_id";
+
+/** One meeting, for its own page. */
+export function useCalendarEvent(id: string | undefined): {
+  event: CalendarEvent | null; notMigrated: boolean; loading: boolean; reload: () => void;
+} {
+  const [event, setEvent] = useState<CalendarEvent | null>(null);
+  const [notMigrated, setNotMigrated] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    if (!id) { setLoading(false); return; }
+    setLoading(true);
+    const { data, error } = await (supabase as unknown as {
+      from: (t: string) => {
+        select: (c: string) => {
+          eq: (c: string, v: string) => {
+            maybeSingle: () => Promise<{
+              data: RawRow | null; error: { code?: string; message?: string } | null;
+            }>;
+          };
+        };
+      };
+    }).from("calendar_events")
+      .select(`${COLUMNS}, client_project_id`)
+      .eq("id", id)
+      .maybeSingle();
+
+    if (isMissingRelation(error)) {
+      setNotMigrated(true);
+      setEvent(null);
+      setLoading(false);
+      return;
+    }
+    setNotMigrated(false);
+    setEvent(data ? normalise(data) : null);
+    setLoading(false);
+  }, [id]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  return { event, notMigrated, loading, reload: () => { void load(); } };
+}
 
 /** Events between two instants. The window is the caller's, because the
  *  page asks for a month either side of whatever day it is showing. */

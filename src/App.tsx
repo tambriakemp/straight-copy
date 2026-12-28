@@ -46,6 +46,7 @@ const Settings = lazy(() => import("./pages/admin/Settings.tsx"));
 const Projects = lazy(() => import("./pages/admin/Projects.tsx"));
 const Brief = lazy(() => import("./pages/admin/Brief.tsx"));
 const Meetings = lazy(() => import("./pages/admin/Meetings.tsx"));
+const MeetingDetail = lazy(() => import("./pages/admin/MeetingDetail.tsx"));
 const Knowledge = lazy(() => import("./pages/admin/Knowledge.tsx"));
 const Studio = lazy(() => import("./pages/admin/Studio.tsx"));
 const CalendarCallback = lazy(() => import("./pages/admin/CalendarCallback.tsx"));
@@ -184,6 +185,7 @@ const App = () => (
             <Route path="/admin/briefs" element={<Navigate to="/admin/brief" replace />} />
             <Route path="/admin/projects" element={<RequireAdmin><Projects /></RequireAdmin>} />
             <Route path="/admin/meetings" element={<RequireAdmin><Meetings /></RequireAdmin>} />
+            <Route path="/admin/meetings/:id" element={<RequireAdmin><MeetingDetail /></RequireAdmin>} />
             <Route path="/admin/knowledge" element={<RequireAdmin><Knowledge /></RequireAdmin>} />
             <Route path="/admin/studio" element={<RequireAdmin><Studio /></RequireAdmin>} />
             <Route path="/admin/clients" element={<RequireAdmin><ClientsList /></RequireAdmin>} />
