@@ -6473,7 +6473,9 @@ a.cv-wk__e:hover .cv-wk__n { color: var(--cv-accent); }
 /* ============================================================
    One meeting — the detail page
    ============================================================ */
-.cv-mt { padding: 24px 24px 48px; max-width: 1280px; }
+/* Full width. Bree has asked twice for content to stretch rather than
+   sit in a column with the page's own background either side of it. */
+.cv-mt { padding: 24px 24px 48px; }
 .cv-mt__back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; }
 .cv-mt__head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
 .cv-mt__title { font-size: 24px; font-weight: 600; color: var(--cv-ink); letter-spacing: -0.02em; margin: 0; }
@@ -6622,3 +6624,176 @@ a.cv-dash__range { text-decoration: none; }
 }
 .cv-conn__copy:hover { border-color: var(--cv-accent); color: var(--cv-accent); }
 .cv-field__hint { font-size: 12.5px; color: var(--cv-faint); line-height: 1.5; }
+
+/* ============================================================
+   One task — design/projects-mock.html state 3
+   ============================================================
+   This was a side sheet on the board. A sheet is right for a quick
+   status change and wrong for everything else: narrow, on top of what
+   you were reading, and impossible to link to — which matters most here,
+   because an agent leaving a comment wants to point at a task.
+   ============================================================ */
+.cv-crumb { font-size: 13px; color: var(--cv-faint); margin-bottom: 14px; }
+.cv-crumb a { color: var(--cv-muted); text-decoration: none; }
+.cv-crumb a:hover { color: var(--cv-accent); }
+
+.cv-tsplit { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
+@media (max-width: 1150px) { .cv-tsplit { grid-template-columns: minmax(0, 1fr); } }
+.cv-tmain { min-width: 0; }
+.cv-trow { display: flex; align-items: center; gap: 10px; }
+.cv-tkind {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600;
+  color: var(--cv-muted); background: var(--cv-sunken);
+  border: 1px solid var(--cv-border); border-radius: 999px; padding: 3px 11px;
+}
+.cv-icb {
+  width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--cv-border-strong);
+  background: transparent; display: grid; place-items: center; cursor: pointer;
+  color: var(--cv-muted); margin-left: auto;
+}
+.cv-icb:hover { border-color: var(--cv-accent); color: var(--cv-accent); }
+
+/* The title edits in place. A heading that opens a modal to change three
+   words is the reason task names stay wrong. */
+.cv-ttitle {
+  display: block; width: 100%; margin: 12px 0 18px; padding: 2px 4px;
+  font: inherit; font-size: 25px; font-weight: 600; letter-spacing: -0.02em;
+  color: var(--cv-ink); background: transparent; border: 1px solid transparent; border-radius: 8px;
+}
+.cv-ttitle:hover { border-color: var(--cv-border); }
+.cv-ttitle:focus { outline: none; border-color: var(--cv-accent); background: var(--cv-card); }
+
+.cv-props {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0 26px; border-top: 1px solid var(--cv-border); border-bottom: 1px solid var(--cv-border);
+  padding: 6px 0; margin-bottom: 20px;
+}
+.cv-prop { display: flex; align-items: center; gap: 12px; padding: 7px 0; min-height: 38px; }
+.cv-prop__l {
+  display: flex; align-items: center; gap: 7px; flex: none; width: 108px;
+  font-size: 13px; color: var(--cv-faint); font-weight: 500;
+}
+.cv-prop__v {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+  font-size: 14px; color: var(--cv-ink); min-width: 0;
+}
+.cv-prop__e { color: var(--cv-faint); }
+/* Controls that do not look like controls until you reach for them. A
+   row of bordered inputs turns a readable summary into a form. */
+.cv-prop__sel, .cv-prop__in {
+  font: inherit; font-size: 14px; color: var(--cv-ink); background: transparent;
+  border: 1px solid transparent; border-radius: 7px; padding: 3px 6px; max-width: 100%;
+}
+.cv-prop__sel:hover, .cv-prop__in:hover { border-color: var(--cv-border-strong); background: var(--cv-sunken); }
+.cv-prop__sel:focus, .cv-prop__in:focus { outline: none; border-color: var(--cv-accent); background: var(--cv-card); }
+.cv-pill {
+  font-size: 12.5px; font-weight: 500; color: var(--cv-body);
+  border: 1px solid var(--cv-border-strong); border-radius: 7px; padding: 2px 9px;
+}
+.cv-pill--red { border-color: var(--cv-tone-red-fg); color: var(--cv-tone-red-fg); }
+
+.cv-tsec { margin-bottom: 22px; }
+.cv-tsec__h { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; }
+.cv-tsec__t { font-size: 14.5px; font-weight: 600; color: var(--cv-ink); }
+.cv-tsec__n { font-size: 13px; color: var(--cv-faint); }
+.cv-ghost {
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--cv-accent);
+  background: transparent; border: 1px solid var(--cv-border-strong);
+  border-radius: 7px; padding: 4px 10px; cursor: pointer; flex: none;
+}
+.cv-ghost:hover { border-color: var(--cv-accent); background: var(--cv-accent-tint); }
+
+/* Acceptance criteria. Hers, and a better fit than a generic checklist:
+   these are what "done" means, and the board already stored them. */
+.cv-ac {
+  display: flex; align-items: flex-start; gap: 11px; width: 100%; text-align: left;
+  padding: 9px 2px; border: 0; border-top: 1px solid var(--cv-border);
+  background: transparent; font: inherit; cursor: pointer; color: inherit; text-decoration: none;
+}
+.cv-ac:first-of-type { border-top: 0; }
+.cv-ac--new { cursor: default; }
+.cv-ac__box {
+  width: 16px; height: 16px; border-radius: 5px; flex: none; margin-top: 2px;
+  border: 1.6px solid var(--cv-border-strong); display: grid; place-items: center; color: #fff;
+}
+.cv-ac__box--on { background: var(--cv-accent); border-color: var(--cv-accent); }
+.cv-ac__t { font-size: 14.5px; color: var(--cv-body); line-height: 1.5; flex: 1; min-width: 0; }
+.cv-ac__t--done { color: var(--cv-faint); text-decoration: line-through; }
+.cv-ac__in {
+  flex: 1; min-width: 0; font: inherit; font-size: 14.5px; color: var(--cv-ink);
+  background: transparent; border: 0; padding: 0;
+}
+.cv-ac__in:focus { outline: none; }
+
+/* Custom fields. Optional, and scoped — nothing here is required to
+   create a task, and the scope chip is the whole model made visible. */
+.cv-fld {
+  display: flex; align-items: center; gap: 14px;
+  padding: 9px 2px; border-top: 1px solid var(--cv-border);
+}
+.cv-fld:first-of-type { border-top: 0; }
+.cv-fld__l {
+  display: flex; align-items: center; gap: 9px; flex: none; width: 210px;
+  font-size: 13.5px; color: var(--cv-body);
+}
+.cv-fld__scope {
+  font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px;
+  background: var(--cv-tone-gray-bg); color: var(--cv-tone-gray-fg);
+}
+.cv-fld__scope--global { background: var(--cv-tone-blue-bg); color: var(--cv-tone-blue-fg); }
+.cv-fld__scope--project { background: var(--cv-tone-violet-bg); color: var(--cv-tone-violet-fg); }
+.cv-fld__v { display: flex; align-items: center; gap: 11px; font-size: 14px; color: var(--cv-ink); min-width: 0; flex: 1; }
+.cv-fldprog { width: 120px; height: 6px; border-radius: 999px; background: var(--cv-sunken); border: 1px solid var(--cv-border); flex: none; overflow: hidden; }
+.cv-fldprog i { display: block; height: 100%; background: var(--cv-accent); }
+
+/* ---- comments ---- */
+.cv-cmts {
+  background: var(--cv-card); border: 1px solid var(--cv-border); border-radius: 16px;
+  box-shadow: var(--cv-shadow-sm); display: flex; flex-direction: column;
+  position: sticky; top: 20px; max-height: calc(100vh - 103px); min-width: 0;
+}
+@media (max-width: 1150px) { .cv-cmts { position: static; max-height: none; } }
+.cv-cmts__h { display: flex; align-items: center; gap: 7px; padding: 14px 16px 10px; border-bottom: 1px solid var(--cv-border); }
+.cv-cmts__t { font-size: 15px; font-weight: 600; color: var(--cv-ink); }
+.cv-cmts__m { font-size: 13px; color: var(--cv-faint); }
+.cv-cmts__b { padding: 12px 16px; overflow: auto; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+.cv-cmts__f { padding: 12px 16px 14px; border-top: 1px solid var(--cv-border); }
+.cv-cmt { display: flex; gap: 10px; }
+.cv-cmt__av {
+  width: 28px; height: 28px; border-radius: 50%; flex: none; display: grid; place-items: center;
+  font-size: 11.5px; font-weight: 600; color: #fff;
+}
+.cv-cmt__b { min-width: 0; flex: 1; }
+.cv-cmt__h { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 3px; }
+.cv-cmt__n { font-size: 13.5px; font-weight: 600; color: var(--cv-ink); }
+.cv-cmt__w { font-size: 12px; color: var(--cv-faint); }
+.cv-cmt__t { font-size: 14px; color: var(--cv-body); line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
+/* An agent writes here like anyone else. The tint and the chip are the
+   only difference, because you need to know whether a person or an agent
+   said it — not a separate feed to read. */
+.cv-cmt--agent .cv-cmt__b {
+  background: var(--cv-sunken); border: 1px solid var(--cv-border);
+  border-radius: 11px; padding: 9px 11px; margin-top: -4px;
+}
+.cv-agchip {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+  background: var(--cv-tone-green-bg); color: var(--cv-tone-green-fg);
+  padding: 1px 6px; border-radius: 999px;
+}
+.cv-mention { color: var(--cv-accent); font-weight: 600; }
+.cv-cbox {
+  display: flex; align-items: flex-end; gap: 8px;
+  border: 1px solid var(--cv-border-strong); border-radius: 11px; padding: 8px 8px 8px 11px;
+}
+.cv-cbox:focus-within { border-color: var(--cv-accent); }
+.cv-cbox textarea {
+  flex: 1; min-width: 0; resize: none; border: 0; background: transparent;
+  font: inherit; font-size: 14px; color: var(--cv-ink); line-height: 1.5;
+}
+.cv-cbox textarea:focus { outline: none; }
+.cv-cbox__r { display: flex; align-items: center; gap: 6px; flex: none; }
+.cv-csend {
+  width: 30px; height: 30px; border-radius: 8px; border: 0; background: var(--cv-accent);
+  display: grid; place-items: center; color: #fff; cursor: pointer;
+}
+.cv-csend:disabled { opacity: 0.45; cursor: not-allowed; }
