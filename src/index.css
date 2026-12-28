@@ -363,6 +363,13 @@
    which renders through a React portal outside this DOM.
    ============================================================ */
 .cv-admin .cv-admin {
+  /* AND transparent. The outer .cv-admin already paints --cv-bg, so a
+     second one paints the SAME colour again — opaquely, over the app
+     bar's glow, which lives on .cv-main::before behind everything. That
+     is why Today and Meetings glow and every page still wrapping itself
+     in .cv-admin is flat: not a missing gradient, a lid on top of it.
+     Nothing changes colour here; the ground underneath is identical. */
+  background: transparent;
   --cv-bg: inherit; --cv-card: inherit; --cv-sunken: inherit;
   --cv-border: inherit; --cv-border-strong: inherit;
   --cv-ink: inherit; --cv-body: inherit; --cv-muted: inherit; --cv-faint: inherit;
