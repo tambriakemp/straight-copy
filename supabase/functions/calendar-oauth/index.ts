@@ -293,6 +293,13 @@ Deno.serve(async (req) => {
     status: "connected",
     account_email: email,
     scopes: Array.isArray(body.scopes) ? body.scopes : [],
+    // Persisted because the SYNC needs it and runs server-side. The
+    // browser has always known the Zoho data centre — it builds the
+    // consent URL with it — but kept it in localStorage, where nothing
+    // on the server can see it. An event fetch against the wrong data
+    // centre fails with an authentication error that reads like a bad
+    // token, so this is the sort of thing to write down once.
+    region: body.region ?? "com",
     connected_at: new Date().toISOString(),
     oauth_state: null,
     oauth_state_expires_at: null,
