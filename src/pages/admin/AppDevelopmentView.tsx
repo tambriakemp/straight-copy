@@ -50,15 +50,6 @@ import { PROJECT_PHASES, phaseStateAt } from "@/lib/projectPhases";
 
 type Tab = "tasks" | "overview" | "intake" | "proposals" | "money" | "files" | "client" | "credentials" | "notes" | "social";
 
-function Stat({ label, value, dark = false }: { label: string; value: number; dark?: boolean }) {
-  return (
-    <div className={`cv-card cv-stat ${dark ? "cv-stat--dark" : ""}`}>
-      <span>{label}</span>
-      <b>{value}</b>
-    </div>
-  );
-}
-
 function TaskList({ tasks, dot, limit = 4 }: { tasks: ProjectTask[]; dot: string; limit?: number }) {
   return (
     <>
@@ -190,13 +181,6 @@ export default function AppDevelopmentView({
           <button type="button" className="cv-open" style={{ padding: "0 18px" }} onClick={() => setSettingsOpen(true)}>
             <Settings size={15} style={{ marginRight: 7 }} /> Settings
           </button>
-        </div>
-
-        <div className="cv-stat-row cv-stat-row--tight">
-          <Stat dark label="Tasks done" value={counts.done} />
-          <Stat label="Open tasks" value={counts.open} />
-          <Stat label="Blocked" value={counts.blocked} />
-          <Stat label="Needs your review" value={counts.needsReview} />
         </div>
 
         <div className="cv-tabrow">

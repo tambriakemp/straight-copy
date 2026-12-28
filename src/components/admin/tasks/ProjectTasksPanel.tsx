@@ -5,9 +5,9 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { filtersFromSearch, searchFromFilters, type BoardFilters } from "@/lib/taskBoardUrl";
-import { LayoutGrid, List, Plus, Trash2, X, ExternalLink, Paperclip, Calendar, Tag, Flag, Copy, ChevronDown, Upload, CalendarDays, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { LayoutGrid, List, Plus, Trash2, X, ExternalLink, Paperclip, Calendar, Tag, Flag, Copy, ChevronDown, ChevronUp, Pencil, Upload, CalendarDays, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -124,6 +124,11 @@ export default function ProjectTasksPanel({ clientProjectId, syncUrl = false }: 
   );
   const [view, setView] = useState<ViewMode>(seed.view);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
+  // Which collapsed lanes have been opened by hand. Nothing remembers the
+  // choice across a reload, because the default IS the useful state and
+  // you should get it back every time you open the board.
+  const [openLanes, setOpenLanes] = useState<Set<TaskStatus>>(() => new Set<TaskStatus>());
+  const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
   const [epicsOpen, setEpicsOpen] = useState(false);
   const [filterEpic, setFilterEpic] = useState<string>(seed.epic);
@@ -542,28 +547,32 @@ export default function ProjectTasksPanel({ clientProjectId, syncUrl = false }: 
         <div className="p-6 text-warm-white/70">Loading tasks…</div>
       ) : view === "kanban" ? (
         <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd}>
-          <div
-            ref={kanbanWrapRef}
-            style={{
-              display: "grid",
-              gridAutoFlow: "column",
-              gridAutoColumns: "minmax(260px, 1fr)",
-              gap: 12,
-              overflowX: "auto",
-              overflowY: "hidden",
-              height: kanbanHeight,
-              paddingBottom: 4,
-            }}
-          >
-            {TASK_STATUSES.map((s) => (
-              <KanbanColumn key={s} status={s}
-                tasks={topLevel.filter((t) => t.status === s).sort((a, b) => a.order_index - b.order_index)}
-                subtasksByParent={subtasksByParent}
-                epics={epics}
-                onOpen={setOpenTaskId}
-                projectsById={aggregated ? projectsById : undefined}
-              />
-            ))}
+          <div ref={kanbanWrapRef} className="cv-kb" style={{ height: kanbanHeight }}>
+            {TASK_STATUSES.map((s) => {
+              const lane = topLevel.filter((t) => t.status === s)
+                .sort((a, b) => a.order_index - b.order_index);
+              // A lane with nothing in it is a strip, and Done is a strip
+              // whatever its count — finished work is the one thing you
+              // never need to see to decide what to do next. On a project
+              // with six lanes that gives the four carrying work half as
+              // much width again each.
+              const collapsed = (lane.length === 0 || s === "complete") && !openLanes.has(s);
+              return (
+                <KanbanColumn key={s} status={s} tasks={lane}
+                  subtasksByParent={subtasksByParent}
+                  epics={epics}
+                  collapsed={collapsed}
+                  onToggle={() => setOpenLanes((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(s)) next.delete(s); else next.add(s);
+                    return next;
+                  })}
+                  onOpen={(id) => navigate(`/admin/tasks/${id}`)}
+                  onQuickEdit={setOpenTaskId}
+                  projectsById={aggregated ? projectsById : undefined}
+                />
+              );
+            })}
           </div>
           <DragOverlay>
             {dragId ? (() => {
@@ -573,9 +582,9 @@ export default function ProjectTasksPanel({ clientProjectId, syncUrl = false }: 
           </DragOverlay>
         </DndContext>
       ) : view === "list" ? (
-        <ListView tasks={topLevel} epics={epics} subtasksByParent={subtasksByParent} onOpen={setOpenTaskId} onChanged={reload} projectsById={aggregated ? projectsById : undefined} />
+        <ListView tasks={topLevel} epics={epics} subtasksByParent={subtasksByParent} onOpen={(id) => navigate(`/admin/tasks/${id}`)} onChanged={reload} projectsById={aggregated ? projectsById : undefined} />
       ) : (
-        <CalendarView tasks={topLevel} onOpen={setOpenTaskId} projectsById={aggregated ? projectsById : undefined} />
+        <CalendarView tasks={topLevel} onOpen={(id) => navigate(`/admin/tasks/${id}`)} projectsById={aggregated ? projectsById : undefined} />
       )}
 
       {openTask && (
@@ -658,36 +667,49 @@ function tabBtnStyle(active: boolean): React.CSSProperties {
 /* ---------------- Kanban ---------------- */
 
 function KanbanColumn({
-  status, tasks, subtasksByParent, epics, onOpen, projectsById,
+  status, tasks, subtasksByParent, epics, collapsed, onToggle, onOpen, onQuickEdit, projectsById,
 }: {
   status: TaskStatus; tasks: Task[]; subtasksByParent: Map<string, Task[]>; epics: Epic[];
+  collapsed: boolean;
+  onToggle: () => void;
   onOpen: (id: string) => void;
+  onQuickEdit: (id: string) => void;
   projectsById?: Map<string, ProjectLookup>;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: status });
+
+  if (collapsed) {
+    return (
+      <button
+        type="button"
+        ref={setNodeRef}
+        className="cv-kbs"
+        onClick={onToggle}
+        title={`${STATUS_LABELS[status]} · ${tasks.length}`}
+      >
+        <span className="cv-kbs__dot" style={{ background: STATUS_COLORS[status] }} />
+        <span className="cv-kbs__t">{STATUS_LABELS[status]}</span>
+        <span className="cv-kbs__n">{tasks.length}</span>
+      </button>
+    );
+  }
+
   return (
-    <div ref={setNodeRef} style={{
-      background: isOver ? "rgba(255,255,255,0.04)" : "rgba(255,255,255,0.02)",
-      border: "1px solid hsl(var(--warm-white) / 0.12)",
-      borderRadius: 8,
-      padding: 10,
-      height: "100%",
-      minHeight: 0,
-      display: "flex", flexDirection: "column", gap: 8,
-      overflow: "hidden",
-    }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 4px 8px", flexShrink: 0 }}>
-        <span style={{ width: 8, height: 8, borderRadius: 999, background: STATUS_COLORS[status] }} />
-        <span style={{ fontSize: 15, letterSpacing: "0.12em", textTransform: "uppercase", color: "hsl(var(--warm-white))" }}>
-          {STATUS_LABELS[status]}
-        </span>
-        <span style={{ marginLeft: "auto", color: "hsl(var(--warm-white) / 0.7)", fontSize: 16 }}>{tasks.length}</span>
+    <div ref={setNodeRef} className={`cv-kbc${isOver ? " cv-kbc--over" : ""}`}>
+      <div className="cv-kbc__h">
+        <span className="cv-kbs__dot" style={{ background: STATUS_COLORS[status] }} />
+        <span className="cv-kbc__t">{STATUS_LABELS[status]}</span>
+        <span className="cv-kbc__n">{tasks.length}</span>
+        <button type="button" className="cv-kbc__x" onClick={onToggle} title="Collapse">
+          <ChevronUp size={13} />
+        </button>
       </div>
-      <div style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", gap: 8, paddingRight: 2 }}>
+      <div className="cv-kbc__b">
         <SortableContext items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
           {tasks.map((t) => (
             <SortableCard key={t.id} task={t} epics={epics}
               subtaskCount={(subtasksByParent.get(t.id) ?? []).length} onOpen={onOpen}
+              onQuickEdit={onQuickEdit}
               projectsById={projectsById} />
           ))}
         </SortableContext>
@@ -746,8 +768,9 @@ function TaskEmailSection({ task, onChanged }: { task: Task; onChanged: () => Pr
 }
 
 
-function SortableCard({ task, epics, subtaskCount, onOpen, projectsById }: {
+function SortableCard({ task, epics, subtaskCount, onOpen, onQuickEdit, projectsById }: {
   task: Task; epics: Epic[]; subtaskCount: number; onOpen: (id: string) => void;
+  onQuickEdit?: (id: string) => void;
   projectsById?: Map<string, ProjectLookup>;
 }) {
   const { setNodeRef, listeners, attributes, transform, transition, isDragging } = useSortable({ id: task.id });
@@ -764,66 +787,63 @@ function SortableCard({ task, epics, subtaskCount, onOpen, projectsById }: {
         cursor: "grab",
       }}
     >
-      <TaskCard task={task} epics={epics} subtaskCount={subtaskCount} projectsById={projectsById} />
+      <TaskCard task={task} epics={epics} subtaskCount={subtaskCount} projectsById={projectsById} onQuickEdit={onQuickEdit} />
     </div>
   );
 }
 
 
-function TaskCard({ task, epics, subtaskCount, dragging, projectsById }: {
+function TaskCard({ task, epics, subtaskCount, dragging, projectsById, onQuickEdit }: {
   task: Task; epics: Epic[]; subtaskCount: number; dragging?: boolean;
   projectsById?: Map<string, ProjectLookup>;
+  onQuickEdit?: (id: string) => void;
 }) {
   const epic = task.epic_id ? epics.find((e) => e.id === task.epic_id) : null;
   const proj = projectsById?.get(task.client_project_id);
+  const blocked = task.status === "blocked";
   return (
-    <div style={{
-      background: "rgba(20,16,12,0.6)",
-      border: "1px solid hsl(var(--warm-white) / 0.12)",
-      borderRadius: 6,
-      padding: 10,
-      boxShadow: dragging ? "0 8px 24px rgba(0,0,0,0.4)" : "none",
-    }}>
-      {proj && (
-        <div style={{ fontSize: 13, letterSpacing: "0.12em", textTransform: "uppercase",
-          color: "hsl(var(--warm-white) / 0.6)", marginBottom: 6 }}>
-          {proj.client_name ?? "—"} · {proj.name}
-        </div>
-      )}
+    <div className={`cv-tk${blocked ? " cv-tk--blocked" : ""}${dragging ? " cv-tk--drag" : ""}`}>
+      {proj && <div className="cv-tk__proj">{proj.client_name ?? "—"} · {proj.name}</div>}
       {epic && (
-        <div style={{ fontSize: 14, letterSpacing: "0.1em", textTransform: "uppercase",
-          color: epic.color ?? "hsl(var(--warm-white))", marginBottom: 6 }}>
+        <div className="cv-tk__epic" style={epic.color ? { color: epic.color } : undefined}>
           {epic.name}
         </div>
       )}
-      <div style={{ color: "hsl(var(--warm-white))", fontSize: 17, lineHeight: 1.4, marginBottom: 8 }}>
-        {task.name}
-      </div>
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+      <div className="cv-tk__t">{task.name}</div>
+      <div className="cv-tk__m">
         <TaskAgentPill taskId={task.id} />
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 15, color: PRIORITY_COLORS[task.priority] }}>
-          <Flag size={11} /> {task.priority}
-        </span>
-        {task.assignee_kind !== "unassigned" && (
-          <span style={{ fontSize: 15, color: "hsl(var(--warm-white) / 0.7)" }}>
-            {ASSIGNEE_LABEL[task.assignee_kind]}
+        {task.priority !== "normal" && (
+          <span className="cv-tk__pri" style={{ color: PRIORITY_COLORS[task.priority] }}>
+            <Flag size={11} /> {task.priority}
           </span>
+        )}
+        {task.assignee_kind !== "unassigned" && (
+          <span className="cv-tk__d">{ASSIGNEE_LABEL[task.assignee_kind]}</span>
         )}
         {task.due_date && (
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 15, color: "hsl(var(--warm-white) / 0.7)" }}>
-            <Calendar size={11} /> {task.due_date}
-          </span>
+          <span className="cv-tk__d"><Calendar size={11} /> {task.due_date}</span>
         )}
         {subtaskCount > 0 && (
-          <span style={{ fontSize: 15, color: "hsl(var(--warm-white) / 0.7)" }}>{subtaskCount} subtask{subtaskCount > 1 ? "s" : ""}</span>
+          <span className="cv-tk__d">{subtaskCount} subtask{subtaskCount > 1 ? "s" : ""}</span>
         )}
-        {task.url && <ExternalLink size={11} style={{ color: "hsl(var(--warm-white) / 0.7)" }} />}
-        {(task.attachments?.length ?? 0) > 0 && <Paperclip size={11} style={{ color: "hsl(var(--warm-white) / 0.7)" }} />}
+        {task.url && <ExternalLink size={11} className="cv-tk__i" />}
+        {(task.attachments?.length ?? 0) > 0 && <Paperclip size={11} className="cv-tk__i" />}
         {task.tags?.map((tag) => (
-          <Badge key={tag} variant="outline" className="text-[13px] py-0 px-1.5 border-warm-white/15 !text-warm-white/70">
-            {tag}
-          </Badge>
+          <span key={tag} className="cv-chip cv-chip--gray">{tag}</span>
         ))}
+        {/* The sheet still exists and still does the things the page has
+            not learned yet — attachments, the activity log, the web-dev
+            email. The card opens the PAGE, as the mock does, and this is
+            how the sheet stays reachable rather than stranded. */}
+        {onQuickEdit && !dragging && (
+          <button
+            type="button" className="cv-tk__edit" title="Quick edit"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); e.preventDefault(); onQuickEdit(task.id); }}
+          >
+            <Pencil size={11} />
+          </button>
+        )}
       </div>
     </div>
   );
