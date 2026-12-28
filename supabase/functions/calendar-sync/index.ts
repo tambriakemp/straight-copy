@@ -84,6 +84,32 @@ interface EventRow {
   updated_at: string;
 }
 
+/** What the sync saw, so a run that writes nothing can say why.
+ *
+ *  This exists because the first version could not. It fetched, found
+ *  nothing, wrote nothing and returned ok — and the page showed a
+ *  connected calendar with no meetings on it, which is indistinguishable
+ *  from a calendar that is genuinely empty. Everything here is a count or
+ *  a provider message; none of it is meeting content. */
+interface Report {
+  calendars: number;
+  /** Events the provider handed back, before anything was dropped. */
+  raw: number;
+  kept: number;
+  droppedNoStart: number;
+  droppedCancelled: number;
+  removed: number;
+  /** A date string we could not parse, kept verbatim — a format we have
+   *  not seen should be readable off the result, not guessed at. */
+  unparsedDate: string | null;
+  issues: string[];
+}
+
+const newReport = (): Report => ({
+  calendars: 0, raw: 0, kept: 0, droppedNoStart: 0, droppedCancelled: 0,
+  removed: 0, unparsedDate: null, issues: [],
+});
+
 // ------------------------------------------------------------------ auth
 
 async function requireAdmin(req: Request, db: Db): Promise<{ userId: string } | Response> {
@@ -226,8 +252,29 @@ const ZOHO_STATUS: Record<string, string> = {
 
 // ------------------------------------------------------------------ Zoho
 
+/** How wide a slice to ask Zoho for at once.
+ *
+ *  Zoho refuses a range much beyond a month on the events endpoint, and
+ *  it refuses it with an HTTP error rather than a short answer. The first
+ *  version of this asked for a hundred and twenty days in one go, got
+ *  turned down, logged a warning nobody reads and reported a clean sync
+ *  of zero events — which is a worse failure than crashing, because the
+ *  page looked connected and empty. */
+const ZOHO_SLICE_DAYS = 28;
+
+function slices(from: Date, to: Date, days: number): [Date, Date][] {
+  const out: [Date, Date][] = [];
+  let cursor = from;
+  while (cursor < to) {
+    const next = new Date(Math.min(cursor.getTime() + days * 86_400_000, to.getTime()));
+    out.push([cursor, next]);
+    cursor = next;
+  }
+  return out;
+}
+
 async function fetchZoho(
-  token: string, region: string, from: Date, to: Date,
+  token: string, region: string, from: Date, to: Date, report: Report,
 ): Promise<EventRow[]> {
   const host = ZOHO_API[region] ?? ZOHO_API.com;
   const headers = { Authorization: `Zoho-oauthtoken ${token}` };
@@ -236,58 +283,79 @@ async function fetchZoho(
   if (!calRes.ok) {
     throw new Error(`Zoho would not list the calendars (HTTP ${calRes.status}). ${await calRes.text()}`);
   }
-  const calendars = ((await calRes.json()) as { calendars?: { uid?: string }[] }).calendars ?? [];
+  const calBody = await calRes.json() as { calendars?: { uid?: string; name?: string }[] };
+  const calendars = calBody.calendars ?? [];
+  report.calendars = calendars.length;
+  if (!calendars.length) {
+    // Not an error from Zoho's point of view, and the single most useful
+    // thing to know when the page is empty.
+    report.issues.push("Zoho returned no calendars for this account.");
+  }
 
   const now = new Date().toISOString();
   const rows: EventRow[] = [];
 
   for (const cal of calendars) {
     if (!cal.uid) continue;
-    const url = `https://${host}/api/v1/calendars/${encodeURIComponent(cal.uid)}/events`
-      + `?range=${encodeURIComponent(zohoRange(from, to))}`;
-    const res = await fetch(url, { headers });
-    if (!res.ok) {
-      // One calendar refusing is not the whole sync failing. A shared
-      // calendar the token cannot read should not cost us the ones it can.
-      console.warn(`Zoho calendar ${cal.uid}: HTTP ${res.status}`);
-      continue;
-    }
-    const events = ((await res.json()) as { events?: Record<string, unknown>[] }).events ?? [];
+    for (const [sliceFrom, sliceTo] of slices(from, to, ZOHO_SLICE_DAYS)) {
+      const url = `https://${host}/api/v1/calendars/${encodeURIComponent(cal.uid)}/events`
+        + `?range=${encodeURIComponent(zohoRange(sliceFrom, sliceTo))}`;
+      const res = await fetch(url, { headers });
+      if (!res.ok) {
+        // Carried back to the caller rather than only logged. One
+        // calendar refusing should not cost us the ones that answer, but
+        // it must not look like an empty calendar either.
+        const body = (await res.text()).slice(0, 300);
+        report.issues.push(
+          `${cal.name ?? cal.uid}: HTTP ${res.status} for `
+          + `${sliceFrom.toISOString().slice(0, 10)}…${sliceTo.toISOString().slice(0, 10)} ${body}`,
+        );
+        continue;
+      }
+      const events = ((await res.json()) as { events?: Record<string, unknown>[] }).events ?? [];
+      report.raw += events.length;
 
-    for (const ev of events) {
-      const uid = typeof ev.uid === "string" ? ev.uid : null;
-      if (!uid) continue;
-      const when = (ev.dateandtime ?? {}) as { start?: string; end?: string };
-      const description = typeof ev.description === "string" ? ev.description : null;
-      const location = typeof ev.location === "string" ? ev.location : null;
-      const attendees = Array.isArray(ev.attendees) ? ev.attendees as Record<string, unknown>[] : [];
+      for (const ev of events) {
+        const uid = typeof ev.uid === "string" ? ev.uid : null;
+        if (!uid) continue;
+        const when = (ev.dateandtime ?? {}) as { start?: string; end?: string };
+        const description = typeof ev.description === "string" ? ev.description : null;
+        const location = typeof ev.location === "string" ? ev.location : null;
+        const attendees = Array.isArray(ev.attendees) ? ev.attendees as Record<string, unknown>[] : [];
+        const startsAt = parseZohoDate(when.start);
+        if (!startsAt && report.unparsedDate === null) {
+          // The provider's own string, kept so a format we have not seen
+          // can be read off the sync result instead of guessed at.
+          report.unparsedDate = typeof when.start === "string" ? when.start : JSON.stringify(ev.dateandtime ?? null);
+        }
 
-      rows.push({
-        provider: "zoho_calendar",
-        external_id: uid,
-        calendar_id: cal.uid,
-        title: typeof ev.title === "string" ? ev.title : null,
-        description,
-        location,
-        join_url: findJoinUrl(
-          typeof ev.conferencelink === "string" ? ev.conferencelink : null,
-          location,
+        rows.push({
+          provider: "zoho_calendar",
+          external_id: uid,
+          calendar_id: cal.uid,
+          title: typeof ev.title === "string" ? ev.title : null,
           description,
-        ),
-        starts_at: parseZohoDate(when.start),
-        ends_at: parseZohoDate(when.end),
-        all_day: ev.isallday === true || ev.isallday === "true",
-        organizer_name: typeof ev.createdby === "string" ? ev.createdby : null,
-        organizer_email: typeof ev.organizer === "string" ? ev.organizer : null,
-        attendees: attendees.map((a) => ({
-          name: typeof a.dname === "string" ? a.dname : null,
-          email: typeof a.email === "string" ? a.email : null,
-          status: ZOHO_STATUS[String(a.status ?? "")] ?? null,
-        })),
-        status: ev.isprivate === true ? "confirmed" : (typeof ev.status === "string" ? ev.status : "confirmed"),
-        synced_at: now,
-        updated_at: now,
-      });
+          location,
+          join_url: findJoinUrl(
+            typeof ev.conferencelink === "string" ? ev.conferencelink : null,
+            location,
+            description,
+          ),
+          starts_at: startsAt,
+          ends_at: parseZohoDate(when.end),
+          all_day: ev.isallday === true || ev.isallday === "true",
+          organizer_name: typeof ev.createdby === "string" ? ev.createdby : null,
+          organizer_email: typeof ev.organizer === "string" ? ev.organizer : null,
+          attendees: attendees.map((a) => ({
+            name: typeof a.dname === "string" ? a.dname : null,
+            email: typeof a.email === "string" ? a.email : null,
+            status: ZOHO_STATUS[String(a.status ?? "")] ?? null,
+          })),
+          status: typeof ev.status === "string" ? ev.status : "confirmed",
+          synced_at: now,
+          updated_at: now,
+        });
+      }
     }
   }
   return rows;
@@ -295,7 +363,7 @@ async function fetchZoho(
 
 // ------------------------------------------------------------------ Graph
 
-async function fetchGraph(token: string, from: Date, to: Date): Promise<EventRow[]> {
+async function fetchGraph(token: string, from: Date, to: Date, report: Report): Promise<EventRow[]> {
   const now = new Date().toISOString();
   const rows: EventRow[] = [];
 
@@ -321,6 +389,7 @@ async function fetchGraph(token: string, from: Date, to: Date): Promise<EventRow
       value?: Record<string, unknown>[]; "@odata.nextLink"?: string;
     };
 
+    report.raw += (body.value ?? []).length;
     for (const ev of body.value ?? []) {
       const id = typeof ev.id === "string" ? ev.id : null;
       if (!id) continue;
@@ -373,6 +442,9 @@ async function fetchGraph(token: string, from: Date, to: Date): Promise<EventRow
 
     url = body["@odata.nextLink"] ?? null;
   }
+  // Graph has exactly one calendar view, so there is no per-calendar
+  // count to report the way Zoho has.
+  report.calendars = 1;
   return rows;
 }
 
@@ -380,16 +452,23 @@ async function fetchGraph(token: string, from: Date, to: Date): Promise<EventRow
 
 async function syncProvider(
   db: Db, provider: Provider, region: string, from: Date, to: Date,
-): Promise<{ provider: Provider; fetched: number; removed: number }> {
+): Promise<Report & { provider: Provider }> {
+  const report = newReport();
   const token = await accessTokenFor(db, provider, region);
   const rows = provider === "zoho_calendar"
-    ? await fetchZoho(token, region, from, to)
-    : await fetchGraph(token, from, to);
+    ? await fetchZoho(token, region, from, to, report)
+    : await fetchGraph(token, from, to, report);
 
   // Cancelled events are not written. The provider still returns them for
   // a while, and a meeting that was called off should leave the schedule
   // rather than sit on it greyed out.
-  const keep = rows.filter((r) => r.starts_at && r.status !== "cancelled");
+  const keep: EventRow[] = [];
+  for (const r of rows) {
+    if (r.status === "cancelled") { report.droppedCancelled++; continue; }
+    if (!r.starts_at) { report.droppedNoStart++; continue; }
+    keep.push(r);
+  }
+  report.kept = keep.length;
 
   if (keep.length) {
     const { error } = await db.from("calendar_events")
@@ -400,28 +479,36 @@ async function syncProvider(
   // Anything in the window we did not just see is gone from the calendar.
   // Scoped to this provider and this window, so Outlook never prunes Zoho
   // and a December sync never touches November.
-  const seen = keep.map((r) => r.external_id);
-  let removed = 0;
-  const del = db.from("calendar_events").delete({ count: "exact" })
-    .eq("provider", provider)
-    .gte("starts_at", from.toISOString())
-    .lt("starts_at", to.toISOString());
-  const { count, error: delErr } = seen.length
-    // Postgrest's `not in` wants a parenthesised list, and an id with a
-    // comma in it would break it — both providers use url-safe ids, and
-    // quoting each guards the rest.
-    ? await del.not("external_id", "in", `(${seen.map((s) => `"${s}"`).join(",")})`)
-    : await del;
-  if (delErr) throw new Error(`Could not clear removed events: ${delErr.message}`);
-  removed = count ?? 0;
+  //
+  // Skipped entirely when a calendar refused mid-run: "the provider did
+  // not return it" and "we never got to ask" look identical here, and
+  // pruning on the second would delete a month of real meetings because
+  // one request timed out.
+  if (!report.issues.length) {
+    const seen = keep.map((r) => r.external_id);
+    const del = db.from("calendar_events").delete({ count: "exact" })
+      .eq("provider", provider)
+      .gte("starts_at", from.toISOString())
+      .lt("starts_at", to.toISOString());
+    const { count, error: delErr } = seen.length
+      // Postgrest's `not in` wants a parenthesised list, and an id with a
+      // comma in it would break it — both providers use url-safe ids, and
+      // quoting each guards the rest.
+      ? await del.not("external_id", "in", `(${seen.map((s) => `"${s}"`).join(",")})`)
+      : await del;
+    if (delErr) throw new Error(`Could not clear removed events: ${delErr.message}`);
+    report.removed = count ?? 0;
+  }
 
   await db.from("oauth_connections").update({
     last_sync_at: new Date().toISOString(),
-    last_error: null,
+    // A sync that hit a problem but still wrote some events leaves the
+    // problem on the row, because that is the half worth chasing.
+    last_error: report.issues.length ? report.issues.join(" · ").slice(0, 500) : null,
     updated_at: new Date().toISOString(),
   }).eq("provider", provider);
 
-  return { provider, fetched: keep.length, removed };
+  return { provider, ...report };
 }
 
 Deno.serve(async (req) => {

@@ -143,6 +143,40 @@ export function recentEvents(events: CalendarEvent[], now: Date, limit = 6): Cal
     .slice(0, limit);
 }
 
+/**
+ * The hours a day should be drawn between.
+ *
+ * Starts from a sensible working window and WIDENS to cover whatever is
+ * actually on the day. The fixed 7am–8pm it replaces did not just crop
+ * the schedule: dayLayout drops anything outside the window, so a 10:45pm
+ * meeting was on the calendar, in the database, and nowhere on the page.
+ * A view that silently hides a row is worse than one that scrolls.
+ */
+export function dayWindow(
+  events: CalendarEvent[], day: Date, defaultStart = 7, defaultEnd = 20,
+): { start: number; end: number } {
+  let start = defaultStart;
+  let end = defaultEnd;
+  for (const ev of eventsOn(events, day)) {
+    if (ev.all_day) continue;
+    const s = eventStart(ev);
+    if (!s) continue;
+    const e = eventEnd(ev) ?? s;
+    start = Math.min(start, s.getHours());
+    // The hour the meeting is still running in, so a 10:45–11:15pm call
+    // is not clipped at the 11pm line. An event that runs past midnight
+    // ends at hour 0 on the clock, which would otherwise WIDEN NOTHING
+    // and drop the meeting — the exact failure this function exists to
+    // stop, one day later.
+    const endHour = !sameDay(e, s)
+      ? 23
+      : e.getMinutes() > 0 || e.getHours() === s.getHours()
+        ? e.getHours() : e.getHours() - 1;
+    end = Math.max(end, Math.min(23, Math.max(endHour, s.getHours())));
+  }
+  return { start: Math.max(0, start), end: Math.min(23, Math.max(end, start)) };
+}
+
 export interface DaySlot {
   event: CalendarEvent;
   /** Percent from the top of the drawn window. */
