@@ -6863,3 +6863,49 @@ a.cv-dash__range { text-decoration: none; }
   cursor: pointer; padding: 3px; border-radius: 6px; display: grid; place-items: center;
 }
 .cv-tk__edit:hover { background: var(--cv-sunken); color: var(--cv-accent); }
+
+/* ---------- the board toolbar ----------
+   One row. The three views are icons because their labels said nothing
+   a grid, a list and a calendar do not say already, and three words each
+   pushed the filters onto a second line. Manage epics is an icon for the
+   same reason: it is a door you use once a month, sitting next to the
+   button you press twenty times a day. */
+.cv-tb { display: flex; gap: 9px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+.cv-tb__r { margin-left: auto; display: flex; gap: 9px; align-items: center; }
+.cv-select--sm {
+  min-height: 34px; height: 34px; padding: 0 10px; border-radius: 9px;
+  font-size: 13.5px; width: auto; flex: 0 0 auto;
+  border: 1px solid var(--cv-border-strong); background: var(--cv-card); color: var(--cv-body);
+  max-width: 190px;
+}
+.cv-select--sm:hover { border-color: var(--cv-accent); color: var(--cv-accent); }
+.cv-select--sm:focus { outline: none; border-color: var(--cv-accent); }
+.cv-seg2--icons { flex: none; padding: 3px; }
+.cv-seg2--icons button {
+  flex: none; width: 32px; height: 28px; display: grid; place-items: center; color: var(--cv-muted);
+}
+.cv-seg2--icons button.on { color: var(--cv-ink); }
+/* The toolbar's icon button matches the select next to it rather than
+   the task page's, which sits on a card and is a size smaller. */
+.cv-tb .cv-icb, .cv-tb__r .cv-icb { width: 34px; height: 34px; margin-left: 0; flex: none; }
+.cv-tb .cv-icb:disabled { opacity: 0.5; cursor: default; }
+.cv-dash__range--p {
+  background: var(--cv-accent); border-color: var(--cv-accent); color: #fff;
+}
+.cv-dash__range--p:hover { background: var(--cv-accent-hover); border-color: var(--cv-accent-hover); color: #fff; }
+/* The queue sentence above the board. A strip, not a card: it is one
+   line of status and it sat in a bordered box the same weight as the
+   lanes underneath it. */
+.cv-pulse {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  border: 1px solid transparent; border-bottom-color: var(--cv-border);
+  border-radius: 0; padding: 0 2px 11px; margin-bottom: 14px;
+}
+.cv-pulse--warn {
+  border: 1px solid var(--cv-tone-amber-fg); border-radius: 11px;
+  padding: 9px 13px; background: var(--cv-sunken);
+}
+.cv-pulse__dot { width: 7px; height: 7px; border-radius: 999px; flex: none; }
+.cv-pulse__t { font-size: 13.5px; color: var(--cv-body); }
+.cv-pulse__w { font-size: 13px; color: var(--cv-tone-red-fg); }
+.cv-pulse__a { margin-left: auto; font-size: 13px; }

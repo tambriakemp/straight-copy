@@ -7,7 +7,7 @@ import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-
 import { CSS } from "@dnd-kit/utilities";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { filtersFromSearch, searchFromFilters, type BoardFilters } from "@/lib/taskBoardUrl";
-import { LayoutGrid, List, Plus, Trash2, X, ExternalLink, Paperclip, Calendar, Tag, Flag, Copy, ChevronDown, ChevronUp, Pencil, Upload, CalendarDays, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { LayoutGrid, List, Plus, Trash2, X, ExternalLink, Paperclip, Calendar, Tag, Flag, Copy, ChevronDown, ChevronUp, Layers, Pencil, Upload, CalendarDays, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -402,143 +402,107 @@ export default function ProjectTasksPanel({ clientProjectId, syncUrl = false }: 
     <div className="text-warm-white">
       <style>{"@keyframes tp-pulse{0%,100%{opacity:1}50%{opacity:0.25}}"}</style>
       <QueuePulseStrip pulse={pulse} loading={loading} />
-      {/* Toolbar */}
-      <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 12, flexWrap: "wrap" }}>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button
-              onClick={() => void handleManualRefresh()}
-              disabled={refreshing || loading}
-              aria-label="Refresh tasks"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                width: 32,
-                height: 32,
-                borderRadius: 6,
-                border: "1px solid hsl(var(--warm-white) / 0.12)",
-                background: "transparent",
-                color: "hsl(var(--warm-white))",
-                cursor: refreshing ? "default" : "pointer",
-                flexShrink: 0,
-              }}
-            >
-              <RefreshCw size={14} className={refreshing ? "animate-spin" : undefined} />
-            </button>
-          </TooltipTrigger>
-          <TooltipContent>Refresh tasks</TooltipContent>
-        </Tooltip>
+      {/* Toolbar.
+          One row, on the admin's own tokens rather than the board's old
+          --warm-white ones, which is what made this corner of the app
+          read as a different product. The three views are icons: their
+          labels said nothing a grid, a list and a calendar do not say
+          already, and three words each pushed the filters off the row. */}
+      <div className="cv-tb">
+        <button
+          type="button" className="cv-icb" title="Refresh tasks" aria-label="Refresh tasks"
+          onClick={() => void handleManualRefresh()} disabled={refreshing || loading}
+        >
+          <RefreshCw size={14} className={refreshing ? "animate-spin" : undefined} />
+        </button>
 
-        <div className="hidden md:inline-flex" style={{ border: "1px solid hsl(var(--warm-white) / 0.12)", borderRadius: 6, overflow: "hidden" }}>
-          <button onClick={() => setView("kanban")} style={tabBtnStyle(view === "kanban")}>
-            <LayoutGrid size={14} style={{ marginRight: 6 }} /> Kanban
+        <div className="cv-seg2 cv-seg2--icons">
+          <button type="button" title="Board" aria-label="Board"
+            className={view === "kanban" ? "on" : undefined} onClick={() => setView("kanban")}>
+            <LayoutGrid size={15} />
           </button>
-          <button onClick={() => setView("list")} style={tabBtnStyle(view === "list")}>
-            <List size={14} style={{ marginRight: 6 }} /> List
+          <button type="button" title="List" aria-label="List"
+            className={view === "list" ? "on" : undefined} onClick={() => setView("list")}>
+            <List size={15} />
           </button>
-          <button onClick={() => setView("calendar")} style={tabBtnStyle(view === "calendar")}>
-            <CalendarDays size={14} style={{ marginRight: 6 }} /> Calendar
+          <button type="button" title="Calendar" aria-label="Calendar"
+            className={view === "calendar" ? "on" : undefined} onClick={() => setView("calendar")}>
+            <CalendarDays size={15} />
           </button>
         </div>
 
         {aggregated && (
-          <Select value={filterClient} onValueChange={setFilterClient}>
-            <SelectTrigger className="w-full md:w-[220px] bg-transparent border-warm-white/20 !text-warm-white [&_*]:!text-warm-white">
-              <SelectValue placeholder="Client" />
-            </SelectTrigger>
-            <SelectContent className={taskSelectContentClass}>
-              <SelectItem value="all">All clients</SelectItem>
-              {projectLookup
-                .slice()
-                .sort((a, b) => (a.client_name ?? "").localeCompare(b.client_name ?? ""))
-                .map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {(p.client_name ?? "Unnamed")} — {p.name}
-                  </SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
+          <select className="cv-select cv-select--sm" value={filterClient}
+            onChange={(e) => setFilterClient(e.target.value)} aria-label="Client">
+            <option value="all">All clients</option>
+            {projectLookup.slice()
+              .sort((a, b) => (a.client_name ?? "").localeCompare(b.client_name ?? ""))
+              .map((p) => (
+                <option key={p.id} value={p.id}>{(p.client_name ?? "Unnamed")} — {p.name}</option>
+              ))}
+          </select>
         )}
 
-        <Select value={filterEpic} onValueChange={setFilterEpic}>
-          <SelectTrigger className="w-full md:w-[180px] bg-transparent border-warm-white/20 !text-warm-white [&_*]:!text-warm-white">
-            <SelectValue placeholder="Epic" />
-          </SelectTrigger>
-          <SelectContent className={taskSelectContentClass}>
-            <SelectItem value="all">All epics</SelectItem>
-            <SelectItem value="none">No epic</SelectItem>
-            {epics.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <select className="cv-select cv-select--sm" value={filterEpic}
+          onChange={(e) => setFilterEpic(e.target.value)} aria-label="Epic">
+          <option value="all">All epics</option>
+          <option value="none">No epic</option>
+          {epics.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+        </select>
 
-        <Select value={filterAssignee} onValueChange={setFilterAssignee}>
-          <SelectTrigger className="w-[calc(50%-5px)] md:w-[160px] bg-transparent border-warm-white/20 !text-warm-white [&_*]:!text-warm-white">
-            <SelectValue placeholder="Assignee" />
-          </SelectTrigger>
-          <SelectContent className={taskSelectContentClass}>
-            <SelectItem value="all">All assignees</SelectItem>
-            {ASSIGNEE_OPTIONS.map((a) => <SelectItem key={a} value={a}>{ASSIGNEE_LABEL[a]}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <select className="cv-select cv-select--sm" value={filterAssignee}
+          onChange={(e) => setFilterAssignee(e.target.value)} aria-label="Assignee">
+          <option value="all">All assignees</option>
+          {ASSIGNEE_OPTIONS.map((a) => <option key={a} value={a}>{ASSIGNEE_LABEL[a]}</option>)}
+        </select>
 
-        <Select value={filterTag} onValueChange={setFilterTag}>
-          <SelectTrigger className="w-[calc(50%-5px)] md:w-[160px] bg-transparent border-warm-white/20 !text-warm-white [&_*]:!text-warm-white">
-            <SelectValue placeholder="Tag" />
-          </SelectTrigger>
-          <SelectContent className={taskSelectContentClass}>
-            <SelectItem value="all">All tags</SelectItem>
-            {allTags.length === 0 ? (
-              <div style={{ padding: "8px 10px", fontSize: 15, color: "hsl(var(--warm-white) / 0.5)" }}>No tags yet</div>
-            ) : (
-              allTags.map((tag) => <SelectItem key={tag} value={tag}>{tag}</SelectItem>)
-            )}
-          </SelectContent>
-        </Select>
+        <select className="cv-select cv-select--sm" value={filterTag}
+          onChange={(e) => setFilterTag(e.target.value)} aria-label="Tag">
+          <option value="all">All tags</option>
+          {allTags.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
+        </select>
 
-        <Select value={filterStatus} onValueChange={setFilterStatus}>
-          <SelectTrigger className="w-[calc(50%-5px)] md:w-[160px] bg-transparent border-warm-white/20 !text-warm-white [&_*]:!text-warm-white">
-            <SelectValue placeholder="Status" />
-          </SelectTrigger>
-          <SelectContent className={taskSelectContentClass}>
-            <SelectItem value="all">Any status</SelectItem>
-            {(Object.keys(TASK_STATUS_LABEL) as TaskStatus[]).map((st) => (
-              <SelectItem key={st} value={st}>{TASK_STATUS_LABEL[st]}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <select className="cv-select cv-select--sm" value={filterStatus}
+          onChange={(e) => setFilterStatus(e.target.value)} aria-label="Status">
+          <option value="all">Any status</option>
+          {(Object.keys(TASK_STATUS_LABEL) as TaskStatus[]).map((st) => (
+            <option key={st} value={st}>{TASK_STATUS_LABEL[st]}</option>
+          ))}
+        </select>
 
-        <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
+        <div className="cv-tb__r">
           {!aggregated && projectType === "web_development" && tasks.length === 0 && !loading && (
-            <Button variant="outline" size="sm" onClick={handleSeedWebDev} disabled={seeding}
-              className="bg-transparent border-accent/40 !text-accent hover:bg-accent/10">
+            <button type="button" className="cv-dash__range" onClick={handleSeedWebDev} disabled={seeding}>
               {seeding ? "Seeding…" : "Seed Web Dev tasks"}
-            </Button>
+            </button>
           )}
           {!aggregated && (
-            <Button variant="outline" size="sm" onClick={() => setEpicsOpen(true)}
-              className="bg-transparent border-warm-white/20 !text-warm-white hover:bg-warm-white/10">
-              Manage epics
-            </Button>
+            <button
+              type="button" className="cv-icb" title="Manage epics" aria-label="Manage epics"
+              onClick={() => setEpicsOpen(true)}
+            >
+              <Layers size={14} />
+            </button>
           )}
           {!aggregated && (
-            <Button size="sm" disabled={creating} onClick={async () => {
-              setCreating(true);
-              try {
-                const { task } = await tasksApi.create({
-                  client_project_id: clientProjectId!,
-                  name: "Untitled task",
-                });
-                await reload();
-                setOpenTaskId(task.id);
-              } catch (e) {
-                toast.error(e instanceof Error ? e.message : "Create failed");
-              } finally {
-                setCreating(false);
-              }
-            }} className="bg-accent !text-accent-foreground hover:bg-accent/90">
-              <Plus size={14} style={{ marginRight: 6 }} /> {creating ? "Creating…" : "New task"}
-            </Button>
+            <button type="button" className="cv-dash__range cv-dash__range--p" disabled={creating}
+              onClick={async () => {
+                setCreating(true);
+                try {
+                  const { task } = await tasksApi.create({
+                    client_project_id: clientProjectId!,
+                    name: "Untitled task",
+                  });
+                  await reload();
+                  navigate(`/admin/tasks/${task.id}`);
+                } catch (e) {
+                  toast.error(e instanceof Error ? e.message : "Create failed");
+                } finally {
+                  setCreating(false);
+                }
+              }}>
+              <Plus size={14} /> {creating ? "Creating…" : "New task"}
+            </button>
           )}
         </div>
       </div>
@@ -626,25 +590,19 @@ function QueuePulseStrip({ pulse, loading }: { pulse: ReturnType<typeof boardPul
   const color = TONE_COLORS[tone];
   const needsAttention = pulse.stalled > 0 || pulse.orphaned > 0;
   return (
-    <div style={{
-      display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap",
-      border: `1px solid ${needsAttention ? color : "hsl(var(--warm-white) / 0.12)"}`,
-      borderRadius: 6, padding: "8px 12px", marginBottom: 12,
-      background: needsAttention ? "hsl(var(--warm-white) / 0.03)" : "transparent",
-    }}>
-      <span aria-hidden style={{
-        width: 7, height: 7, borderRadius: 999, background: color, flexShrink: 0,
+    <div className={`cv-pulse${needsAttention ? " cv-pulse--warn" : ""}`}
+      style={needsAttention ? { borderColor: color } : undefined}>
+      <span aria-hidden className="cv-pulse__dot" style={{
+        background: color,
         animation: pulse.working > 0 && !needsAttention ? "tp-pulse 1.6s ease-in-out infinite" : undefined,
       }} />
-      <span style={{ fontSize: 15, color: "hsl(var(--warm-white) / 0.85)" }}>{text}</span>
+      <span className="cv-pulse__t">{text}</span>
       {pulse.stalled > 0 && (
-        <span style={{ fontSize: 14, color: TONE_COLORS.bad }}>
+        <span className="cv-pulse__w">
           — a stalled task needs moving back to Ready for Claude to restart it
         </span>
       )}
-      <a href="/admin/queue" style={{ fontSize: 14, color: "hsl(var(--warm-white) / 0.6)", marginLeft: "auto", textDecoration: "underline" }}>
-        Coding queue health
-      </a>
+      <a href="/admin/queue" className="cv-lnk cv-pulse__a">Coding queue health</a>
     </div>
   );
 }
