@@ -4,8 +4,7 @@
 import { describe, it, expect } from "vitest";
 import {
   signInLabel, subtitleFor, hrefFor, passwordToSend, shareBody, MASK, loginProjectLabel,
-  type ClientLoginRow,
-} from "@/lib/clientLogins";
+  type ClientLoginRow, splitLoginsForProject,} from "@/lib/clientLogins";
 
 function row(over: Partial<ClientLoginRow> = {}): ClientLoginRow {
   return { id: "1", label: "Admin portal", url: null, username: null, note: null, has_password: true, ...over };
@@ -129,5 +128,38 @@ describe("loginProjectLabel", () => {
     // It was shared for SOMETHING. Filing it silently as the agency's own
     // is the one reading that is definitely wrong.
     expect(loginProjectLabel({ client_project_id: "gone" }, names)).toBe("A project");
+  });
+});
+
+describe("splitLoginsForProject", () => {
+  const row = (id: string, p: string | null) => ({ id, client_project_id: p });
+
+  it("keeps this project's and the client's unassigned ones", () => {
+    // Not a nicety: every login in the database today has a null
+    // client_project_id, so a project tab showing only its own would
+    // show nothing and strand eighteen real credentials.
+    const out = splitLoginsForProject(
+      [row("a", "p1"), row("b", null), row("c", "p1")], "p1");
+    expect(out.mine.map((r) => r.id)).toEqual(["a", "c"]);
+    expect(out.unassigned.map((r) => r.id)).toEqual(["b"]);
+  });
+
+  it("leaves a sibling project's out entirely", () => {
+    // Listing them would put the same credential on three boards with no
+    // way to tell which one owns it.
+    const out = splitLoginsForProject([row("a", "p2"), row("b", null)], "p1");
+    expect(out.mine).toEqual([]);
+    expect(out.unassigned.map((r) => r.id)).toEqual(["b"]);
+  });
+
+  it("treats a missing field as unassigned", () => {
+    // A row that predates the column at all, which is every row today.
+    const out = splitLoginsForProject<{ id: string; client_project_id?: string | null }>(
+      [{ id: "a" }], "p1");
+    expect(out.unassigned.map((r) => r.id)).toEqual(["a"]);
+  });
+
+  it("is two empty lists for nothing", () => {
+    expect(splitLoginsForProject([], "p1")).toEqual({ mine: [], unassigned: [] });
   });
 });

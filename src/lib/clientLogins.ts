@@ -33,6 +33,32 @@ export function loginProjectLabel(
 }
 
 /** The dots the row shows in place of a password. */
+/**
+ * A project's logins, and the client's that are not on any project.
+ *
+ * The second group is not a nicety. Every login in this database today
+ * has a null client_project_id, because until now logins only ever
+ * existed at the client level — so a project tab that showed ONLY its own
+ * would show nothing at all, and eighteen real credentials would become
+ * unreachable the moment the client tab went away.
+ *
+ * Logins belonging to a SIBLING project are left out entirely. They are
+ * someone else's, and listing them here would make the same credential
+ * appear on three boards with no way to tell which one owns it.
+ */
+export function splitLoginsForProject<T extends { client_project_id?: string | null }>(
+  logins: T[], projectId: string,
+): { mine: T[]; unassigned: T[] } {
+  const mine: T[] = [];
+  const unassigned: T[] = [];
+  for (const row of logins) {
+    const on = row.client_project_id ?? null;
+    if (on === projectId) mine.push(row);
+    else if (on === null) unassigned.push(row);
+  }
+  return { mine, unassigned };
+}
+
 export const MASK = "••••••••••••";
 
 /**
