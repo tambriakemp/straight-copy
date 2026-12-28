@@ -42,6 +42,7 @@ import ArchiveProjectCard from "@/components/admin/project/ArchiveProjectCard";
 import ProjectFilesPanel from "@/components/admin/project/ProjectFilesPanel";
 import ProjectNotesTab from "@/components/admin/project/ProjectNotesTab";
 import ProjectTasksPanel from "@/components/admin/tasks/ProjectTasksPanel";
+import ProjectLoginsSection from "@/components/admin/project/ProjectLoginsSection";
 import IntakeTab from "@/components/admin/client/IntakeTab";
 import { useProjectRecord, type ProjectTask } from "@/components/admin/project/useProjectRecord";
 import { projectTypeStyle } from "@/lib/projectType";
@@ -357,7 +358,25 @@ export default function AppDevelopmentView({
         {/* Out of the settings drawer and onto a tab. A MISSING credential
             is a blocker on the work, which makes it something you look for
             while working rather than something you set up once. */}
-        {tab === "credentials" && <ProjectSecretsPanel clientProjectId={project.id} />}
+        {/* Credentials holds BOTH now: the keys a run needs, and the
+            accounts a person signs in with. They were on different pages
+            — secrets here, logins on the client — and they are the same
+            question asked twice: what does it take to get into this
+            thing. Logins moved to the project because the hosting panel
+            and the CMS belong to the SITE; one list per client tells you
+            nothing about which credential opens which of three. */}
+        {tab === "credentials" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            <ProjectSecretsPanel clientProjectId={project.id} />
+            <ProjectLoginsSection
+              clientId={clientId}
+              clientProjectId={project.id}
+              projectName={project.name}
+              clientName={client?.contact_name || client?.business_name || "there"}
+              clientEmail={client?.contact_email ?? null}
+            />
+          </div>
+        )}
 
         {tab === "intake" && <IntakeTab clientId={clientId} />}
 

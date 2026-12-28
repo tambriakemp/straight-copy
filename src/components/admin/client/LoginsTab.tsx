@@ -19,7 +19,7 @@ import EmptyState from "@/components/admin/cv/EmptyState";
 import SidePanel from "@/components/admin/SidePanel";
 import {
   MASK, subtitleFor, hrefFor, passwordToSend, shareBody, loginProjectLabel,
-  type ClientLoginRow,
+  splitLoginsForProject, type ClientLoginRow,
 } from "@/lib/clientLogins";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
@@ -64,7 +64,7 @@ export interface LoginProjectOption {
 }
 
 export default function LoginsTab({
-  clientId, clientName, clientEmail, logins, projects = [], onChanged,
+  clientId, clientName, clientEmail, logins, projects = [], clientProjectId, onChanged,
 }: {
   clientId: string;
   clientName: string;
@@ -73,16 +73,25 @@ export default function LoginsTab({
   /** This client's projects, for the optional field on the form and the
    *  chip on a row that has one. */
   projects?: LoginProjectOption[];
+  /** Set when this is a PROJECT's Logins tab rather than a client's. A
+   *  new login defaults to this project, and the client's unassigned
+   *  logins show underneath in their own group — without which the tab
+   *  would be empty on every project in the agency, because every login
+   *  that exists today predates the idea of putting one on a project. */
+  clientProjectId?: string;
   onChanged: () => void;
 }) {
   const [revealed, setRevealed] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [moving, setMoving] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   // Local copy of the order while dragging; null means "use the prop".
   const [ordered, setOrdered] = useState<ClientLoginRow[] | null>(null);
   const dragId = useRef<string | null>(null);
-  const rows = ordered ?? logins;
+  const all = ordered ?? logins;
+  const split = clientProjectId ? splitLoginsForProject(all, clientProjectId) : null;
+  const rows = split ? split.mine : all;
   const projectNames = new Map(projects.map((project) => [project.id, project.name]));
   const projectLabel = (l: ClientLoginRow) => loginProjectLabel(l, projectNames);
 
@@ -208,14 +217,21 @@ export default function LoginsTab({
           </button>
           <button
             type="button" className="cv-open cv-open--dark" style={{ padding: "0 20px" }}
-            onClick={() => setDraft({ ...BLANK })}
+            onClick={() => setDraft({ ...BLANK, projectId: clientProjectId ?? "" })}
           >
             + Add login
           </button>
         </div>
 
         {!rows.length ? (
-          <EmptyState title="No logins saved" subtitle="Add the accounts you hold for this client." />
+          clientProjectId ? (
+            split && split.unassigned.length
+              ? null
+              : <EmptyState title="No logins on this project"
+                  subtitle="Add the accounts this project needs — the hosting, the CMS, whatever it runs on." />
+          ) : (
+            <EmptyState title="No logins saved" subtitle="Add the accounts you hold for this client." />
+          )
         ) : rows.map((l) => {
           const { icon: Icon, bg, fg } = iconFor(l.label);
           const shown = revealed[l.id];
@@ -282,6 +298,71 @@ export default function LoginsTab({
             </div>
           );
         })}
+
+        {/* The client's logins that are not on any project. Every login in
+            the database today is one of these, so without this group a
+            project tab would be empty everywhere and eighteen real
+            credentials would be unreachable the moment the client tab
+            went away. Moving one here is a single click; a login that is
+            genuinely the client's and not a project's can stay. */}
+        {split && split.unassigned.length > 0 ? (
+          <div className="cv-lg__group">
+            <div className="cv-lg__grouph">
+              <span>Held for this client, not on a project</span>
+              <span className="cv-lg__groupn">{split.unassigned.length}</span>
+            </div>
+            {split.unassigned.map((l) => {
+              const { icon: Icon, bg, fg } = iconFor(l.label);
+              const href = hrefFor(l.url);
+              return (
+                <div key={l.id} className="cv-lg cv-lg--loose">
+                  <span className="cv-lg__sq" style={{ background: bg, color: fg }}>
+                    <Icon size={15} />
+                  </span>
+                  <span className="cv-lg__who">
+                    <b>{l.label}</b>
+                    <small>{subtitleFor(l)}</small>
+                  </span>
+                  <span className="cv-lg__bt">
+                    {href ? (
+                      <a className="cv-mini" href={href} target="_blank" rel="noreferrer">Open</a>
+                    ) : null}
+                    <button
+                      type="button" className="cv-mini" disabled={moving === l.id}
+                      onClick={async () => {
+                        setMoving(l.id);
+                        try {
+                          // The whole row, not a patch. `upsert` is the
+                          // only write the function offers and it
+                          // validates label and client_id — and an empty
+                          // password is its own signal for "leave the
+                          // stored one alone", which is exactly what a
+                          // move wants.
+                          await call("upsert", {
+                            id: l.id,
+                            client_id: clientId,
+                            label: l.label,
+                            url: l.url ?? "",
+                            username: l.username ?? "",
+                            password: "",
+                            note: l.note ?? "",
+                            client_project_id: clientProjectId,
+                          });
+                          onChanged();
+                        } catch (e) {
+                          toast.error(e instanceof Error ? e.message : "Could not move it");
+                        }
+                        setMoving(null);
+                      }}
+                    >
+                      {moving === l.id ? "Moving…" : "Move here"}
+                    </button>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
       </section>
 
       <SidePanel

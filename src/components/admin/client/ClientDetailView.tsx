@@ -20,7 +20,6 @@ import { supabase } from "@/integrations/supabase/client";
 import EmptyState from "@/components/admin/cv/EmptyState";
 import ProjectTypeIcon from "@/components/admin/cv/ProjectTypeIcon";
 import NotesTab from "./NotesTab";
-import LoginsTab from "./LoginsTab";
 import NewProjectDialog from "./NewProjectDialog";
 import { avatarFor } from "@/lib/avatar";
 import { projectTypeStyle } from "@/lib/projectType";
@@ -29,7 +28,7 @@ import { usd } from "@/lib/clientBalance";
 import { openPortalAsClient } from "@/lib/portalViewAs";
 import { useClientRecord, type ClientProjectRow, type ClientRecord } from "./useClientRecord";
 
-type Tab = "projects" | "notes" | "logins";
+type Tab = "projects" | "notes";
 
 function fmtDate(iso: string): string {
   const d = new Date(iso);
@@ -307,7 +306,12 @@ export default function ClientDetailView({ clientId }: { clientId: string }) {
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>("projects");
   const [showArchived, setShowArchived] = useState(false);
-  const { client, projects, counts, notes, logins, balance, loading, reload } = useClientRecord(clientId);
+  // `logins` is deliberately not destructured any more. Logins live on
+  // the project now — the hosting panel and the CMS belong to the site,
+  // and one list per client told you nothing about which credential
+  // opens which of three projects. useClientRecord still loads them,
+  // because the project tab reads the same client-scoped list.
+  const { client, projects, counts, notes, balance, loading, reload } = useClientRecord(clientId);
 
   const { live, archived } = useMemo(() => {
     const isArchived = (p: ClientProjectRow) => p.status === "archived";
@@ -335,7 +339,6 @@ export default function ClientDetailView({ clientId }: { clientId: string }) {
   const TABS: Array<{ key: Tab; label: string; count?: number }> = [
     { key: "projects", label: "Projects", count: projects.length },
     { key: "notes", label: "Notes", count: notes.length },
-    { key: "logins", label: "Logins", count: logins.length },
   ];
 
   return (
@@ -415,16 +418,6 @@ export default function ClientDetailView({ clientId }: { clientId: string }) {
             />
           )}
 
-          {tab === "logins" && (
-            <LoginsTab
-              clientId={clientId}
-              clientName={client.contact_name || client.business_name || "there"}
-              clientEmail={client.contact_email}
-              logins={logins}
-              projects={projects.map((p) => ({ id: p.id, name: p.name, status: p.status }))}
-              onChanged={reload}
-            />
-          )}
 
           <section className="cv-card cv-card-pad" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <h2 className="cv-card-title">Recent activity</h2>
