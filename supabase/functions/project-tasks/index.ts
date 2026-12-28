@@ -194,6 +194,9 @@ Deno.serve(async (req) => {
 
     return json({ error: "Not found", path, method }, 404);
   } catch (e) {
-    return json({ error: e instanceof Error ? e.message : String(e) }, 500);
+    const message = e && typeof e === "object" && "message" in e
+      ? String(e.message) : String(e);
+    return json({ error: message.includes("error sending request")
+      ? "Task data could not be loaded. Please try again." : message }, 500);
   }
 });

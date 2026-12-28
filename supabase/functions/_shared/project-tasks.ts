@@ -1,5 +1,6 @@
 // Shared helpers for project tasks (REST + MCP).
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.0";
+import { readAllTaskRows, readTaskRowsByIds } from "./task-list-reads.ts";
 
 export const TASK_STATUSES = [
   "backlog", "ready_for_claude", "in_progress", "needs_review", "blocked", "complete",
@@ -79,19 +80,21 @@ export async function listTasks(
   sb: SupabaseClient,
   projectId: string | null,
 ) {
-  const tasksQ = sb.from("project_tasks").select(TASK_FIELDS)
-    .order("order_index", { ascending: true })
-    .order("created_at", { ascending: true });
-  const epicsQ = sb.from("project_task_epics").select("*").order("order_index");
-  if (projectId) {
-    tasksQ.eq("client_project_id", projectId);
-    epicsQ.eq("client_project_id", projectId);
-  }
-  const [tasksRes, epicsRes] = await Promise.all([tasksQ, epicsQ]);
-  if (tasksRes.error) throw tasksRes.error;
-  if (epicsRes.error) throw epicsRes.error;
+  const [taskRows, epicRows] = await Promise.all([
+    readAllTaskRows<any>((from, to) => {
+      const query = sb.from("project_tasks").select(TASK_FIELDS)
+        .order("order_index", { ascending: true })
+        .order("created_at", { ascending: true }).order("id").range(from, to);
+      return projectId ? query.eq("client_project_id", projectId) : query;
+    }),
+    readAllTaskRows<any>((from, to) => {
+      const query = sb.from("project_task_epics").select("*")
+        .order("order_index").order("id").range(from, to);
+      return projectId ? query.eq("client_project_id", projectId) : query;
+    }),
+  ]);
 
-  const taskIds = (tasksRes.data ?? []).map((t: any) => t.id);
+  const taskIds = taskRows.map((t: any) => t.id);
 
   const actByTask = new Map<string, any[]>();
   const attachByTask = new Map<string, any[]>();
@@ -104,23 +107,21 @@ export async function listTasks(
   // way project_task_activity already was, and skip both entirely when
   // there are no tasks to attach to.
   if (taskIds.length) {
-    const [actRes, attachRes] = await Promise.all([
-      sb.from("project_task_activity")
+    const [activityRows, attachmentRows] = await Promise.all([
+      readTaskRowsByIds<any>(taskIds, (ids, from, to) => sb.from("project_task_activity")
         .select("id, task_id, occurred_at, kind, message, metadata")
-        .in("task_id", taskIds)
-        .order("occurred_at", { ascending: false }),
-      sb.from("project_task_attachments").select("*").in("task_id", taskIds),
+        .in("task_id", ids)
+        .order("occurred_at", { ascending: false }).order("id").range(from, to)),
+      readTaskRowsByIds<any>(taskIds, (ids, from, to) => sb.from("project_task_attachments")
+        .select("*").in("task_id", ids).order("id").range(from, to)),
     ]);
 
-    if (!actRes.error) {
-      for (const a of actRes.data ?? []) {
-        const arr = actByTask.get(a.task_id) ?? [];
-        arr.push(a); actByTask.set(a.task_id, arr);
-      }
+    for (const a of activityRows) {
+      const arr = actByTask.get(a.task_id) ?? [];
+      arr.push(a); actByTask.set(a.task_id, arr);
     }
 
-    if (attachRes.error) throw attachRes.error;
-    const allAttachments = attachRes.data ?? [];
+    const allAttachments = attachmentRows;
     for (const a of allAttachments) {
       const arr = attachByTask.get(a.task_id) ?? [];
       arr.push(a);
@@ -149,7 +150,7 @@ export async function listTasks(
     }
   }
 
-  const tasks = (tasksRes.data ?? []).map((t: any) => ({
+  const tasks = taskRows.map((t: any) => ({
     ...t,
     attachments: attachByTask.get(t.id) ?? [],
     activity: actByTask.get(t.id) ?? [],
@@ -157,11 +158,11 @@ export async function listTasks(
 
   let projects: Array<{ id: string; name: string; client_id: string; client_name: string | null }> = [];
   if (!projectId) {
-    const projectIds = Array.from(new Set((tasksRes.data ?? []).map((t: any) => t.client_project_id)));
+    const projectIds: string[] = Array.from(new Set(taskRows.map((t: any) => t.client_project_id)));
     if (projectIds.length) {
-      const { data: projRows } = await sb.from("client_projects")
+      const projRows = await readTaskRowsByIds<any>(projectIds, (ids, from, to) => sb.from("client_projects")
         .select("id, name, client_id, clients(business_name)")
-        .in("id", projectIds);
+        .in("id", ids).order("id").range(from, to));
       projects = (projRows ?? []).map((p: any) => ({
         id: p.id, name: p.name, client_id: p.client_id,
         client_name: p.clients?.business_name ?? null,
@@ -169,7 +170,7 @@ export async function listTasks(
     }
   }
 
-  return { tasks, epics: epicsRes.data ?? [], projects };
+  return { tasks, epics: epicRows, projects };
 }
 
 
