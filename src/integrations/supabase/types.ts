@@ -5135,6 +5135,97 @@ export type Database = {
           },
         ]
       }
+      task_field_defs: {
+        Row: {
+          archived: boolean
+          client_project_id: string | null
+          created_at: string
+          help: string | null
+          id: string
+          key: string
+          kind: string
+          label: string
+          options: NonNullable<Json>
+          order_index: number
+          scope: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived?: boolean
+          client_project_id?: string | null
+          created_at?: string
+          help?: string | null
+          id?: string
+          key: string
+          kind?: string
+          label: string
+          options?: NonNullable<Json>
+          order_index?: number
+          scope?: string
+          updated_at?: string
+        }
+        Update: {
+          archived?: boolean
+          client_project_id?: string | null
+          created_at?: string
+          help?: string | null
+          id?: string
+          key?: string
+          kind?: string
+          label?: string
+          options?: NonNullable<Json>
+          order_index?: number
+          scope?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_field_defs_client_project_id_fkey"
+            columns: ["client_project_id"]
+            isOneToOne: false
+            referencedRelation: "client_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_field_values: {
+        Row: {
+          field_id: string
+          task_id: string
+          updated_at: string
+          value: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          field_id: string
+          task_id: string
+          updated_at?: string
+          value?: Json | null
+        }
+        Update: {
+          field_id?: string
+          task_id?: string
+          updated_at?: string
+          value?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_field_values_field_id_fkey"
+            columns: ["field_id"]
+            isOneToOne: false
+            referencedRelation: "task_field_defs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_field_values_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "project_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       venture_launches: {
         Row: {
           cart_close_at: string | null
