@@ -2058,10 +2058,25 @@ a.ref:hover { color: var(--cv-accent); border-color: var(--cv-accent); }
 }
 .crm-shell .topnav__signout:hover { color: var(--crm-accent); }
 
+/* auto, not hidden.
+   This clipped. It was written for the legacy pages, which manage their
+   own inner scroll regions and never need the page itself to move — so
+   hiding the overflow saved a second scrollbar. Every migrated page is
+   the opposite: a column that grows, and inside a parent that hides its
+   overflow it is simply cut off at the fold with no way to reach the
+   rest. Projects past a screenful of projects, Meetings with a day drawn
+   midnight to midnight.
+   A first attempt scoped this with :has(> .cv-admin), which fixed
+   Projects and not Meetings — the migrated pages do not share a root
+   class, and a rule that depends on which one they happened to use is a
+   rule that fixes them one bug report at a time. The legacy pages lose
+   nothing: their inner regions are still bounded, so this only decides
+   what happens when something overflows anyway, and scrolling beats
+   being cut off. */
 .crm-shell .crm-page {
   flex: 1; min-height: 0;
   display: flex; flex-direction: column;
-  overflow: hidden; position: relative;
+  overflow: auto; position: relative;
 }
 
 /* ---------- Buttons ---------- */
