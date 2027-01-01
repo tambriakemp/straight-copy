@@ -12,7 +12,12 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { isMissingRelation } from "@/lib/missingColumn";
 
-export type CalendarProvider = "zoho_calendar" | "microsoft_calendar";
+/** Not only calendars any more. The plumbing — consent URL, one-time
+ *  state, token exchange, disconnect — is the same for any OAuth provider
+ *  this admin holds, and OneDrive is the same Microsoft app registration
+ *  as Outlook with a different scope. Renaming the module for that is a
+ *  churn of imports across files that are otherwise finished. */
+export type CalendarProvider = "zoho_calendar" | "microsoft_calendar" | "microsoft_onedrive";
 
 export type ConnectionStatus = "disconnected" | "pending" | "connected" | "error";
 
@@ -60,6 +65,10 @@ export const SCOPES: Record<CalendarProvider, string[]> = {
   // it the connection dies in an hour. User.Read is only there so the
   // callback can name the account it just connected.
   microsoft_calendar: ["offline_access", "Calendars.Read", "User.Read"],
+  // Read only, and Files.Read rather than Files.Read.All: this reads
+  // Bree's own drive, not her whole tenant's. The knowledge base never
+  // writes to OneDrive — that is the rule the whole design rests on.
+  microsoft_onedrive: ["offline_access", "Files.Read", "User.Read"],
 };
 
 export interface ConsentInput {
@@ -108,7 +117,7 @@ export function consentUrl(provider: CalendarProvider, input: ConsentInput): str
     response_type: "code",
     redirect_uri: input.redirectUri,
     response_mode: "query",
-    scope: SCOPES.microsoft_calendar.join(" "),
+    scope: SCOPES[provider].join(" "),
     state: input.state,
   });
   // "common" rather than a tenant id: Bree's account is a personal
@@ -143,12 +152,14 @@ export function newState(provider: CalendarProvider): string {
 /** The provider a callback belongs to, or null if the state is not ours. */
 export function providerFromState(state: string | null | undefined): CalendarProvider | null {
   const head = (state ?? "").split(":")[0];
-  return head === "zoho_calendar" || head === "microsoft_calendar" ? head : null;
+  return head === "zoho_calendar" || head === "microsoft_calendar"
+    || head === "microsoft_onedrive" ? head : null;
 }
 
 export const PROVIDER_LABEL: Record<CalendarProvider, string> = {
   zoho_calendar: "Zoho Calendar",
   microsoft_calendar: "Outlook Calendar",
+  microsoft_onedrive: "OneDrive",
 };
 
 export function statusTone(status: ConnectionStatus): "green" | "amber" | "red" | "gray" {
@@ -176,7 +187,7 @@ export interface CalendarConnectionsState {
   reload: () => void;
 }
 
-const DEFAULTS: CalendarConnection[] = (["zoho_calendar", "microsoft_calendar"] as const).map((provider) => ({
+const DEFAULTS: CalendarConnection[] = (["zoho_calendar", "microsoft_calendar", "microsoft_onedrive"] as const).map((provider) => ({
   provider,
   account_email: null,
   account_label: PROVIDER_LABEL[provider],

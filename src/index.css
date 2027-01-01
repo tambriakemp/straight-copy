@@ -7123,3 +7123,53 @@ a.cv-dash__range { text-decoration: none; }
 /* The tinted square on a login row — picked off the label so a row is
    recognisable before it is read. Cosmetic only. */
 .cv-lg__sq { width: 30px; height: 30px; border-radius: 9px; flex: none; display: grid; place-items: center; }
+
+/* ============================================================
+   Knowledge — the indexed OneDrive folder
+   ============================================================
+   It reads and never writes. Every row links back out to the real
+   file, because OneDrive is the source of truth and this is a finding
+   aid rather than a reader.
+   ============================================================ */
+.cv-kbr {
+  display: flex; align-items: center; gap: 9px;
+  padding: 6px 14px 6px 10px; font-size: 14px; color: var(--cv-body);
+  border-top: 1px solid var(--cv-border);
+}
+.cv-kbr:first-child { border-top: 0; }
+.cv-kbr:hover { background: var(--cv-sunken); }
+.cv-kbr__tw {
+  width: 18px; height: 18px; flex: none; border: 0; background: transparent;
+  color: var(--cv-faint); cursor: pointer; display: grid; place-items: center; padding: 0;
+}
+.cv-kbr__i { color: var(--cv-faint); flex: none; display: grid; place-items: center; }
+.cv-kbr__n { color: var(--cv-ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-kbr__skip {
+  flex: none; font-size: 11.5px; color: var(--cv-faint);
+  border: 1px solid var(--cv-border); border-radius: 999px; padding: 1px 8px;
+}
+.cv-kbr__s {
+  margin-left: auto; flex: none; font-size: 12.5px; color: var(--cv-faint);
+  font-variant-numeric: tabular-nums;
+}
+.cv-kbr__x { width: 22px; flex: none; color: var(--cv-faint); display: grid; place-items: center; }
+a.cv-kbr__x:hover { color: var(--cv-accent); }
+
+/* The map. Laid out deterministically — see ringLayout — so the same
+   drive is the same shape every visit and you can learn where things
+   are. A force simulation rearranges it on every load. */
+.cv-map { width: 100%; height: auto; display: block; }
+.cv-map__e { stroke: var(--cv-border-strong); opacity: 0.55; }
+.cv-map__e--on { stroke: var(--cv-accent); opacity: 1; }
+.cv-map__n { fill: var(--cv-accent); opacity: 0.85; transition: opacity .12s; }
+.cv-map__n--on { fill: var(--cv-accent-hover); opacity: 1; }
+.cv-map__l {
+  fill: var(--cv-muted); font-size: 11px; text-anchor: middle;
+  font-family: var(--cv-font-sans); pointer-events: none;
+}
+/* The same field beside 35px buttons rather than alone above a list. */
+.cv-search--sm {
+  flex: 0 1 240px; min-height: 35px; height: 35px; padding: 0 12px;
+  border: 1px solid var(--cv-border-strong); border-radius: 9px;
+}
+.cv-search--sm input { font-size: 13.5px; }
