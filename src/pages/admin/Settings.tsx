@@ -16,6 +16,7 @@ import { UserCircle, Plug, KeyRound, Copy, Trash2, Moon, Sun, Link2 } from "luci
 import AdminLayout from "@/components/admin/AdminLayout";
 import PageHeader from "@/components/admin/cv/PageHeader";
 import SecretRow from "@/components/admin/cv/SecretRow";
+import AraTaskWebhookKey from "@/components/admin/cv/AraTaskWebhookKey";
 import CalendarConnections from "@/components/admin/cv/CalendarConnections";
 import PaymentConnections from "@/components/admin/cv/PaymentConnections";
 import EmptyState from "@/components/admin/cv/EmptyState";
@@ -406,6 +407,7 @@ function KeysTab() {
         generated={false}
         hint="The bearer token that goes with the webhook URL above."
       />
+      <AraTaskWebhookKey />
       <SecretRow
         label="Prospect approvals ingest key" secretKey="prospect_approvals_ingest_secret" generated
         hint="Nicole needs this in her environment as PROSPECT-APPROVALS-INGEST-KEY; Ara puts it there. Rotating breaks her pushes and decision reads until she has the new value."

@@ -365,7 +365,10 @@ export async function executeAction(
         }
 
         const patch: Record<string, unknown> = { status };
-        if (status === "ready_for_claude" && before.assignee_kind !== "claude") {
+        // Ara's tasks stay Ara's: ready_for_claude is one of the two columns
+        // that wake her, so claiming it for Claude here would take her work.
+        if (status === "ready_for_claude" && before.assignee_kind !== "claude"
+            && before.assignee_kind !== "ara") {
           patch.assignee_kind = "claude";
         }
         const { error } = await sb.from("project_tasks").update(patch).eq("id", p.task_id);
@@ -454,7 +457,7 @@ export async function executeAction(
           patch.assignee_kind = assigneeKind(p.assignee_kind, status ?? before.status);
         }
         if (patch.status === "ready_for_claude" && !patch.assignee_kind
-            && before.assignee_kind !== "claude") {
+            && before.assignee_kind !== "claude" && before.assignee_kind !== "ara") {
           patch.assignee_kind = "claude";
         }
 

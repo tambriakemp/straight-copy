@@ -59,7 +59,7 @@ describe("task priority never leaves the enum", () => {
 });
 
 describe("assignee kind decides whether the coding queue ever sees a task", () => {
-  const KINDS = ["unassigned", "admin", "claude", "auto", "client", "agency"];
+  const KINDS = ["unassigned", "admin", "claude", "ara", "auto", "client", "agency"];
 
   // trg_fire_queue_on_ready refuses anything whose assignee_kind is not
   // 'claude' and logs not_queue_work; list_queue_projects filters the same

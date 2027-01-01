@@ -7,7 +7,7 @@ import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-
 import { CSS } from "@dnd-kit/utilities";
 import { useSearchParams } from "react-router-dom";
 import { filtersFromSearch, searchFromFilters, type BoardFilters } from "@/lib/taskBoardUrl";
-import { LayoutGrid, List, Plus, Trash2, X, ExternalLink, Paperclip, Calendar, Tag, Flag, Copy, ChevronDown, ChevronUp, Layers, Pencil, Upload, CalendarDays, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { LayoutGrid, List, Plus, Trash2, X, ExternalLink, Paperclip, Calendar, Tag, Flag, Copy, ChevronDown, ChevronUp, Layers, Pencil, Upload, CalendarDays, ChevronLeft, ChevronRight, RefreshCw, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,6 +20,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { supabase } from "@/integrations/supabase/client";
 import { agentState, boardPulse, claimRunUrl, pulseSentence, type AgentState, type AgentTone } from "@/lib/taskAgentState";
 import TaskDetailModal from "./TaskDetailModal";
+import DeleteTaskDialog from "./DeleteTaskDialog";
 import {
   tasksApi, TASK_STATUSES, STATUS_LABELS, STATUS_COLORS, PRIORITIES, PRIORITY_COLORS,
   TASK_SIZES, TASK_PLATFORMS, MENTIONABLE_HANDLES,
@@ -33,11 +34,12 @@ const ASSIGNEE_LABEL: Record<AssigneeKind, string> = {
   unassigned: "Unassigned",
   admin: "👤 Admin",
   claude: "🤖 Claude",
+  ara: "Ara",
   auto: "⚙️ Auto",
   client: "🧑 Client",
   agency: "🏛 Agency",
 };
-const ASSIGNEE_OPTIONS: AssigneeKind[] = ["unassigned", "auto", "client", "agency", "admin", "claude"];
+const ASSIGNEE_OPTIONS: AssigneeKind[] = ["unassigned", "auto", "client", "agency", "admin", "claude", "ara"];
 
 interface Props {
   clientProjectId?: string;
@@ -124,6 +126,8 @@ export default function ProjectTasksPanel({ clientProjectId, syncUrl = false }: 
   );
   const [view, setView] = useState<ViewMode>(seed.view);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
+  const [deleteTaskId, setDeleteTaskId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
   // Which collapsed lanes have been opened by hand. Nothing remembers the
   // choice across a reload, because the default IS the useful state and
   // you should get it back every time you open the board.
@@ -321,6 +325,24 @@ export default function ProjectTasksPanel({ clientProjectId, syncUrl = false }: 
   );
 
   const openTask = openTaskId ? tasks.find((t) => t.id === openTaskId) ?? null : null;
+  const deleteTask = deleteTaskId ? tasks.find((t) => t.id === deleteTaskId) ?? null : null;
+
+  const confirmDeleteTask = async () => {
+    if (!deleteTaskId) return;
+    setDeleting(true);
+    try {
+      await tasksApi.remove(deleteTaskId);
+      // Anything still showing the task has nothing left to show.
+      if (openTaskId === deleteTaskId) setOpenTaskId(null);
+      if (modalTaskId === deleteTaskId) setModalTaskId(null);
+      setDeleteTaskId(null);
+      toast.success("Task deleted");
+      await reload();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not delete that task.");
+    }
+    setDeleting(false);
+  };
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
@@ -540,6 +562,7 @@ export default function ProjectTasksPanel({ clientProjectId, syncUrl = false }: 
                   })}
                   onOpen={setModalTaskId}
                   onQuickEdit={setOpenTaskId}
+                  onDelete={setDeleteTaskId}
                   projectsById={aggregated ? projectsById : undefined}
                 />
               );
@@ -559,6 +582,12 @@ export default function ProjectTasksPanel({ clientProjectId, syncUrl = false }: 
       )}
 
       <TaskDetailModal taskId={modalTaskId} onClose={() => { setModalTaskId(null); void reload(); }} />
+
+      <DeleteTaskDialog
+        open={deleteTask !== null} taskName={deleteTask?.name} busy={deleting}
+        onCancel={() => setDeleteTaskId(null)}
+        onConfirm={() => void confirmDeleteTask()}
+      />
 
       {openTask && (
         <TaskDetailSheet
@@ -634,13 +663,14 @@ function tabBtnStyle(active: boolean): React.CSSProperties {
 /* ---------------- Kanban ---------------- */
 
 function KanbanColumn({
-  status, tasks, subtasksByParent, epics, collapsed, onToggle, onOpen, onQuickEdit, projectsById,
+  status, tasks, subtasksByParent, epics, collapsed, onToggle, onOpen, onQuickEdit, onDelete, projectsById,
 }: {
   status: TaskStatus; tasks: Task[]; subtasksByParent: Map<string, Task[]>; epics: Epic[];
   collapsed: boolean;
   onToggle: () => void;
   onOpen: (id: string) => void;
   onQuickEdit: (id: string) => void;
+  onDelete: (id: string) => void;
   projectsById?: Map<string, ProjectLookup>;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: status });
@@ -677,6 +707,7 @@ function KanbanColumn({
             <SortableCard key={t.id} task={t} epics={epics}
               subtaskCount={(subtasksByParent.get(t.id) ?? []).length} onOpen={onOpen}
               onQuickEdit={onQuickEdit}
+              onDelete={onDelete}
               projectsById={projectsById} />
           ))}
         </SortableContext>
@@ -735,9 +766,10 @@ function TaskEmailSection({ task, onChanged }: { task: Task; onChanged: () => Pr
 }
 
 
-function SortableCard({ task, epics, subtaskCount, onOpen, onQuickEdit, projectsById }: {
+function SortableCard({ task, epics, subtaskCount, onOpen, onQuickEdit, onDelete, projectsById }: {
   task: Task; epics: Epic[]; subtaskCount: number; onOpen: (id: string) => void;
   onQuickEdit?: (id: string) => void;
+  onDelete?: (id: string) => void;
   projectsById?: Map<string, ProjectLookup>;
 }) {
   const { setNodeRef, listeners, attributes, transform, transition, isDragging } = useSortable({ id: task.id });
@@ -754,16 +786,82 @@ function SortableCard({ task, epics, subtaskCount, onOpen, onQuickEdit, projects
         cursor: "grab",
       }}
     >
-      <TaskCard task={task} epics={epics} subtaskCount={subtaskCount} projectsById={projectsById} onQuickEdit={onQuickEdit} />
+      <TaskCard task={task} epics={epics} subtaskCount={subtaskCount} projectsById={projectsById} onQuickEdit={onQuickEdit} onDelete={onDelete} />
     </div>
   );
 }
 
 
-function TaskCard({ task, epics, subtaskCount, dragging, projectsById, onQuickEdit }: {
+/** The "⋯" on a card.
+ *
+ *  Positioned against the viewport rather than the card: a lane scrolls and
+ *  clips, so a menu hanging off the last card in it would open half out of
+ *  sight. And every pointer event stops here, because the card underneath is
+ *  both a drag handle and a button that opens the task. */
+function TaskCardMenu({ onQuickEdit, onDelete }: {
+  onQuickEdit?: () => void; onDelete: () => void;
+}) {
+  const [at, setAt] = useState<{ top: number; right: number } | null>(null);
+  const wrap = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!at) return;
+    const close = () => setAt(null);
+    const onDown = (e: PointerEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) close();
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    document.addEventListener("pointerdown", onDown);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [at]);
+
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+
+  return (
+    <span ref={wrap} onPointerDown={stop} onClick={stop} onKeyDown={stop}>
+      <button
+        type="button" className="cv-tk__edit" title="Task actions" aria-label="Task actions"
+        aria-haspopup="menu" aria-expanded={at !== null}
+        onClick={(e) => {
+          e.preventDefault();
+          if (at) { setAt(null); return; }
+          const r = e.currentTarget.getBoundingClientRect();
+          setAt({ top: r.bottom + 4, right: Math.max(8, window.innerWidth - r.right) });
+        }}
+      >
+        <MoreHorizontal size={13} />
+      </button>
+      {at && (
+        <div className="cv-tkmenu" role="menu" style={{ top: at.top, right: at.right }}>
+          {onQuickEdit && (
+            <button type="button" role="menuitem" className="cv-tkmenu__i"
+              onClick={() => { setAt(null); onQuickEdit(); }}>
+              <Pencil size={13} /> Quick edit
+            </button>
+          )}
+          <button type="button" role="menuitem" className="cv-tkmenu__i cv-tkmenu__i--danger"
+            onClick={() => { setAt(null); onDelete(); }}>
+            <Trash2 size={13} /> Delete task
+          </button>
+        </div>
+      )}
+    </span>
+  );
+}
+
+function TaskCard({ task, epics, subtaskCount, dragging, projectsById, onQuickEdit, onDelete }: {
   task: Task; epics: Epic[]; subtaskCount: number; dragging?: boolean;
   projectsById?: Map<string, ProjectLookup>;
   onQuickEdit?: (id: string) => void;
+  onDelete?: (id: string) => void;
 }) {
   const epic = task.epic_id ? epics.find((e) => e.id === task.epic_id) : null;
   const proj = projectsById?.get(task.client_project_id);
@@ -785,7 +883,9 @@ function TaskCard({ task, epics, subtaskCount, dragging, projectsById, onQuickEd
           </span>
         )}
         {task.assignee_kind !== "unassigned" && (
-          <span className="cv-tk__d">{ASSIGNEE_LABEL[task.assignee_kind]}</span>
+          task.assignee_kind === "ara"
+            ? <span className="cv-asg cv-asg--ara">Ara</span>
+            : <span className="cv-tk__d">{ASSIGNEE_LABEL[task.assignee_kind]}</span>
         )}
         {task.due_date && (
           <span className="cv-tk__d"><Calendar size={11} /> {task.due_date}</span>
@@ -802,14 +902,24 @@ function TaskCard({ task, epics, subtaskCount, dragging, projectsById, onQuickEd
             not learned yet — attachments, the activity log, the web-dev
             email. The card opens the PAGE, as the mock does, and this is
             how the sheet stays reachable rather than stranded. */}
-        {onQuickEdit && !dragging && (
-          <button
-            type="button" className="cv-tk__edit" title="Quick edit"
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => { e.stopPropagation(); e.preventDefault(); onQuickEdit(task.id); }}
-          >
-            <Pencil size={11} />
-          </button>
+        {(onQuickEdit || onDelete) && !dragging && (
+          <span className="cv-tk__acts">
+            {onQuickEdit && (
+              <button
+                type="button" className="cv-tk__edit" title="Quick edit"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => { e.stopPropagation(); e.preventDefault(); onQuickEdit(task.id); }}
+              >
+                <Pencil size={11} />
+              </button>
+            )}
+            {onDelete && (
+              <TaskCardMenu
+                onQuickEdit={onQuickEdit ? () => onQuickEdit(task.id) : undefined}
+                onDelete={() => onDelete(task.id)}
+              />
+            )}
+          </span>
         )}
       </div>
     </div>
@@ -988,7 +1098,11 @@ function ListView({ tasks, epics, subtasksByParent, onOpen, onChanged, projectsB
                           )}
                           <td style={{ color: PRIORITY_COLORS[t.priority] }}>{t.priority}</td>
                           <td className="cv-lv__dim">{epics.find((e) => e.id === t.epic_id)?.name ?? "—"}</td>
-                          <td className="cv-lv__dim">{t.assignee_kind}</td>
+                          <td className="cv-lv__dim">
+                            {t.assignee_kind === "ara"
+                              ? <span className="cv-asg cv-asg--ara">Ara</span>
+                              : t.assignee_kind}
+                          </td>
                           <td className="cv-lv__dim">{t.due_date ?? "—"}</td>
                           <td className="cv-lv__dim">{(subtasksByParent.get(t.id) ?? []).length}</td>
                         </tr>
@@ -1379,6 +1493,7 @@ const ASSIGNEE_GLYPH: Record<AssigneeKind, string> = {
   unassigned: "·",
   admin: "◇",
   claude: "✦",
+  ara: "❖",
   auto: "⚙",
   client: "◉",
   agency: "⌂",
@@ -1411,7 +1526,7 @@ function TaskDetailSheet({
   };
 
   const remove = async () => {
-    if (!confirm("Delete this task?")) return;
+    if (!confirm("Delete this task? This can't be undone.")) return;
     try { await tasksApi.remove(task.id); await onChanged(); onClose(); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Delete failed"); }
   };

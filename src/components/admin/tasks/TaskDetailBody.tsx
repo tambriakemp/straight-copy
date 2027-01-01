@@ -17,12 +17,13 @@
 // is the Fields section.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   AlertTriangle, CalendarDays, Check, Clock, Flag, Hash, Image, Link2,
-  Plus, Tag, Target, User, X,
+  Plus, Tag, Target, Trash2, User, X,
 } from "lucide-react";
+import DeleteTaskDialog from "./DeleteTaskDialog";
 import {
   tasksApi, STATUS_LABELS, TASK_STATUSES, PRIORITIES,
   TASK_SIZES, type Task, type Epic, type ProjectLookup, type TaskComment,
@@ -38,6 +39,7 @@ const ASSIGNEES: { value: AssigneeKind; label: string }[] = [
   { value: "unassigned", label: "Unassigned" },
   { value: "admin", label: "Bree" },
   { value: "claude", label: "Claude" },
+  { value: "ara", label: "Ara" },
   { value: "auto", label: "Automation" },
   { value: "agency", label: "Agency" },
   { value: "client", label: "Client" },
@@ -124,6 +126,9 @@ export default function TaskDetailBody({ taskId: id, onClose }: {
   const [posting, setPosting] = useState(false);
   const [showEmpty, setShowEmpty] = useState(false);
   const [newCriterion, setNewCriterion] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const navigate = useNavigate();
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -201,6 +206,23 @@ export default function TaskDetailBody({ taskId: id, onClose }: {
     });
   };
 
+  /** Gone for good, so it asks first. In the modal, closing is what sends
+   *  you back to a refreshed board; on the page there is no board behind
+   *  it, so it goes to one. */
+  const removeTask = async () => {
+    if (!task) return;
+    setDeleting(true);
+    try {
+      await tasksApi.remove(task.id);
+      setConfirmDelete(false);
+      toast.success("Task deleted");
+      if (onClose) onClose(); else navigate("/admin/tasks");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not delete that task.");
+    }
+    setDeleting(false);
+  };
+
   const post = async () => {
     const body = draft.trim();
     if (!id || !body) return;
@@ -267,6 +289,13 @@ export default function TaskDetailBody({ taskId: id, onClose }: {
               >
                 <Link2 size={14} />
               </button>
+              <button
+                type="button" className="cv-icb cv-icb--danger" title="Delete task"
+                aria-label="Delete task" style={{ marginLeft: 0 }}
+                onClick={() => setConfirmDelete(true)}
+              >
+                <Trash2 size={14} />
+              </button>
               {onClose && (
                 <button type="button" className="cv-icb" title="Close" aria-label="Close"
                   onClick={onClose} style={{ marginLeft: 0 }}>
@@ -306,6 +335,7 @@ export default function TaskDetailBody({ taskId: id, onClose }: {
                 >
                   {ASSIGNEES.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
                 </select>
+                {task.assignee_kind === "ara" ? <span className="cv-asg cv-asg--ara">Ara</span> : null}
               </Prop>
 
               <Prop icon={<CalendarDays size={13} />} label="Due">
@@ -557,6 +587,11 @@ export default function TaskDetailBody({ taskId: id, onClose }: {
             </div>
           </aside>
       </div>
+      <DeleteTaskDialog
+        open={confirmDelete} taskName={task.name} busy={deleting}
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={() => void removeTask()}
+      />
     </div>
   );
 }

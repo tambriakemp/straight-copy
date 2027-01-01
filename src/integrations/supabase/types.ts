@@ -5828,6 +5828,7 @@ export type Database = {
         | "auto"
         | "client"
         | "agency"
+        | "ara"
       project_task_priority: "low" | "normal" | "high" | "urgent"
       project_task_status:
         | "backlog"
@@ -5970,6 +5971,7 @@ export const Constants = {
         "auto",
         "client",
         "agency",
+        "ara",
       ],
       project_task_priority: ["low", "normal", "high", "urgent"],
       project_task_status: [

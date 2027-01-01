@@ -162,6 +162,13 @@
       "when": 1798420593831,
       "tag": "0022_payment_connections",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798822657440,
+      "tag": "0023_ara_assignee_kind",
+      "breakpoints": true
     }
   ]
 }

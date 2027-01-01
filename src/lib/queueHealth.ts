@@ -180,7 +180,9 @@ export function projectQueueState(
     waiting: forClaude.filter((t) => !t.claimed_by),
     inFlight: forClaude.filter((t) => t.claimed_by && !isClaimStale(t.claimed_at, now)),
     stale: forClaude.filter((t) => t.claimed_by && isClaimStale(t.claimed_at, now)),
-    invisible: ready.filter((t) => t.assignee_kind !== "claude"),
+    // Ara's tasks sit in this column on purpose — it is one of the two that
+    // wake her — so they are not work the queue lost.
+    invisible: ready.filter((t) => t.assignee_kind !== "claude" && t.assignee_kind !== "ara"),
   };
 }
 

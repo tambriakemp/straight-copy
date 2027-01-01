@@ -33,7 +33,7 @@ export const PRIORITY_COLORS: Record<TaskPriority, string> = {
   urgent: "hsl(0 70% 55%)",
 };
 
-export type AssigneeKind = "unassigned" | "admin" | "claude" | "auto" | "client" | "agency";
+export type AssigneeKind = "unassigned" | "admin" | "claude" | "ara" | "auto" | "client" | "agency";
 
 export interface Epic {
   id: string;

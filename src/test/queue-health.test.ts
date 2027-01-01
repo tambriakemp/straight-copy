@@ -172,6 +172,16 @@ describe("projectQueueState", () => {
     expect(state.stale.map((t) => t.id)).toEqual(["dead"]);
     expect(state.invisible.map((t) => t.id)).toEqual(["wrong-assignee"]);
   });
+
+  // Ara is woken by her own trigger from this same column, so her tasks
+  // sitting here are not work the Claude queue lost — and not Claude's either.
+  it("does not count a task assigned to Ara as invisible, or as queue work", () => {
+    const state = projectQueueState(
+      project(), [route()], [task({ id: "ara-task", assignee_kind: "ara" })], NOW);
+
+    expect(state.invisible).toEqual([]);
+    expect(state.waiting).toEqual([]);
+  });
 });
 
 describe("diagnose", () => {

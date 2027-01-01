@@ -49,7 +49,7 @@ export const ACTION_KINDS: Record<string, ActionKind> = {
       "{name, client_project_id, due_date?, " +
       "priority?: 'low'|'normal'|'high'|'urgent', " +
       "status?: 'backlog'|'ready_for_claude'|'in_progress'|'needs_review'|'blocked'|'complete', " +
-      "assignee_kind?: 'unassigned'|'admin'|'claude'|'auto'|'client'|'agency' " +
+      "assignee_kind?: 'unassigned'|'admin'|'claude'|'ara'|'auto'|'client'|'agency' " +
       "(defaults to claude when status is ready_for_claude, otherwise agency)}",
   },
   // --- board actions ---
@@ -88,7 +88,7 @@ export const ACTION_KINDS: Record<string, ActionKind> = {
       "{task_id, name?, description?, due_date? (YYYY-MM-DD, or null to clear), " +
       "priority?: 'low'|'normal'|'high'|'urgent', " +
       "status?: 'backlog'|'ready_for_claude'|'in_progress'|'needs_review'|'blocked'|'complete', " +
-      "assignee_kind?: 'unassigned'|'admin'|'claude'|'auto'|'client'|'agency', " +
+      "assignee_kind?: 'unassigned'|'admin'|'claude'|'ara'|'auto'|'client'|'agency', " +
       "size?: 'S'|'M'|'L', platform?: 'web'|'native'|'backend'|'all', " +
       "epic_id?, tags?: string[], url?, design_url?, manual_prereqs?, " +
       "blocked_by?: string[] (task ids)} — pass null to clear an optional field.",

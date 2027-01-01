@@ -28,6 +28,8 @@ export default function TaskDetailModal({ taskId, onClose }: {
   // which is disorienting enough to feel like a bug.
   useEffect(() => {
     if (!taskId) return;
+    // The delete confirmation sits on top of this and takes Escape first
+    // (it stops the event), so one key press never closes both.
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;

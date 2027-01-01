@@ -64,7 +64,7 @@ export function taskStatus(raw: unknown): string {
  * Claude's, anything else is the agency's, and an explicit value always wins.
  */
 const ASSIGNEE_KINDS = new Set([
-  "unassigned", "admin", "claude", "auto", "client", "agency",
+  "unassigned", "admin", "claude", "ara", "auto", "client", "agency",
 ]);
 export function assigneeKind(raw: unknown, status: string): string {
   const v = String(raw ?? "").toLowerCase().trim();
