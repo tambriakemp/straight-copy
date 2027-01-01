@@ -33,7 +33,10 @@ function serviceClient() {
   );
 }
 
-type Provider = "zoho_calendar" | "microsoft_calendar";
+// Not only calendars. The exchange, the state check and the disconnect
+// are the same for any OAuth provider this admin holds, and OneDrive is
+// the same Microsoft app registration as Outlook with a different scope.
+type Provider = "zoho_calendar" | "microsoft_calendar" | "microsoft_onedrive";
 
 const ZOHO_HOSTS: Record<string, string> = {
   com: "accounts.zoho.com",
@@ -62,7 +65,7 @@ interface TokenResponse {
 /** The signed-in account, only so the card can name what it connected. */
 async function whoAmI(provider: Provider, accessToken: string): Promise<string | null> {
   try {
-    if (provider === "microsoft_calendar") {
+    if (provider !== "zoho_calendar") {
       const r = await fetch("https://graph.microsoft.com/v1.0/me", {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
@@ -171,7 +174,8 @@ Deno.serve(async (req) => {
     return json({ error: "Body must be JSON" }, 400);
   }
 
-  const provider = body.provider === "zoho_calendar" || body.provider === "microsoft_calendar" ? body.provider : null;
+  const provider = body.provider === "zoho_calendar" || body.provider === "microsoft_calendar"
+    || body.provider === "microsoft_onedrive" ? body.provider : null;
   if (!provider) return json({ error: "Unknown provider" }, 400);
 
   // --- disconnect

@@ -21,6 +21,10 @@ import {
 const REGION_KEY = "cv-zoho-region";
 
 const REGISTER_AT: Record<CalendarProvider, { href: string; label: string }> = {
+  microsoft_onedrive: {
+    href: "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade",
+    label: "Microsoft Entra · App registrations",
+  },
   zoho_calendar: { href: "https://api-console.zoho.com/", label: "Zoho API Console" },
   microsoft_calendar: {
     href: "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade",
