@@ -5557,6 +5557,14 @@ export type Database = {
         Args: { _client_project_id: string }
         Returns: undefined
       }
+      ara_webhook_token_is_set: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      ara_webhook_url_is_set: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       automation_01_criteria_for: { Args: { _key: string }; Returns: Json }
       brain_setup_criteria_for: { Args: { _key: string }; Returns: Json }
       claim_due_social_sends: {
@@ -5629,6 +5637,15 @@ export type Database = {
       }
       fire_agent_dispatch: {
         Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      fire_ara_webhook: {
+        Args: {
+          p_client_project_id: string
+          p_name: string
+          p_status: string
+          p_task_id: string
+        }
         Returns: undefined
       }
       fire_automation_01_build: {
@@ -5774,6 +5791,7 @@ export type Database = {
         Args: { _client_id: string; _enc_key: string; _id: string }
         Returns: string
       }
+      set_ara_webhook_token: { Args: { p_value: string }; Returns: boolean }
       set_client_login:
         | {
             Args: {
