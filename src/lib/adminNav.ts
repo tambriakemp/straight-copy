@@ -9,6 +9,7 @@ import {
   FileText,
   CreditCard,
   Megaphone,
+  MessageCircleReply,
   Grid2x2,
   KanbanSquare,
   FolderKanban,
@@ -45,6 +46,7 @@ const cvTasks: CvNavItem = { to: "/admin/tasks", label: "Tasks", icon: KanbanSqu
 const cvProposals: CvNavItem = { to: "/admin/proposals", label: "Proposals", icon: FileText };
 const cvMoney: CvNavItem = { to: "/admin/money", label: "Money", icon: CreditCard };
 const cvMarketing: CvNavItem = { to: "/admin/marketing", label: "Marketing", icon: Megaphone };
+const cvAutoReplies: CvNavItem = { to: "/admin/auto-replies", label: "Auto-replies", icon: MessageCircleReply };
 const cvStudio: CvNavItem = { to: "/admin/studio", label: "Studio", icon: Clapperboard };
 const cvKnowledge: CvNavItem = { to: "/admin/knowledge", label: "Knowledge", icon: BookOpen };
 const cvMore: CvNavItem = { to: "/admin/more", label: "More", icon: Grid2x2 };
@@ -104,7 +106,7 @@ export function isCvNavActive(pathname: string, to: string, search = ""): boolea
  */
 export const CV_ADMIN_NAV: CvNavSection[] = [
   { title: "Daily", items: [cvToday, cvMeetings, cvProspects] },
-  { title: "Work", items: [cvProjects, cvClients, cvProposals, cvMarketing, cvStudio] },
+  { title: "Work", items: [cvProjects, cvClients, cvProposals, cvMarketing, cvAutoReplies, cvStudio] },
   { title: "Workspace", items: [cvKnowledge, cvMore] },
 ];
 
@@ -115,5 +117,5 @@ export const CV_MOBILE_BOTTOM_NAV: CvNavItem[] = [cvToday, cvProjects, cvProspec
  *  than in the bar for the same reason they left the desktop side nav —
  *  see the note on CV_ADMIN_NAV above. */
 export const CV_MOBILE_DRAWER_NAV: CvNavItem[] = [
-  cvMeetings, cvStudio, cvKnowledge, cvTasks, cvProposals, cvMoney, cvMarketing, cvSettings,
+  cvMeetings, cvStudio, cvKnowledge, cvTasks, cvProposals, cvMoney, cvMarketing, cvAutoReplies, cvSettings,
 ];

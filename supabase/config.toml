@@ -228,3 +228,12 @@ verify_jwt = false
 # anything that is not an admin regardless.
 [functions.portal-view-as]
 verify_jwt = true
+
+# Instagram calls this; it has no Supabase JWT to send. Authentication is
+# Meta's signature over the raw body, checked inside the function.
+[functions.instagram-webhook]
+verify_jwt = false
+
+# Only ever called by a signed-in admin from /admin/auto-replies.
+[functions.instagram-connect]
+verify_jwt = true

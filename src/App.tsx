@@ -49,6 +49,7 @@ const Meetings = lazy(() => import("./pages/admin/Meetings.tsx"));
 const MeetingDetail = lazy(() => import("./pages/admin/MeetingDetail.tsx"));
 const Knowledge = lazy(() => import("./pages/admin/Knowledge.tsx"));
 const Studio = lazy(() => import("./pages/admin/Studio.tsx"));
+const AutoReplies = lazy(() => import("./pages/admin/AutoReplies.tsx"));
 const CalendarCallback = lazy(() => import("./pages/admin/CalendarCallback.tsx"));
 const ClientsList = lazy(() => import("./pages/admin/ClientsList.tsx"));
 const Today = lazy(() => import("./pages/admin/Today.tsx"));
@@ -190,6 +191,7 @@ const App = () => (
             <Route path="/admin/meetings/:id" element={<RequireAdmin><PageErrorBoundary what="This meeting"><MeetingDetail /></PageErrorBoundary></RequireAdmin>} />
             <Route path="/admin/knowledge" element={<RequireAdmin><Knowledge /></RequireAdmin>} />
             <Route path="/admin/studio" element={<RequireAdmin><Studio /></RequireAdmin>} />
+            <Route path="/admin/auto-replies" element={<RequireAdmin><PageErrorBoundary what="Auto-replies"><AutoReplies /></PageErrorBoundary></RequireAdmin>} />
             <Route path="/admin/clients" element={<RequireAdmin><ClientsList /></RequireAdmin>} />
             <Route path="/admin/proposals" element={<RequireAdmin><Proposals /></RequireAdmin>} />
             {/* /new before /:id -- otherwise "new" is read as a proposal id. */}
