@@ -228,3 +228,17 @@ verify_jwt = false
 # anything that is not an admin regardless.
 [functions.portal-view-as]
 verify_jwt = true
+
+# pg_cron calls this; it has no Supabase JWT either. The shared secret is
+# checked inside the function.
+[functions.replies-poll]
+verify_jwt = false
+
+# Meta calls this; it has no Supabase JWT to send. Authentication is
+# Meta's signature over the raw body, checked inside the function.
+[functions.replies-webhook]
+verify_jwt = false
+
+# Only ever called by a signed-in admin from /admin/auto-replies.
+[functions.replies-connect]
+verify_jwt = true
