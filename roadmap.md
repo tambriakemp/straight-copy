@@ -22,3 +22,8 @@
 - [x] Deploy `client-portal` with `_shared/` (from origin/main, byte-identical)
 - [ ] Publish the frontend — blocked: the new client screens (PRs #114–#118) are on GitHub main but not yet in this checkout; needs the GitHub sync, then Publish
 - [ ] Client "rebuilds and approvals" screen — blocked on the user: rebuilds/approvals today belong to prospects, none linked to a client
+
+# Ara assignee and Claude queue trigger
+
+- [x] Ara assignee, wake-up trigger, write-only token field, delete task action (built; signed-in browser check not run)
+- [x] Claude queue also fires when a card already in Ready is assigned to Claude (database only)

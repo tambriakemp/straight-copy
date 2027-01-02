@@ -169,6 +169,13 @@
       "when": 1798822657440,
       "tag": "0023_ara_assignee_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798868177396,
+      "tag": "0024_queue_fires_on_claude_assignment",
+      "breakpoints": true
     }
   ]
 }
