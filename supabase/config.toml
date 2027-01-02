@@ -229,11 +229,16 @@ verify_jwt = false
 [functions.portal-view-as]
 verify_jwt = true
 
-# Instagram calls this; it has no Supabase JWT to send. Authentication is
+# pg_cron calls this; it has no Supabase JWT either. The shared secret is
+# checked inside the function.
+[functions.replies-poll]
+verify_jwt = false
+
+# Meta calls this; it has no Supabase JWT to send. Authentication is
 # Meta's signature over the raw body, checked inside the function.
-[functions.instagram-webhook]
+[functions.replies-webhook]
 verify_jwt = false
 
 # Only ever called by a signed-in admin from /admin/auto-replies.
-[functions.instagram-connect]
+[functions.replies-connect]
 verify_jwt = true

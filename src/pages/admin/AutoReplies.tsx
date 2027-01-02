@@ -2,7 +2,8 @@
 //
 // One business at a time, chosen at the top. Everything below it belongs to
 // that business only, which is how the tables are cut too.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Copy, Plus } from "lucide-react";
 import AdminLayout from "@/components/admin/AdminLayout";
@@ -10,30 +11,45 @@ import StatusChip from "@/components/admin/cv/StatusChip";
 import FlowEditor from "@/components/admin/auto-replies/FlowEditor";
 import ConnectTab from "@/components/admin/auto-replies/ConnectTab";
 import {
-  igTable, newFlow, OUTCOMES, useIgBusinesses, useIgRows,
-  type IgBusiness, type IgEvent, type IgPerson,
+  finishSignIn, newFlow, OUTCOMES, replyTable, useReplyBusinesses, useReplyRows,
+  type ReplyAccount, type ReplyBusiness, type ReplyEvent, type ReplyPerson,
 } from "@/lib/autoReplies";
-import type { Flow } from "../../../supabase/functions/_shared/instagram/flow";
+import { PLATFORMS, type Flow } from "../../../supabase/functions/_shared/replies/flow";
 
 type Tab = "flows" | "people" | "activity" | "connect";
 const TABS: Array<[Tab, string]> = [
-  ["flows", "Replies"], ["people", "People"], ["activity", "Activity"], ["connect", "Connection"],
+  ["flows", "Replies"], ["people", "People"], ["activity", "Activity"], ["connect", "Accounts"],
 ];
 const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
-export default function AutoReplies() {
-  const { rows, state, reload } = useIgBusinesses();
-  const [chosen, setChosen] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("flows");
-  const business = rows.find((b) => b.id === chosen) ?? rows[0];
+/** "YouTube", for the account a row belongs to. */
+const placeOf = (accounts: ReplyAccount[], id: string) => {
+  const a = accounts.find((x) => x.id === id);
+  return a ? PLATFORMS[a.platform].label : "";
+};
 
-  const toggle = async (b: IgBusiness) => {
-    const { error } = await igTable("ig_businesses").update({ enabled: !b.enabled }).eq("id", b.id);
-    if (error) { toast.error(error.message); return; }
-    toast.success(b.enabled ? `${b.name} is off` : `${b.name} is on`);
-    void reload();
-  };
+export default function AutoReplies() {
+  const { rows, state, reload } = useReplyBusinesses();
+  const [params, setParams] = useSearchParams();
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>(params.has("state") ? "connect" : "flows");
+  const business = rows.find((b) => b.id === chosen) ?? rows[0];
+  const on = business?.accounts.filter((a) => a.enabled && a.external_id).length ?? 0;
+
+  // Back from signing in to YouTube or TikTok. The code is a credential, so
+  // it leaves the address bar before anything else happens.
+  const returned = useRef(false);
+  useEffect(() => {
+    if (returned.current || !params.has("state")) return;
+    returned.current = true;
+    setParams({}, { replace: true });
+    void finishSignIn(params).then((out) => {
+      if (!out) return;
+      if (out.error) toast.error(out.error); else toast.success(`Connected ${out.username ?? "the account"}`);
+      void reload();
+    });
+  }, [params, setParams, reload]);
 
   return (
     <AdminLayout>
@@ -41,18 +57,12 @@ export default function AutoReplies() {
         <header className="cv-mt__head">
           <div style={{ minWidth: 0 }}>
             <h1 className="cv-mt__title">Auto-replies</h1>
-            <p className="cv-mt__meta">Answer Instagram comments and DMs by keyword</p>
+            <p className="cv-mt__meta">Answer comments and DMs by keyword</p>
           </div>
           {business && (
             <div className="cv-mt__acts">
-              <StatusChip
-                tone={!business.ig_user_id ? "gray" : business.enabled ? "green" : "amber"}
-                label={!business.ig_user_id ? "Not connected" : business.enabled ? "On" : "Off"}
-              />
-              <button type="button" className="cv-dash__range" disabled={!business.ig_user_id}
-                onClick={() => void toggle(business)}>
-                {business.enabled ? "Turn off" : "Turn on"}
-              </button>
+              <StatusChip tone={on ? "green" : "gray"}
+                label={on ? `On in ${on} ${on === 1 ? "place" : "places"}` : "Not running"} />
             </div>
           )}
         </header>
@@ -83,8 +93,8 @@ export default function AutoReplies() {
             <div key={business.id}>
               {tab === "flows" && <Flows businessId={business.id} />}
               {tab === "people" && <People business={business} />}
-              {tab === "activity" && <Activity businessId={business.id} />}
-              {tab === "connect" && <ConnectTab business={business} onChanged={() => void reload()} />}
+              {tab === "activity" && <Activity business={business} />}
+              {tab === "connect" && <ConnectTab business={business} onChanged={reload} />}
             </div>
           </>
         )}
@@ -102,7 +112,7 @@ function Empty({ rows, error, children }: { rows: unknown[] | null; error: strin
 }
 
 function Flows({ businessId }: { businessId: string }) {
-  const { rows, error, reload } = useIgRows<Flow>("ig_flows", businessId);
+  const { rows, error, reload } = useReplyRows<Flow>("ar_flows", businessId);
   const [editing, setEditing] = useState<Flow | null>(null);
 
   if (editing) {
@@ -110,7 +120,7 @@ function Flows({ businessId }: { businessId: string }) {
       onDone={(saved) => { setEditing(null); if (saved) void reload(); }} />;
   }
   const toggle = async (f: Flow) => {
-    const { error: e } = await igTable("ig_flows").update({ enabled: !f.enabled }).eq("id", f.id);
+    const { error: e } = await replyTable("ar_flows").update({ enabled: !f.enabled }).eq("id", f.id);
     if (e) toast.error(e.message); else void reload();
   };
   return (
@@ -130,7 +140,7 @@ function Flows({ businessId }: { businessId: string }) {
                 <div className="cv-m__t">{f.name}</div>
                 <div className="cv-m__s">
                   {[...f.keywords, ...(f.any_comment && f.on_comment ? ["every comment"] : [])].join(", ")}
-                  {" · "}{f.on_comment && f.on_dm ? "comments and DMs" : f.on_comment ? "comments" : "DMs"}
+                  {" · "}{f.platforms.map((p) => PLATFORMS[p].label).join(", ")}
                 </div>
               </div>
               <div className="cv-m__r">
@@ -148,15 +158,15 @@ function Flows({ businessId }: { businessId: string }) {
   );
 }
 
-function People({ business }: { business: IgBusiness }) {
-  const { rows, error, reload } = useIgRows<IgPerson>("ig_people", business.id);
+function People({ business }: { business: ReplyBusiness }) {
+  const { rows, error, reload } = useReplyRows<ReplyPerson>("ar_people", business.id);
   const emails = (rows ?? []).flatMap((p) => (p.email && !p.opted_out ? [p.email] : []));
   if (!rows?.length) {
     return <Empty rows={rows} error={error}>Nobody yet. People show up here once a reply reaches them.</Empty>;
   }
-  const remove = async (p: IgPerson) => {
+  const remove = async (p: ReplyPerson) => {
     if (!confirm(`Remove ${p.username ? `@${p.username}` : "this person"} and their email?`)) return;
-    const { error: e } = await igTable("ig_people").delete().eq("id", p.id);
+    const { error: e } = await replyTable("ar_people").delete().eq("id", p.id);
     if (e) toast.error(e.message); else void reload();
   };
   return (
@@ -173,7 +183,7 @@ function People({ business }: { business: IgBusiness }) {
           <div key={p.id} className="cv-m">
             <div className="cv-m__b">
               <div className="cv-m__t">{p.username ? `@${p.username}` : "Found through DMs"}</div>
-              <div className="cv-m__s">{p.email ?? "No email"}</div>
+              <div className="cv-m__s">{placeOf(business.accounts, p.account_id)} · {p.email ?? "No email"}</div>
             </div>
             <div className="cv-m__r">
               {p.opted_out && <StatusChip tone="amber" label="Said stop" />}
@@ -187,10 +197,10 @@ function People({ business }: { business: IgBusiness }) {
   );
 }
 
-function Activity({ businessId }: { businessId: string }) {
-  const { rows, error } = useIgRows<IgEvent>("ig_events", businessId);
+function Activity({ business }: { business: ReplyBusiness }) {
+  const { rows, error } = useReplyRows<ReplyEvent>("ar_events", business.id);
   if (!rows?.length) {
-    return <Empty rows={rows} error={error}>Nothing yet. Every comment and DM Instagram sends shows up here.</Empty>;
+    return <Empty rows={rows} error={error}>Nothing yet. Every comment and DM that comes in shows up here.</Empty>;
   }
   return (
     <section className="cv-card">
@@ -203,7 +213,9 @@ function Activity({ businessId }: { businessId: string }) {
                 {e.username ? `@${e.username}` : "Someone"} {e.kind === "comment" ? "commented" : "sent a DM"}
                 {e.text ? `: ${e.text}` : ""}
               </div>
-              <div className="cv-m__s" title={e.detail ?? undefined}>{e.detail ?? when(e.created_at)}</div>
+              <div className="cv-m__s" title={e.detail ?? undefined}>
+                {placeOf(business.accounts, e.account_id)} · {e.detail ?? when(e.created_at)}
+              </div>
             </div>
             <div className="cv-m__r"><StatusChip tone={o.tone} label={o.label} /></div>
           </div>

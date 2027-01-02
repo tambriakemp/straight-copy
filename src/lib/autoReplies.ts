@@ -1,41 +1,44 @@
-// Instagram auto-replies: what the admin page reads and writes.
+// Auto-replies: what the admin page reads and writes.
 //
-// The rules themselves live in supabase/functions/_shared/instagram/flow.ts
-// and are imported, not copied, so "Try it" says what would really be sent.
+// The rules themselves live in supabase/functions/_shared/replies/flow.ts and
+// are imported, not copied, so "Try it" says what would really be sent.
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { isMissingRelation } from "@/lib/missingColumn";
-import type { Flow } from "../../supabase/functions/_shared/instagram/flow";
+import { PLATFORM_KEYS, type Flow, type Platform } from "../../supabase/functions/_shared/replies/flow";
 
-export interface IgBusiness {
+export interface ReplyAccount {
   id: string;
-  name: string;
+  platform: Platform;
   enabled: boolean;
-  ig_user_id: string | null;
+  external_id: string | null;
   username: string | null;
   token_expires_at: string | null;
+  last_polled_at: string | null;
   last_event_at: string | null;
   last_error: string | null;
 }
-export interface IgPerson {
+export interface ReplyBusiness { id: string; name: string; accounts: ReplyAccount[] }
+export interface ReplyPerson {
   id: string;
+  account_id: string;
   username: string | null;
   email: string | null;
   opted_out: boolean;
   updated_at: string;
 }
-export interface IgEvent {
+export interface ReplyEvent {
   id: string;
+  account_id: string;
   kind: "comment" | "dm";
   username: string | null;
   text: string | null;
-  flow_id: string | null;
   outcome: string | null;
   detail: string | null;
   created_at: string;
 }
 
-// The ig_* tables are not in the generated types until Lovable regenerates
+// The ar_* tables are not in the generated types until Lovable regenerates
 // them, so this is the one place the client is used untyped.
 type Result = { data: unknown; error: { code?: string; message: string } | null };
 interface Query extends PromiseLike<Result> {
@@ -47,12 +50,12 @@ interface Query extends PromiseLike<Result> {
   order: (c: string, o?: { ascending: boolean }) => Query;
   limit: (n: number) => Query;
 }
-export const igTable = (name: "ig_businesses" | "ig_flows" | "ig_people" | "ig_events") =>
+export const replyTable = (name: "ar_businesses" | "ar_accounts" | "ar_flows" | "ar_people" | "ar_events") =>
   (supabase as unknown as { from: (t: string) => Query }).from(name);
 
 export const newFlow = (): Flow => ({
-  id: "", name: "", enabled: true, on_comment: true, on_dm: true, any_comment: false,
-  keywords: [], public_replies: ["Just sent it to your DMs!"],
+  id: "", name: "", enabled: true, platforms: ["instagram", "facebook"], on_comment: true, on_dm: true, any_comment: false,
+  keywords: [], public_replies: ["Just sent it to your DMs!"], comment_replies: [],
   steps: [{ kind: "message", text: "", link: "" }],
 });
 
@@ -70,25 +73,71 @@ export const OUTCOMES: Record<string, { label: string; tone: "green" | "red" | "
 
 /** The address Meta sends events to. */
 export const webhookUrl = () =>
-  `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/instagram-webhook`;
+  `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/replies-webhook`;
+/** Where YouTube and TikTok send the browser back to. Registered with each of
+ *  them, so it has to match to the letter. */
+export const returnUrl = () => `${window.location.origin}/admin/auto-replies`;
 
-export async function connectInstagram(
-  action: "connect" | "check" | "disconnect", business_id: string, token?: string,
-): Promise<{ username?: string; error?: string }> {
-  const { data, error } = await supabase.functions.invoke("instagram-connect", {
-    body: { action, business_id, token },
-  });
+interface ConnectResult {
+  username?: string | null;
+  error?: string;
+  /** The token covers more than one account or Page, so one has to be chosen. */
+  choices?: Array<{ id: string; name: string }>;
+  url?: string;
+  state?: string;
+}
+export async function connectAccount(
+  action: "connect" | "oauth_url" | "oauth_finish" | "check" | "disconnect",
+  account_id: string,
+  more: { token?: string; choice?: string; code?: string; redirect_uri?: string } = {},
+): Promise<ConnectResult> {
+  const { data, error } = await supabase.functions.invoke("replies-connect", { body: { action, account_id, ...more } });
   if (error) return { error: error.message };
-  return (data ?? {}) as { username?: string; error?: string };
+  return (data ?? {}) as ConnectResult;
 }
 
-export function useIgBusinesses() {
-  const [rows, setRows] = useState<IgBusiness[]>([]);
+const PENDING = "cv-replies-oauth";
+
+/** Off to YouTube or TikTok to sign in. What comes back has to carry the same
+ *  state, in the same browser tab, or it is not the sign-in we started. */
+export async function startSignIn(account_id: string): Promise<string | null> {
+  const out = await connectAccount("oauth_url", account_id, { redirect_uri: returnUrl() });
+  if (out.error || !out.url || !out.state) return out.error ?? "Could not start the sign-in.";
+  sessionStorage.setItem(PENDING, JSON.stringify({ state: out.state, account_id }));
+  window.location.assign(out.url);
+  return null;
+}
+
+/** Back from signing in. Null when this page load is not that. The code works
+ *  once, so the note is removed before it is used. */
+export async function finishSignIn(params: URLSearchParams): Promise<ConnectResult | null> {
+  const saved = sessionStorage.getItem(PENDING);
+  const state = params.get("state");
+  if (!saved || !state) return null;
+  sessionStorage.removeItem(PENDING);
+  const pending = JSON.parse(saved) as { state: string; account_id: string };
+  if (pending.state !== state) return { error: "That sign-in didn't start here. Try connecting again." };
+  const code = params.get("code");
+  if (!code) return { error: params.get("error_description") ?? "The sign-in was cancelled." };
+  return connectAccount("oauth_finish", pending.account_id, { code, redirect_uri: returnUrl() });
+}
+
+export function useReplyBusinesses() {
+  const [rows, setRows] = useState<ReplyBusiness[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "notMigrated" | "error">("loading");
   const reload = useCallback(async () => {
-    const { data, error } = await igTable("ig_businesses").select("*").order("sort");
+    const [b, a] = await Promise.all([
+      replyTable("ar_businesses").select("*").order("sort"),
+      replyTable("ar_accounts").select("*"),
+    ]);
+    const error = b.error ?? a.error;
     if (error) { setState(isMissingRelation(error) ? "notMigrated" : "error"); return; }
-    setRows((data ?? []) as IgBusiness[]);
+    const accounts = (a.data ?? []) as Array<ReplyAccount & { business_id: string }>;
+    setRows(((b.data ?? []) as Array<{ id: string; name: string }>).map(({ id, name }) => ({
+      id, name,
+      accounts: accounts.filter((x) => x.business_id === id)
+        .sort((x, y) => PLATFORM_KEYS.indexOf(x.platform) - PLATFORM_KEYS.indexOf(y.platform)),
+    })));
     setState("ready");
   }, []);
   useEffect(() => { void reload(); }, [reload]);
@@ -97,13 +146,13 @@ export function useIgBusinesses() {
 
 /** One business's rows from one table. Null while loading, so switching
  *  business never shows the last one's people under the next one's name. */
-export function useIgRows<T>(table: "ig_flows" | "ig_people" | "ig_events", businessId: string) {
+export function useReplyRows<T>(table: "ar_flows" | "ar_people" | "ar_events", businessId: string) {
   const [got, setGot] = useState<{ key: string; rows: T[]; error: string | null } | null>(null);
   const key = `${table}:${businessId}`;
   const reload = useCallback(async () => {
-    const order = table === "ig_people" ? "updated_at" : "created_at";
-    const { data, error } = await igTable(table).select("*").eq("business_id", businessId)
-      .order(order, { ascending: table === "ig_flows" }).limit(200);
+    const order = table === "ar_people" ? "updated_at" : "created_at";
+    const { data, error } = await replyTable(table).select("*").eq("business_id", businessId)
+      .order(order, { ascending: table === "ar_flows" }).limit(200);
     setGot({ key: `${table}:${businessId}`, rows: (data ?? []) as T[], error: error?.message ?? null });
   }, [table, businessId]);
   useEffect(() => { void reload(); }, [reload]);

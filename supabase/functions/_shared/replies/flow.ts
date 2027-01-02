@@ -3,6 +3,20 @@
 // real. One copy is the point: a preview that disagrees with what gets sent
 // is worse than no preview.
 
+export type Platform = "instagram" | "facebook" | "threads" | "youtube" | "tiktok";
+
+/** What each place allows. Only Instagram and Facebook let anybody send a DM
+ *  to somebody who commented; the other three have no such call at all, so
+ *  there the answer is a public reply that carries the link itself. */
+export const PLATFORMS: Record<Platform, { label: string; dm: boolean; max: number }> = {
+  instagram: { label: "Instagram", dm: true, max: 1000 },
+  facebook: { label: "Facebook", dm: true, max: 2000 },
+  threads: { label: "Threads", dm: false, max: 500 },
+  youtube: { label: "YouTube", dm: false, max: 10_000 },
+  tiktok: { label: "TikTok", dm: false, max: 1200 },
+};
+export const PLATFORM_KEYS = Object.keys(PLATFORMS) as Platform[];
+
 export type Step =
   | { kind: "message"; text: string; link?: string }
   /** Waits for any answer before going on. */
@@ -14,12 +28,16 @@ export interface Flow {
   id: string;
   name: string;
   enabled: boolean;
+  platforms: Platform[];
   on_comment: boolean;
   on_dm: boolean;
   keywords: string[];
   /** Answer every comment, keyword or not. Never applies to DMs. */
   any_comment: boolean;
+  /** "Check your DMs" — said in public once the DM has gone out. */
   public_replies: string[];
+  /** The whole answer, where there are no DMs. */
+  comment_replies: string[];
   steps: Step[];
 }
 
@@ -37,11 +55,11 @@ export interface Turn {
   email?: string;
 }
 
-/** Instagram refuses a message over 1000 bytes — bytes, so an emoji is four. */
-export const MAX_BYTES = 1000;
 export const EMAIL_RETRY =
   "That doesn't look like an email address. Can you send it one more time?";
 
+/** Counted in bytes, so an emoji is four. Instagram really counts that way;
+ *  for the others it only errs short. */
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 
 /** Lower case, punctuation and emoji to spaces, so "GUIDE!!" is "guide". */
@@ -58,9 +76,11 @@ export function hasKeyword(text: string, keyword: string): boolean {
 
 /** The longest matching keyword wins, so "free guide" beats "guide". An
  *  any-comment flow is only ever the fallback. */
-export function pickFlow(flows: Flow[], via: "comment" | "dm", text: string): Flow | null {
-  const live = flows.filter((f) => f.enabled && f.steps.length > 0 &&
-    (via === "comment" ? f.on_comment : f.on_dm));
+export function pickFlow(flows: Flow[], platform: Platform, via: "comment" | "dm", text: string): Flow | null {
+  const { dm } = PLATFORMS[platform];
+  const live = flows.filter((f) => f.enabled && f.platforms.includes(platform) &&
+    (dm ? f.steps.length > 0 && (via === "comment" ? f.on_comment : f.on_dm)
+      : via === "comment" && f.comment_replies.some((r) => r.trim())));
   let best: Flow | null = null;
   let length = 0;
   for (const f of live) {
@@ -80,7 +100,7 @@ export function stepText(step: Step): string {
 /**
  * Send from step `from` until something needs an answer.
  *
- * `onlyOne` is the comment case. Instagram allows ONE message to somebody who
+ * `onlyOne` is the comment case. Meta allows ONE message to somebody who
  * commented, and nothing more until they write back — so a flow with more
  * steps parks itself and carries on when they answer.
  */
@@ -132,19 +152,38 @@ export function pickReply(replies: string[], seed: string): string | null {
 /** Everything wrong with a flow, in words for the person editing it. */
 export function flowProblems(f: Omit<Flow, "id" | "enabled">): string[] {
   const out: string[] = [];
+  const byDm = f.platforms.filter((p) => PLATFORMS[p].dm);
+  const inPublic = f.platforms.filter((p) => !PLATFORMS[p].dm);
+  const comments = inPublic.length > 0 || f.on_comment;
+  const tooLong = (text: string, where: Platform[]) =>
+    where.filter((p) => bytes(text) > PLATFORMS[p].max).map((p) => PLATFORMS[p].label).join(" and ");
+
   if (!f.name.trim()) out.push("Give it a name.");
-  if (!f.on_comment && !f.on_dm) out.push("Choose comments, DMs or both.");
+  if (!f.platforms.length) out.push("Choose at least one place it runs.");
   const words = f.keywords.some((k) => normalise(k));
-  if (!words && !(f.any_comment && f.on_comment)) out.push("Add at least one keyword.");
-  if (!words && f.on_dm) out.push("DMs need a keyword.");
-  if (!f.steps.length) out.push("Add at least one message.");
-  f.steps.forEach((s, i) => {
-    const n = `Message ${i + 1}`;
-    if (!s.text.trim()) out.push(`${n} is empty.`);
-    if (bytes(stepText(s)) > MAX_BYTES) out.push(`${n} is too long for Instagram.`);
-    if (s.kind === "message" && s.link?.trim() && !/^https:\/\/[^\s/]+\.[^\s]+$/.test(s.link.trim())) {
-      out.push(`${n} needs a full link that starts with https://`);
-    }
-  });
+  if (!words && !(f.any_comment && comments)) out.push("Add at least one keyword.");
+
+  if (byDm.length) {
+    if (!f.on_comment && !f.on_dm) out.push("Choose comments, DMs or both.");
+    if (!words && f.on_dm) out.push("DMs need a keyword.");
+    if (!f.steps.length) out.push("Add at least one message.");
+    f.steps.forEach((s, i) => {
+      const n = `Message ${i + 1}`;
+      if (!s.text.trim()) out.push(`${n} is empty.`);
+      const where = tooLong(stepText(s), byDm);
+      if (where) out.push(`${n} is too long for ${where}.`);
+      if (s.kind === "message" && s.link?.trim() && !/^https:\/\/[^\s/]+\.[^\s]+$/.test(s.link.trim())) {
+        out.push(`${n} needs a full link that starts with https://`);
+      }
+    });
+  }
+  if (inPublic.length) {
+    const lines = f.comment_replies.filter((r) => r.trim());
+    if (!lines.length) out.push(`Write the public answer for ${inPublic.map((p) => PLATFORMS[p].label).join(", ")}.`);
+    lines.forEach((line, i) => {
+      const where = tooLong(line, inPublic);
+      if (where) out.push(`Public answer ${i + 1} is too long for ${where}.`);
+    });
+  }
   return out;
 }
